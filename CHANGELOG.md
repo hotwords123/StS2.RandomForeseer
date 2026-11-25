@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### fix
+
+- 修复同一张牌的预测提示可能覆盖原版预览的问题。打造时间的候选卡牌预览现在会覆盖原版预览的未知卡牌。<br>
+  Fixed predicted card tooltips replacing vanilla previews of the same card. Tinker Time's candidate card previews now replace the unknown card shown in the vanilla preview.
+
 ## v0.17.0
 
 ### feat

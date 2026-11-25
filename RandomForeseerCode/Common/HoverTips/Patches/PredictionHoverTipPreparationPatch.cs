@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Events;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using RandomForeseer.Data;
+using RandomForeseer.OutOfCombat.Events;
 
 namespace RandomForeseer.Common.HoverTips.Patches;
 
@@ -14,15 +15,17 @@ internal static class PredictionHoverTipPreparationPatch
     private static void Prefix(Control owner, ref IEnumerable<IHoverTip> hoverTips)
     {
         var tips = hoverTips.ToList();
-        if (owner is NEventOptionButton)
+        var predictions = ControlHoverTipPredictionRegistry.GetHoverTips(owner);
+        if (owner is NEventOptionButton button)
         {
             // Event options may reuse a model's HoverTips, which can already include predictions from global patches.
             // Remove those nested prediction tips here so the option only shows its own event prediction and avoids
             // confusing mixed results.
             tips.RemoveAll(static tip => tip.IsPredictionHoverTip());
+            TinkerTimePrediction.RemoveRedundantBaseCardTip(button.Option, tips, predictions);
         }
 
-        tips.AddRange(ControlHoverTipPredictionRegistry.GetHoverTips(owner));
+        tips.AddRange(predictions);
         PrepareForPresentation(tips);
         hoverTips = ApplyPredictionOrder(tips, ModData.Settings);
     }

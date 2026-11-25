@@ -12,6 +12,8 @@ namespace RandomForeseer.OutOfCombat.Events;
 
 internal static class TinkerTimePrediction
 {
+    private const int RiderChoiceCount = 2;
+
     private static readonly Dictionary<string, TinkerTime.RiderEffect[]> RidersByOptionKey = new()
     {
         ["TINKER_TIME.pages.CHOOSE_CARD_TYPE.options.ATTACK"] =
@@ -42,7 +44,7 @@ internal static class TinkerTimePrediction
         }
 
         var rng = tinkerTime.Rng.Clone();
-        var chosen = riders.ToList().UnstableShuffle(rng).Take(2);
+        var chosen = riders.ToList().UnstableShuffle(rng).Take(RiderChoiceCount);
         var cardType = option.TextKey switch
         {
             "TINKER_TIME.pages.CHOOSE_CARD_TYPE.options.ATTACK" => CardType.Attack,
@@ -58,5 +60,25 @@ internal static class TinkerTimePrediction
         });
 
         return [.. cards.ToPredictionHoverTips()];
+    }
+
+    public static void RemoveRedundantBaseCardTip(
+        EventOption option,
+        List<IHoverTip> originalTips,
+        IReadOnlyList<IHoverTip> predictions)
+    {
+        if (!RidersByOptionKey.ContainsKey(option.TextKey) ||
+            !predictions.Any(static tip => tip is PredictionCardHoverTip
+            {
+                Card: MadScience { TinkerTimeRider: not TinkerTime.RiderEffect.None }
+            }))
+        {
+            return;
+        }
+
+        originalTips.RemoveAll(static tip => tip is CardHoverTip
+        {
+            Card: MadScience { TinkerTimeRider: TinkerTime.RiderEffect.None }
+        });
     }
 }

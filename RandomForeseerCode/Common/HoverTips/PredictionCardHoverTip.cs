@@ -15,6 +15,8 @@ internal class PredictionCardHoverTip(CardModel card) : CardHoverTip(card), IHov
 
     public AbstractModel? Source { get; init; }
 
+    string IHoverTip.Id => string.Empty;
+
     bool IHoverTip.IsInstanced => true;
 
     // Hide the canonical card from NHoverTipSet so predicted cards do not mark progress as discovered.
