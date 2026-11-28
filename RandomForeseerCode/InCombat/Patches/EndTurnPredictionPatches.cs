@@ -1,6 +1,5 @@
+using System.Reflection;
 using HarmonyLib;
-using MegaCrit.Sts2.Core.Entities.Creatures;
-using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 
@@ -42,15 +41,31 @@ internal static class EndTurnPredictionButtonPatches
     }
 }
 
-[HarmonyPatch(typeof(Creature), nameof(Creature.HoverTips), MethodType.Getter)]
+[HarmonyPatch]
 internal static class EndTurnPredictionCreatureHoverTipsPatch
 {
-    private static void Postfix(Creature __instance, ref IEnumerable<IHoverTip> __result)
+    // Creature focus and the state display request the creature's own tips. The shared ShowHoverTips
+    // method also displays power tips and prediction damage indicator tips.
+    private static IEnumerable<MethodBase> TargetMethods() =>
+    [
+        AccessTools.Method(typeof(NCreature), "OnFocus"),
+        AccessTools.Method(typeof(NCreature), "ShowCreatureHoverTips"),
+        AccessTools.Method(typeof(NCreatureStateDisplay), "OnHovered")
+    ];
+
+    private static void Prefix(object __instance, out NCreature? __state)
     {
-        var predictionTips = EndTurnPredictionCreatureHoverTips.GetHoverTips(__instance);
-        if (predictionTips.Count > 0)
+        __state = EndTurnPredictionCreatureHoverTips.HoverSource;
+        EndTurnPredictionCreatureHoverTips.HoverSource = __instance switch
         {
-            __result = __result.Concat(predictionTips);
-        }
+            NCreature creature => creature,
+            NCreatureStateDisplay display => NCombatRoom.Instance?.GetCreatureNode(display._creature),
+            _ => null
+        };
+    }
+
+    private static void Finalizer(NCreature? __state)
+    {
+        EndTurnPredictionCreatureHoverTips.HoverSource = __state;
     }
 }

@@ -1,5 +1,7 @@
+using Godot;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Nodes.Combat;
 using RandomForeseer.Common;
 using RandomForeseer.Common.HoverTips;
 using RandomForeseer.Localization;
@@ -13,6 +15,9 @@ internal static class EndTurnPredictionCreatureHoverTips
     private const string BlockStatusPartial = "partial";
 
     private static readonly Dictionary<Creature, IReadOnlyList<IHoverTip>> TipsByTarget = [];
+
+    [ThreadStatic]
+    internal static NCreature? HoverSource;
 
     public static void Set(DamagePrediction prediction, IPredictionRisk risk)
     {
@@ -52,6 +57,11 @@ internal static class EndTurnPredictionCreatureHoverTips
             ? tips
             : [];
     }
+
+    public static IReadOnlyList<IHoverTip> ForCreature(Control owner) =>
+        HoverSource is { } source && ReferenceEquals(owner, source.Hitbox)
+            ? GetHoverTips(source.Entity)
+            : [];
 
     private static string FormatDamageLine(DamagePredictionLine line)
     {

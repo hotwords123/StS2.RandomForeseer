@@ -26,6 +26,7 @@ internal static class ControlHoverTipPredictionRegistry
 
         ("transform selection", TransformSelectionHoverTips.GetHoverTips),
         ("combat transform selected holder", CombatTransformSelectedHoverTips.GetHoverTips),
+        ("end-turn creature", EndTurnPredictionCreatureHoverTips.ForCreature),
         ("card reward alternative", CardRewardAlternativeButtonHoverTips.GetHoverTips),
         ("lemonSpire", LemonSpireControlHoverTips.GetHoverTips)
     ];
