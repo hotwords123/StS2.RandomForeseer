@@ -18,12 +18,13 @@ internal static class ControlHoverTipPredictionRegistry
 {
     private static readonly (string Name, Func<Control, IReadOnlyList<IHoverTip>> GetHoverTips)[] Providers =
     [
-        ("event option", EventOptionHoverTips.GetHoverTips),
-        ("merchant entry", MerchantEntryHoverTips.GetHoverTips),
+        ("event option", OutOfCombatHoverTipProviders.ForEventOption),
+        ("merchant entry", OutOfCombatHoverTipProviders.ForMerchantEntry),
+        ("relic pickup", OutOfCombatHoverTipProviders.ForRelicPickup),
+        ("rest site", OutOfCombatHoverTipProviders.ForRestSite),
+        ("reward button", OutOfCombatHoverTipProviders.ForRewardButton),
+
         ("transform selection", TransformSelectionHoverTips.GetHoverTips),
-        ("treasure room relic", TreasureRoomRelicHoverTips.GetHoverTips),
-        ("relic choice selection", RelicChoiceSelectionHoverTips.GetHoverTips),
-        ("rest site", RestSiteHoverTips.GetHoverTips),
         ("combat transform selected holder", CombatTransformSelectedHoverTips.GetHoverTips),
         ("card reward alternative", CardRewardAlternativeButtonHoverTips.GetHoverTips),
         ("lemonSpire", LemonSpireControlHoverTips.GetHoverTips)

@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Common;
 using RandomForeseer.Common.HoverTips;
+using RandomForeseer.Data;
 
 namespace RandomForeseer.OutOfCombat;
 
@@ -13,6 +14,12 @@ internal static class RestSitePrediction
 {
     public static IReadOnlyList<IHoverTip> GetHoverTips(RestSiteOption option)
     {
+        var settings = ModData.Settings;
+        if (!settings.IsPredictionEnabled || !settings.RestSitePredictionEnabled)
+        {
+            return [];
+        }
+
         return option switch
         {
             DigRestSiteOption => PredictDigTips(option.Owner),
