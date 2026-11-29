@@ -92,7 +92,7 @@ internal static class FrozenEyeDrawPileView
         }
         catch (Exception ex)
         {
-            Entry.Logger.Warn($"Failed to predict draw pile shuffle for {player.Creature.Name}: {ex}");
+            Entry.Logger.Error($"Failed to predict draw pile shuffle for {player.Creature.Name}: {ex}");
             ModTelemetry.CaptureException(ex, "frozen_eye_prediction", "predict_draw_pile_shuffle");
             return [];
         }

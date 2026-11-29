@@ -33,7 +33,7 @@ internal static class PotionPrediction
         }
         catch (Exception ex)
         {
-            Entry.Logger.Warn($"Out-of-combat potion prediction failed for {potion.Id}: {ex}");
+            Entry.Logger.Error($"Out-of-combat potion prediction failed for {potion.Id}: {ex}");
             ModTelemetry.CaptureException(
                 ex,
                 "potion_prediction",

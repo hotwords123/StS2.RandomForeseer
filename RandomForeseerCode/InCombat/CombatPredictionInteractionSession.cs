@@ -136,7 +136,7 @@ internal abstract class CombatPredictionInteractionSession(CombatPredictionInter
         }
         catch (Exception ex)
         {
-            Entry.Logger.Warn($"Combat prediction failed for {Source.Id} targeting {Target?.Name}: {ex}");
+            Entry.Logger.Error($"Combat prediction failed for {Source.Id} targeting {Target?.Name}: {ex}");
             ModTelemetry.CaptureException(
                 ex,
                 "combat_prediction_session",

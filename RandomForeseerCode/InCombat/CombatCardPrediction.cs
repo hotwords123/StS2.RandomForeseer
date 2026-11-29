@@ -50,7 +50,7 @@ internal static class CombatCardPrediction
         }
         catch (Exception ex)
         {
-            Entry.Logger.Warn($"Combat card play prediction failed for {card.Id}: {ex}");
+            Entry.Logger.Error($"Combat card play prediction failed for {card.Id}: {ex}");
             ModTelemetry.CaptureException(
                 ex,
                 "combat_card_prediction",

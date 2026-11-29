@@ -35,7 +35,7 @@ internal sealed class EventPredictionRegistry
             }
             catch (Exception ex)
             {
-                Entry.Logger.Warn($"Event option prediction failed for {eventModel.Id} {option.TextKey}: {ex}");
+                Entry.Logger.Error($"Event option prediction failed for {eventModel.Id} {option.TextKey}: {ex}");
                 ModTelemetry.CaptureException(
                     ex,
                     "event_option_prediction",
@@ -100,8 +100,13 @@ internal static class EventOptionPrediction
 
     public static IReadOnlyList<IHoverTip> GetHoverTips(EventOption option)
     {
+        if (option.IsLocked)
+        {
+            return [];
+        }
+
         if (!EventOptionEventModelMap.TryGetEvent(option, out var eventModel) ||
-            eventModel.Owner is not { } owner || option.IsLocked)
+            eventModel.Owner is not { } owner)
         {
             Entry.Logger.Warn($"Event option prediction skipped for {option.TextKey}: no event model or owner found");
             return [];

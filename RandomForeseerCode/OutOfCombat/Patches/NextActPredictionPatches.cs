@@ -19,7 +19,7 @@ internal static class NextActPredictionTopBarPatches
         }
         catch (Exception ex)
         {
-            Entry.Logger.Warn($"Next-Act prediction failed to initialize: {ex}");
+            Entry.Logger.Error($"Next-Act prediction failed to initialize: {ex}");
             ModTelemetry.CaptureException(ex, "next_act_prediction", "initialize");
         }
     }

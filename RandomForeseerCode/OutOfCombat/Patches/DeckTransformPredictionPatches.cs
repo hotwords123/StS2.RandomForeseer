@@ -78,7 +78,7 @@ internal static class DeckTransformPredictionInjectionPatch
         }
         catch (Exception ex)
         {
-            Entry.Logger.Warn($"Failed to inject deck transform preview predictor: {ex}");
+            Entry.Logger.Error($"Failed to inject deck transform preview predictor: {ex}");
             ModTelemetry.CaptureException(
                 ex,
                 "deck_transform_prediction",

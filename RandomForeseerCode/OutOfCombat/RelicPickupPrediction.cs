@@ -22,7 +22,7 @@ namespace RandomForeseer.OutOfCombat;
 
 internal static class RelicPickupPrediction
 {
-    private static readonly HashSet<Type> WarnedRelicTypes = [];
+    private static readonly HashSet<Type> LoggedRelicErrorTypes = [];
 
     public static IReadOnlyList<IHoverTip> GetHoverTips(Player player, RelicModel relic)
     {
@@ -131,7 +131,7 @@ internal static class RelicPickupPrediction
         }
         catch (Exception ex)
         {
-            WarnOnce(relic.GetType(), $"Could not predict relic pickup effect for {relic.Id}: {ex}");
+            LogErrorOnce(relic.GetType(), $"Could not predict relic pickup effect for {relic.Id}: {ex}");
             ModTelemetry.CaptureException(
                 ex,
                 "relic_pickup_prediction",
@@ -572,11 +572,11 @@ internal static class RelicPickupPrediction
             .SelectPreviews()];
     }
 
-    private static void WarnOnce(Type relicType, string message)
+    private static void LogErrorOnce(Type relicType, string message)
     {
-        if (WarnedRelicTypes.Add(relicType))
+        if (LoggedRelicErrorTypes.Add(relicType))
         {
-            Entry.Logger.Warn(message);
+            Entry.Logger.Error(message);
         }
     }
 

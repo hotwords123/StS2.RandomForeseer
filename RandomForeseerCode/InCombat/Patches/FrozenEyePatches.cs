@@ -114,7 +114,7 @@ internal static class FrozenEyeEmptyDrawPileOpenPatch
         }
         catch (Exception ex)
         {
-            Entry.Logger.Warn($"Frozen Eye empty draw pile transpiler failed for {original.FullDescription()}: {ex}");
+            Entry.Logger.Error($"Frozen Eye empty draw pile transpiler failed for {original.FullDescription()}: {ex}");
             ModTelemetry.CaptureException(
                 ex,
                 "frozen_eye_patch",

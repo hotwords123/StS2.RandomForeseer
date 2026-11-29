@@ -65,7 +65,7 @@ public static class Bootstrap
             mod.manifest?.id == ModId && PathsEqual(mod.path, loaderDirectory));
         if (detectedMod?.manifest is null)
         {
-            Log.Warn(
+            Log.Error(
                 $"[{ModId}.Loader] Could not find the detected ModManager entry for {loaderDirectory}.");
             return;
         }
