@@ -20,19 +20,19 @@ namespace RandomForeseer.InCombat;
 /// </summary>
 internal static class CombatCardPrediction
 {
-    private static readonly Dictionary<Type, ChoiceSourceBehavior> ChoiceSourceBehaviors = new()
+    private static readonly Dictionary<Type, Action<PredictedCard>?> ChoiceSourceBehaviors = new()
     {
-        [typeof(Abundance)] = new(SetsCardToFreeThisTurn: true),
-        [typeof(Discovery)] = new(SetsCardToFreeThisTurn: true),
-        [typeof(Quasar)] = new(),
-        [typeof(Splash)] = new(SetsCardToFreeThisTurn: true),
+        [typeof(Abundance)] = SetToFreeThisTurn,
+        [typeof(Discovery)] = SetToFreeThisTurn,
+        [typeof(Quasar)] = null,
+        [typeof(Splash)] = SetToFreeThisTurn,
 
-        [typeof(AttackPotion)] = new(SetsCardToFreeThisTurn: true),
-        [typeof(ColorlessPotion)] = new(SetsCardToFreeThisTurn: true),
-        [typeof(PowerPotion)] = new(SetsCardToFreeThisTurn: true),
-        [typeof(SkillPotion)] = new(SetsCardToFreeThisTurn: true),
+        [typeof(AttackPotion)] = SetToFreeThisTurn,
+        [typeof(ColorlessPotion)] = SetToFreeThisTurn,
+        [typeof(PowerPotion)] = SetToFreeThisTurn,
+        [typeof(SkillPotion)] = SetToFreeThisTurn,
 
-        [typeof(Toolbox)] = new()
+        [typeof(Toolbox)] = null
     };
 
     /// <summary>Builds untargeted card-play tips when there is no matching interaction session.</summary>
@@ -93,7 +93,15 @@ internal static class CombatCardPrediction
 
         if (hasChoiceSimulation)
         {
-            FastForwardChoiceResult(simulator, predictedCard, choiceSimulation);
+            // Mirrors the post-selection branches of the supported CardModel.OnPlay, PotionModel.OnUse, and
+            // Toolbox.BeforeHandDraw callers.
+            choiceSimulation.BeforeAdd?.Invoke(predictedCard);
+
+            simulator.AddGeneratedCardToCombat(
+                predictedCard,
+                PileType.Hand,
+                choiceSimulation.Creator,
+                resultKind: CardGenerationResultKind.Fixed);
         }
 
         var canSimulate = settings.FairModeEnabled && !settings.PredictAllCombatCards
@@ -155,27 +163,7 @@ internal static class CombatCardPrediction
         return true;
     }
 
-    private static void FastForwardChoiceResult(
-        CombatPredictionSimulator simulator,
-        PredictedCard selectedCard,
-        ChoiceSimulationPlan plan)
-    {
-        // Mirrors the post-selection branches of the supported CardModel.OnPlay, PotionModel.OnUse, and
-        // Toolbox.BeforeHandDraw callers. Vanilla mutates the live selected card and adds it to live combat piles;
-        // the prediction applies those effects only to its detached card and shadow piles.
-        if (plan.Behavior.SetsCardToFreeThisTurn)
-        {
-            selectedCard.SetToFreeThisTurn();
-        }
+    private static void SetToFreeThisTurn(PredictedCard card) => card.SetToFreeThisTurn();
 
-        simulator.AddGeneratedCardToCombat(
-            selectedCard,
-            PileType.Hand,
-            plan.Creator,
-            resultKind: CardGenerationResultKind.Fixed);
-    }
-
-    private readonly record struct ChoiceSimulationPlan(Player Creator, ChoiceSourceBehavior Behavior);
-
-    private readonly record struct ChoiceSourceBehavior(bool SetsCardToFreeThisTurn = false);
+    private readonly record struct ChoiceSimulationPlan(Player Creator, Action<PredictedCard>? BeforeAdd);
 }
