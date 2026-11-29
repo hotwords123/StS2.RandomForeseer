@@ -4,7 +4,6 @@ using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Modding;
 using RandomForeseer.Data;
 using RandomForeseer.InCombat;
-using RandomForeseer.Integrations;
 using RandomForeseer.Integrations.LemonSpire;
 using RandomForeseer.Localization;
 using RandomForeseer.Settings;
@@ -58,9 +57,8 @@ public partial class Entry
         RitsuLibFramework.RegisterHealthBarForecast<DamagePredictionHealthBarForecastSource>(ModId);
 
         var harmony = new Harmony($"{ModId}.Harmony");
-        harmony.PatchAllUncategorized(assembly);
-        var integrationPatcher = new IntegrationCategoryPatcher(harmony, assembly);
-        integrationPatcher.Register(LemonSpireTypes.ModId, LemonSpireTypes.PatchCategory);
+        harmony.PatchAll(assembly);
+        LemonSpireIntegration.Register();
 
         Logger.Info("RandomForeseer initialized.");
     }

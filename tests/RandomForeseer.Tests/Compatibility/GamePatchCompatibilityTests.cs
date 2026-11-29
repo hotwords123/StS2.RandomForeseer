@@ -4,9 +4,9 @@ using RandomForeseer.Tests.Infrastructure;
 namespace RandomForeseer.Tests.Compatibility;
 
 /// <summary>
-/// Verifies that the installed game accepts the same uncategorized Harmony patches as <see cref="Entry.Initialize"/>.
+/// Verifies that the installed game accepts the Harmony assembly scan used by <see cref="Entry.Initialize"/>.
 /// This catches changed runtime-only targets, injected arguments and transpiler sites without launching Godot.
-/// Optional integration categories and actual UI behavior are outside this check.
+/// The lemonSpire integration registers its patches separately.
 /// </summary>
 [Collection(GameTestCollection.Name)]
 public sealed class GamePatchCompatibilityTests : GameTestBase
@@ -17,7 +17,7 @@ public sealed class GamePatchCompatibilityTests : GameTestBase
         var harmony = new Harmony($"RandomForeseer.Tests.Compatibility.{Guid.NewGuid():N}");
         try
         {
-            harmony.PatchAllUncategorized(typeof(Entry).Assembly);
+            harmony.PatchAll(typeof(Entry).Assembly);
             Assert.NotEmpty(harmony.GetPatchedMethods());
         }
         finally

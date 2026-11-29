@@ -1,163 +1,138 @@
-using System.Reflection;
 using Godot;
-using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Merchant;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Nodes.Potions;
 using MegaCrit.Sts2.Core.Nodes.Relics;
 using MegaCrit.Sts2.Core.Nodes.Screens.RunHistoryScreen;
+using RandomForeseer.Common;
+using STS2RitsuLib.Patching.Models;
 
 namespace RandomForeseer.Integrations.LemonSpire.Patches;
 
-[HarmonyPatchCategory(LemonSpireTypes.PatchCategory)]
-[HarmonyPatch]
-internal static class LemonSpireHandCardPredictionPatch
+internal sealed class LemonSpireHandCardPredictionPatch : IPatchMethod
 {
-    private static bool Prepare()
-    {
-        return LemonSpireTypes.Get(LemonSpireTypes.HandCardProviderName) != null;
-    }
+    public static string PatchId => "lemon_spire_hand_card_prediction";
 
-    private static MethodBase TargetMethod()
-    {
-        return AccessTools.Method(
-            LemonSpireTypes.Get(LemonSpireTypes.HandCardProviderName),
-            "UpdateContent");
-    }
+    public static bool IsCritical => false;
+
+    public static ModPatchTarget[] GetTargets() => LemonSpireTypes.HandCardProvider is { } target
+        ? [new(target, "UpdateContent")]
+        : [];
 
     private static void Postfix(Control content)
     {
-        foreach (var entry in LemonSpireControlTree.Descendants(content).OfType<NDeckHistoryEntry>())
+        foreach (var entry in content.Descendants().OfType<NDeckHistoryEntry>())
         {
-            LemonSpireControlHoverTips.Register(entry, new LemonSpirePredictionContext.HandCard(entry.Card));
+            LemonSpireControlHoverTips.Register(entry, new LemonSpireHandCardContext(entry.Card));
         }
     }
 }
 
-[HarmonyPatchCategory(LemonSpireTypes.PatchCategory)]
-[HarmonyPatch]
-internal static class LemonSpireAncientRelicChoicePredictionPatch
+internal sealed class LemonSpireAncientRelicChoicePredictionPatch : IPatchMethod
 {
-    private static bool Prepare()
-    {
-        return LemonSpireTypes.Get(LemonSpireTypes.AncientRelicChoiceProviderName) != null;
-    }
+    public static string PatchId => "lemon_spire_ancient_relic_prediction";
 
-    private static MethodBase TargetMethod()
-    {
-        return AccessTools.Method(
-            LemonSpireTypes.Get(LemonSpireTypes.AncientRelicChoiceProviderName),
-            "AddRelicItem");
-    }
+    public static bool IsCritical => false;
+
+    public static ModPatchTarget[] GetTargets() => LemonSpireTypes.AncientRelicChoiceProvider is { } target
+        ? [new(target, "AddRelicItem")]
+        : [];
 
     private static void Prefix(HBoxContainer row, out HashSet<Control> __state)
     {
-        __state = LemonSpireControlTree.SnapshotDescendants(row);
+        __state = [.. row.Descendants()];
     }
 
     private static void Postfix(HBoxContainer row, Player player, RelicModel relic, HashSet<Control> __state)
     {
-        foreach (var holder in LemonSpireControlTree.NewDescendants(row, __state))
+        var holder = row.Descendants().OfType<NRelicBasicHolder>().FirstOrDefault(c => !__state.Contains(c));
+        if (holder != null)
         {
-            if (holder is NRelicBasicHolder)
-            {
-                LemonSpireControlHoverTips.Register(
-                    holder,
-                    new LemonSpirePredictionContext.AncientRelicChoice(player, relic));
-                return;
-            }
+            LemonSpireControlHoverTips.Register(holder, new LemonSpireAncientRelicContext(player, relic));
         }
     }
 }
 
-[HarmonyPatchCategory(LemonSpireTypes.PatchCategory)]
-[HarmonyPatch]
-internal static class LemonSpireShopRelicPredictionPatch
+internal sealed class LemonSpireAncientRelicChoiceRefreshPatch : IPatchMethod
 {
-    private static bool Prepare()
-    {
-        return LemonSpireTypes.Get(LemonSpireTypes.ShopProviderName) != null;
-    }
+    public static string PatchId => "lemon_spire_ancient_relic_choice_refresh";
 
-    private static MethodBase TargetMethod()
+    public static bool IsCritical => false;
+
+    public static ModPatchTarget[] GetTargets() => LemonSpireTypes.AncientRelicChoiceProvider is not null
+        ? [new(typeof(EventSynchronizer), nameof(EventSynchronizer.ChooseOptionForEvent))]
+        : [];
+
+    private static void Postfix(Player player)
     {
-        return AccessTools.Method(
-            LemonSpireTypes.Get(LemonSpireTypes.ShopProviderName),
-            "AddRelicItem");
+        LemonSpireControlHoverTips.RefreshActiveHoverTips<LemonSpireAncientRelicContext>(player);
     }
+}
+
+internal sealed class LemonSpireShopRelicPredictionPatch : IPatchMethod
+{
+    public static string PatchId => "lemon_spire_shop_relic_prediction";
+
+    public static bool IsCritical => false;
+
+    public static ModPatchTarget[] GetTargets() => LemonSpireTypes.ShopProvider is { } target
+        ? [new(target, "AddRelicItem")]
+        : [];
 
     private static void Prefix(HBoxContainer row, out HashSet<Control> __state)
     {
-        __state = LemonSpireControlTree.SnapshotDescendants(row);
+        __state = [.. row.Descendants()];
     }
 
     private static void Postfix(HBoxContainer row, Player player, HashSet<Control> __state)
     {
-        foreach (var holder in LemonSpireControlTree.NewDescendants(row, __state))
+        var holder = row.Descendants().OfType<NRelicBasicHolder>().FirstOrDefault(c => !__state.Contains(c));
+        if (holder?._model is { } relic)
         {
-            if (holder is NRelicBasicHolder { _model: { } relic })
-            {
-                LemonSpireControlHoverTips.Register(holder, new LemonSpirePredictionContext.ShopRelic(player, relic));
-                return;
-            }
+            LemonSpireControlHoverTips.Register(holder, new LemonSpireShopRelicContext(player, relic));
         }
     }
 }
 
-[HarmonyPatchCategory(LemonSpireTypes.PatchCategory)]
-[HarmonyPatch]
-internal static class LemonSpireShopPotionPredictionPatch
+internal sealed class LemonSpireShopPotionPredictionPatch : IPatchMethod
 {
-    private static bool Prepare()
-    {
-        return LemonSpireTypes.Get(LemonSpireTypes.ShopProviderName) != null;
-    }
+    public static string PatchId => "lemon_spire_shop_potion_prediction";
 
-    private static MethodBase TargetMethod()
-    {
-        return AccessTools.Method(
-            LemonSpireTypes.Get(LemonSpireTypes.ShopProviderName),
-            "AddPotionItem");
-    }
+    public static bool IsCritical => false;
+
+    public static ModPatchTarget[] GetTargets() => LemonSpireTypes.ShopProvider is { } target
+        ? [new(target, "AddPotionItem")]
+        : [];
 
     private static void Prefix(HBoxContainer row, out HashSet<Control> __state)
     {
-        __state = LemonSpireControlTree.SnapshotDescendants(row);
+        __state = [.. row.Descendants()];
     }
 
     private static void Postfix(HBoxContainer row, Player player, HashSet<Control> __state)
     {
-        foreach (var holder in LemonSpireControlTree.NewDescendants(row, __state))
+        var holder = row.Descendants().OfType<NPotionHolder>().FirstOrDefault(c => !__state.Contains(c));
+        if (holder?.Potion?.Model is { } potion)
         {
-            if (holder is NPotionHolder { Potion.Model: { } potion })
-            {
-                LemonSpireControlHoverTips.Register(holder, new LemonSpirePredictionContext.ShopPotion(player, potion));
-                return;
-            }
+            LemonSpireControlHoverTips.Register(holder, new LemonSpireShopPotionContext(player, potion));
         }
     }
 }
 
-[HarmonyPatchCategory(LemonSpireTypes.PatchCategory)]
-[HarmonyPatch]
-internal static class LemonSpireBlitzMerchantPredictionPatch
+internal sealed class LemonSpireBlitzMerchantPredictionPatch : IPatchMethod
 {
-    private static bool Prepare()
-    {
-        return TargetMethod() is not null;
-    }
+    public static string PatchId => "lemon_spire_blitz_merchant_prediction";
 
-    private static MethodBase? TargetMethod()
-    {
-        var type = LemonSpireTypes.Get(LemonSpireTypes.BlitzShopEntryPreviewName);
-        return type != null
-            ? AccessTools.Method(type, "Create", [typeof(BlitzMerchantEntry)])
-            : null;
-    }
+    public static bool IsCritical => false;
+
+    public static ModPatchTarget[] GetTargets() => LemonSpireTypes.BlitzShopEntryPreview is { } target
+        ? [new(target, "Create")]
+        : [];
 
     private static void Postfix(Control __result, BlitzMerchantEntry entry)
     {
-        LemonSpireControlHoverTips.Register(__result, new LemonSpirePredictionContext.BlitzMerchant(entry));
+        LemonSpireControlHoverTips.Register(__result, new LemonSpireBlitzMerchantContext(entry));
     }
 }

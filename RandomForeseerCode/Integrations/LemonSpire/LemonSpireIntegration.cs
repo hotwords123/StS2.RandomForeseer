@@ -1,192 +1,86 @@
-using System.Runtime.CompilerServices;
-using System.Reflection;
-using Godot;
-using HarmonyLib;
-using MegaCrit.Sts2.Core.Entities.Merchant;
-using MegaCrit.Sts2.Core.Entities.Players;
-using MegaCrit.Sts2.Core.HoverTips;
-using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Nodes.HoverTips;
-using MegaCrit.Sts2.Core.Runs;
-using RandomForeseer.Common;
-using RandomForeseer.InCombat;
-using RandomForeseer.OutOfCombat;
+using MegaCrit.Sts2.Core.Modding;
+using RandomForeseer.Integrations.LemonSpire.Patches;
+using STS2RitsuLib;
+using STS2RitsuLib.Patching.Core;
 
 namespace RandomForeseer.Integrations.LemonSpire;
 
-/// <summary>Owns the prediction inputs and validity rules for one lemonSpire surface.</summary>
-internal abstract class LemonSpirePredictionContext
+internal static class LemonSpireIntegration
 {
-    public abstract IReadOnlyList<IHoverTip> GetHoverTips();
+    public const string ModId = "lemonSpire2";
+    public static Mod? Mod { get; private set; }
 
-    internal sealed class HandCard(CardModel card) : LemonSpirePredictionContext
+    public static void Register()
     {
-        public override IReadOnlyList<IHoverTip> GetHoverTips() => CombatCardPrediction.GetHoverTips(card);
-    }
-
-    internal sealed class AncientRelicChoice(Player player, RelicModel relic) : LemonSpirePredictionContext
-    {
-        public override IReadOnlyList<IHoverTip> GetHoverTips()
+        ModLoadCallbacks.RunWhenLoaded(ModId, mod =>
         {
-            return IsStale(player)
-                ? []
-                : RelicPickupPrediction.GetHoverTips(player, relic);
-        }
-
-        private static bool IsStale(Player player)
-        {
-            try
-            {
-                var eventModel = RunManager.Instance.EventSynchronizer.GetEventForPlayer(player);
-                if (eventModel is not AncientEventModel ancient)
-                {
-                    return false;
-                }
-
-                return ancient.IsFinished ||
-                       ancient.CurrentOptions.Any(option => option is { Relic: not null, WasChosen: true });
-            }
-            catch
-            {
-                return false;
-            }
-        }
+            Mod = mod;
+            LemonSpireTypes.Initialize();
+            LemonSpireControlHoverTips.Initialize();
+            PatchAll();
+        });
     }
 
-    internal sealed class ShopRelic(Player player, RelicModel relic) : LemonSpirePredictionContext
+    private static void PatchAll()
     {
-        public override IReadOnlyList<IHoverTip> GetHoverTips() => RelicPickupPrediction.GetHoverTips(player, relic);
-    }
-
-    internal sealed class ShopPotion(Player player, PotionModel potion) : LemonSpirePredictionContext
-    {
-        public override IReadOnlyList<IHoverTip> GetHoverTips() => PotionPrediction.GetHoverTips(player, potion);
-    }
-
-    internal sealed class BlitzMerchant(BlitzMerchantEntry entry) : LemonSpirePredictionContext
-    {
-        public BlitzMerchantEntry Entry { get; } = entry;
-
-        public override IReadOnlyList<IHoverTip> GetHoverTips() => BlitzMerchantPrediction.GetHoverTips(Entry);
-    }
-}
-
-internal static class LemonSpireControlHoverTips
-{
-    private static readonly ConditionalWeakTable<Control, LemonSpirePredictionContext> Contexts = [];
-
-    static LemonSpireControlHoverTips()
-    {
-        BlitzMerchantPurchasePredictionState.Changed += RefreshBlitzMerchantHoverTips;
-    }
-
-    public static void Register(Control control, LemonSpirePredictionContext context)
-    {
-        Contexts.AddOrUpdate(control, context);
-    }
-
-    public static IReadOnlyList<IHoverTip> GetHoverTips(Control control)
-    {
-        return Contexts.TryGetValue(control, out var context)
-            ? context.GetHoverTips()
-            : [];
-    }
-
-    private static void RefreshBlitzMerchantHoverTips(Player player)
-    {
-        foreach (var (control, context) in Contexts)
-        {
-            if (context is not LemonSpirePredictionContext.BlitzMerchant { Entry: var entry } ||
-                entry.Player != player)
-            {
-                continue;
-            }
-
-            try
-            {
-                if (!GodotObject.IsInstanceValid(control) || !control.IsInsideTree() ||
-                    !NHoverTipSet._activeHoverTips.ContainsKey(control))
-                {
-                    continue;
-                }
-
-                // A teammate can begin a purchase while its old prediction is still under the local cursor.
-                // Rebuild the active tip immediately; the pending gate keeps only vanilla tips during settlement.
-                NHoverTipSet.Remove(control);
-                if (entry.IsStocked && control.IsVisibleInTree())
-                {
-                    var alignment = control.GetIndex() % 3 == 2 ? HoverTipAlignment.Left : HoverTipAlignment.Right;
-                    NHoverTipSet.CreateAndShow(control, entry.HoverTips, alignment)?.SetFollowOwner();
-                }
-            }
-            catch (Exception ex)
-            {
-                // UI refresh failures must not change the original purchase Task's result or cleanup.
-                Entry.Logger.Warn($"Could not refresh lemonSpire Blitz merchant hover tips: {ex}");
-            }
-        }
-    }
-}
-
-internal static class LemonSpireControlTree
-{
-    public static HashSet<Control> SnapshotDescendants(Control parent)
-    {
-        return Descendants(parent).ToHashSet();
-    }
-
-    public static IEnumerable<Control> NewDescendants(Control parent, HashSet<Control> before)
-    {
-        return Descendants(parent)
-            .Where(control => !before.Contains(control));
-    }
-
-    public static IEnumerable<Control> Descendants(Control parent)
-    {
-        foreach (var child in parent.GetChildren().OfType<Control>())
-        {
-            yield return child;
-
-            foreach (var descendant in Descendants(child))
-            {
-                yield return descendant;
-            }
-        }
+        var patcher = RitsuLibFramework.CreatePatcher(Entry.ModId, "LemonSpire");
+        patcher.RegisterPatch<LemonSpireHandCardPredictionPatch>();
+        patcher.RegisterPatch<LemonSpireAncientRelicChoicePredictionPatch>();
+        patcher.RegisterPatch<LemonSpireAncientRelicChoiceRefreshPatch>();
+        patcher.RegisterPatch<LemonSpireShopRelicPredictionPatch>();
+        patcher.RegisterPatch<LemonSpireShopPotionPredictionPatch>();
+        patcher.RegisterPatch<LemonSpireBlitzMerchantPredictionPatch>();
+        patcher.RegisterPatch<LemonSpireHoverTipSnapshotPatch>();
+        patcher.RegisterPatch<LemonSpirePanelShareInputPatch>();
+        patcher.RegisterPatch<LemonSpirePanelSharePatch>();
+        patcher.RegisterPatch<LemonSpireAltRightClickSharePatch>();
+        patcher.PatchAll();
     }
 }
 
 internal static class LemonSpireTypes
 {
-    public const string ModId = "lemonSpire2";
-    public const string PatchCategory = Entry.ModId + ".LemonSpire";
+    public static Type? ChatStore { get; private set; }
+    // Resharper disable once InconsistentNaming
+    public static Type? IMsgSegment { get; private set; }
+    public static Type? TooltipSegment { get; private set; }
+    public static Type? AncientRelicChoiceProvider { get; private set; }
+    public static Type? BlitzShopEntryPreview { get; private set; }
+    public static Type? HandCardProvider { get; private set; }
+    public static Type? PlayerPanelChatHelper { get; private set; }
+    public static Type? PotionProvider { get; private set; }
+    public static Type? ShopProvider { get; private set; }
+    public static Type? ItemInputCapture { get; private set; }
+    public static Type? ItemInputResolver { get; private set; }
+    public static Type? CardTooltip { get; private set; }
 
-    public const string AncientRelicChoiceProviderName =
-        "lemonSpire2.PlayerStateEx.PanelProvider.AncientRelicChoiceProvider";
-
-    public const string HandCardProviderName =
-        "lemonSpire2.PlayerStateEx.PanelProvider.HandCardProvider";
-
-    public const string ShopProviderName =
-        "lemonSpire2.PlayerStateEx.PanelProvider.ShopProvider";
-
-    public const string BlitzShopEntryPreviewName =
-        "lemonSpire2.PlayerStateEx.PanelProvider.BlitzShopEntryPreview";
-
-    public static Type? Get(string fullName)
+    public static void Initialize()
     {
-        var type = AccessTools.TypeByName(fullName);
-        if (type != null)
-        {
-            return type;
-        }
+        ChatStore = FindType("Chat.ChatStore");
+        IMsgSegment = FindType("Chat.Message.IMsgSegment");
+        TooltipSegment = FindType("Chat.Message.TooltipSegment");
+        AncientRelicChoiceProvider = FindType("PlayerStateEx.PanelProvider.AncientRelicChoiceProvider");
+        BlitzShopEntryPreview = FindType("PlayerStateEx.PanelProvider.BlitzShopEntryPreview");
+        HandCardProvider = FindType("PlayerStateEx.PanelProvider.HandCardProvider");
+        PlayerPanelChatHelper = FindType("PlayerStateEx.PanelProvider.PlayerPanelChatHelper");
+        PotionProvider = FindType("PlayerStateEx.PanelProvider.PotionProvider");
+        ShopProvider = FindType("PlayerStateEx.PanelProvider.ShopProvider");
+        ItemInputCapture = FindType("SendGameItem.ItemInputCapture");
+        ItemInputResolver = FindType("SendGameItem.ItemInputResolver");
+        CardTooltip = FindType("Tooltips.CardTooltip");
+    }
 
-        try
-        {
-            return Assembly.Load(ModId).GetType(fullName);
-        }
-        catch
-        {
-            return null;
-        }
+    public static Type GetHoverTipSharingType() =>
+        typeof(LemonSpireHoverTipSharing<,,>).MakeGenericType(
+            IMsgSegment ?? throw new InvalidOperationException("Type not found: IMsgSegment"),
+            TooltipSegment ?? throw new InvalidOperationException("Type not found: TooltipSegment"),
+            CardTooltip ?? throw new InvalidOperationException("Type not found: CardTooltip"));
+
+    private static Type? FindType(string name)
+    {
+        var fullName = $"lemonSpire2.{name}";
+        return LemonSpireIntegration.Mod?.assemblies
+            .Select(assembly => assembly.GetType(fullName))
+            .FirstOrDefault(type => type != null);
     }
 }

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### feat
+
+- 在 lemonSpire 中按 Alt+右键分享悬停提示时，会一并发送当前显示的预测结果。<br>
+  Alt+right-click shares in lemonSpire now include the predictions currently displayed.
+
 ### fix
 
 - 修复卡牌详情和多人意图提示中可能显示无关预测的问题。<br>

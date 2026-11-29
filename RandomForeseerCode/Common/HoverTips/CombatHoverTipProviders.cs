@@ -34,16 +34,17 @@ internal static class CombatHoverTipProviders
 
     public static IReadOnlyList<IHoverTip> ForPotion(Control owner)
     {
-        var holder = owner as NPotionHolder;
-        if (holder == null && owner.GetAncestorOfType<NPotionPopup>() is { } popup &&
-            ReferenceEquals(owner, popup._hoverTipBounds))
-        {
-            holder = popup._holder;
-        }
+        var holder = owner as NPotionHolder ?? GetPotionHolderFromPopup(owner);
 
         return holder is { Potion.Model: { IsMutable: true } potion } &&
                potion is { Owner.RunState: RunState }
             ? PotionPrediction.GetHoverTips(potion)
             : [];
     }
+
+    internal static NPotionHolder? GetPotionHolderFromPopup(Control owner) =>
+        owner.GetAncestorOfType<NPotionPopup>() is { } popup &&
+        ReferenceEquals(owner, popup._hoverTipBounds)
+            ? popup._holder
+            : null;
 }
