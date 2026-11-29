@@ -1,27 +1,12 @@
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Cards;
-using MegaCrit.Sts2.Core.HoverTips;
-using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using RandomForeseer.Telemetry;
 
 namespace RandomForeseer.InCombat.Patches;
-
-[HarmonyPatch(typeof(CardModel), nameof(CardModel.HoverTips), MethodType.Getter)]
-internal static class CombatCardPredictionHoverTipsPatch
-{
-    private static void Postfix(CardModel __instance, ref IEnumerable<IHoverTip> __result)
-    {
-        var predictionTips = CombatCardPrediction.GetHoverTips(__instance);
-        if (predictionTips.Count > 0)
-        {
-            __result = __result.Concat(predictionTips);
-        }
-    }
-}
 
 [HarmonyPatch(typeof(NHandCardHolder))]
 internal static class CombatCardPredictionHandPatches
@@ -49,6 +34,21 @@ internal static class CombatCardPredictionHandPatches
 [HarmonyPatch(typeof(NPlayerHand))]
 internal static class CombatCardPredictionPlayerHandPatches
 {
+    [HarmonyPatch(nameof(NPlayerHand.SelectCards))]
+    [HarmonyPrefix]
+    private static void ClearHoverPredictionOnCardSelection(NPlayerHand __instance)
+    {
+        try
+        {
+            CombatCardPredictionController.OnCardSelectionStarted(__instance);
+        }
+        catch (Exception ex)
+        {
+            Entry.Logger.Warn($"Error clearing combat card hover prediction on selection start: {ex}");
+            ModTelemetry.CaptureException(ex, "combat_card_prediction_controller", "on_card_selection_started");
+        }
+    }
+
     [HarmonyPatch(nameof(NPlayerHand.StartCardPlay))]
     [HarmonyPrefix]
     private static void UpdatePredictionsOnCardPlayStarted(NHandCardHolder holder)

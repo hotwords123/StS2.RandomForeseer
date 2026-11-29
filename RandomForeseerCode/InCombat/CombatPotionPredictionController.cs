@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Potions;
+using RandomForeseer.Common.HoverTips;
 using RandomForeseer.Data;
 
 namespace RandomForeseer.InCombat;
@@ -33,7 +34,7 @@ internal static class CombatPotionPredictionController
     {
         if (_session is { } session && ReferenceEquals(session.Holder, holder))
         {
-            ClearHolderHoverTips(holder);
+            PredictionHoverTipSetHelper.RemoveOwnedHoverTipSet(holder);
             _session = null;
             session.Dispose();
         }
@@ -61,21 +62,14 @@ internal static class CombatPotionPredictionController
         }
     }
 
-    /// <summary>Returns the cached result for the active potion interaction without running a second simulation.</summary>
-    /// <returns>
-    /// <see langword="true"/> when the current hover or action session owns this exact potion, including when its projection is empty.
-    /// Callers must not run a fallback simulation in that case.
-    /// </returns>
-    public static bool TryGetActiveHoverTips(PotionModel potion, out IReadOnlyList<IHoverTip> hoverTips)
+    public static IReadOnlyList<IHoverTip>? GetActiveHoverTips(PotionModel potion)
     {
-        if (_session is { } session && session.Source == potion)
+        if (_session is not { } session || session.Source != potion)
         {
-            hoverTips = session.Projection?.HoverTips ?? [];
-            return true;
+            return null;
         }
 
-        hoverTips = [];
-        return false;
+        return session.Projection?.HoverTips ?? [];
     }
 
     private static void OnProjectionChanged(PotionPredictionSession session)
@@ -90,7 +84,7 @@ internal static class CombatPotionPredictionController
     {
         if (_session == session)
         {
-            ClearHolderHoverTips(session.Holder);
+            PredictionHoverTipSetHelper.RemoveOwnedHoverTipSet(session.Holder);
             _session = null;
             session.Dispose();
         }
@@ -137,8 +131,8 @@ internal static class CombatPotionPredictionController
     private static void ShowTargetingHoverTips(PotionPredictionSession session)
     {
         var holder = session.Holder;
-        ClearHolderHoverTips(holder);
-        if (session.Projection?.HoverTips is not { Count: > 0 } hoverTips)
+        PredictionHoverTipSetHelper.RemoveOwnedHoverTipSet(holder);
+        if (session.Projection?.HoverTips is not { Count: > 0 })
         {
             return;
         }
@@ -149,17 +143,12 @@ internal static class CombatPotionPredictionController
         NHoverTipSet.shouldBlockHoverTips = false;
         try
         {
-            NHoverTipSet.CreateAndShow(holder, hoverTips)?.SetAlignmentBelow(holder.HoverTipPosition);
+            PredictionHoverTipSetHelper.EnsureHoverTipSet(holder)?.SetAlignmentBelow(holder.HoverTipPosition);
         }
         finally
         {
             NHoverTipSet.shouldBlockHoverTips = shouldBlockHoverTips;
         }
-    }
-
-    private static void ClearHolderHoverTips(NPotionHolder holder)
-    {
-        NHoverTipSet.Remove(holder);
     }
 
     private sealed class PotionPredictionSession(

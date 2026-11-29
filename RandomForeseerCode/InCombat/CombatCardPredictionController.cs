@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
+using RandomForeseer.Common.HoverTips;
 using RandomForeseer.Data;
 
 namespace RandomForeseer.InCombat;
@@ -16,13 +17,22 @@ internal static class CombatCardPredictionController
 
     public static void OnCardHover(NHandCardHolder holder, bool isHovered)
     {
-        if (isHovered)
+        if (isHovered && holder._hand.CurrentMode == NPlayerHand.Mode.Play)
         {
             BeginSession(CombatPredictionInteractionMode.Hover, holder);
         }
         else
         {
             EndSession(CombatPredictionInteractionMode.Hover, holder);
+        }
+    }
+
+    public static void OnCardSelectionStarted(NPlayerHand hand)
+    {
+        if (_session is { Mode: CombatPredictionInteractionMode.Hover } session &&
+            ReferenceEquals(session.Holder._hand, hand))
+        {
+            EndSession(CombatPredictionInteractionMode.Hover, session.Holder);
         }
     }
 
@@ -44,27 +54,18 @@ internal static class CombatCardPredictionController
 
     public static void OnCardPlayCleanedUp(NHandCardHolder holder)
     {
-        ClearCardPlayHoverTips(holder);
+        PredictionHoverTipSetHelper.RemoveOwnedHoverTipSet(holder);
         EndSession(CombatPredictionInteractionMode.Action, holder);
     }
 
-    /// <summary>
-    /// Reuses the projection already produced for the active local hand hover.
-    /// </summary>
-    /// <returns>
-    /// <see langword="true"/> when the active hover session owns this card, including when that session produced no
-    /// projection. Callers must not run a fallback simulation in that case.
-    /// </returns>
-    public static bool TryGetActiveHoverTips(CardModel card, out IReadOnlyList<IHoverTip> hoverTips)
+    public static IReadOnlyList<IHoverTip>? GetActiveHoverTips(CardModel card)
     {
-        if (_session is { Mode: CombatPredictionInteractionMode.Hover } session && session.Source == card)
+        if (_session is not { } session || session.Source != card)
         {
-            hoverTips = session.Projection?.HoverTips ?? [];
-            return true;
+            return null;
         }
 
-        hoverTips = [];
-        return false;
+        return session.Projection?.HoverTips ?? [];
     }
 
     private static void OnProjectionChanged(CardPredictionSession session)
@@ -123,8 +124,8 @@ internal static class CombatCardPredictionController
     private static void ShowCardPlayHoverTips(CardPredictionSession session)
     {
         var holder = session.Holder;
-        ClearCardPlayHoverTips(holder);
-        if (session.Projection?.HoverTips is not { Count: > 0 } hoverTips)
+        PredictionHoverTipSetHelper.RemoveOwnedHoverTipSet(holder);
+        if (session.Projection?.HoverTips is not { Count: > 0 })
         {
             return;
         }
@@ -135,17 +136,12 @@ internal static class CombatCardPredictionController
         NHoverTipSet.shouldBlockHoverTips = false;
         try
         {
-            NHoverTipSet.CreateAndShow(holder, hoverTips)?.SetAlignmentForCardHolder(holder);
+            PredictionHoverTipSetHelper.EnsureHoverTipSet(holder)?.SetAlignmentForCardHolder(holder);
         }
         finally
         {
             NHoverTipSet.shouldBlockHoverTips = shouldBlockHoverTips;
         }
-    }
-
-    private static void ClearCardPlayHoverTips(NHandCardHolder holder)
-    {
-        NHoverTipSet.Remove(holder);
     }
 
     private sealed class CardPredictionSession(

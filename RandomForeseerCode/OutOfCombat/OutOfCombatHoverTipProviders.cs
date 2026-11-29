@@ -2,6 +2,7 @@ using Godot;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Merchant;
 using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Events;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Relics;
@@ -10,6 +11,7 @@ using MegaCrit.Sts2.Core.Nodes.Rewards;
 using MegaCrit.Sts2.Core.Nodes.Screens.Shops;
 using MegaCrit.Sts2.Core.Nodes.Screens.TreasureRoomRelic;
 using MegaCrit.Sts2.Core.Nodes.Screens;
+using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Common;
@@ -18,6 +20,13 @@ namespace RandomForeseer.OutOfCombat;
 
 internal static class OutOfCombatHoverTipProviders
 {
+    public static IReadOnlyList<IHoverTip> ForDeckTransform(Control owner) =>
+        owner is NGridCardHolder holder &&
+        holder.GetAncestorOfType<NDeckTransformSelectScreen>() is { } screen &&
+        screen._cardToTransformation.Target is DeckTransformPreviewPredictor predictor
+            ? predictor.GetHoverTips(holder.CardModel, screen._selectedCards)
+            : [];
+
     public static IReadOnlyList<IHoverTip> ForEventOption(Control owner) =>
         owner is NEventOptionButton button
             ? EventOptionPrediction.GetHoverTips(button.Option)

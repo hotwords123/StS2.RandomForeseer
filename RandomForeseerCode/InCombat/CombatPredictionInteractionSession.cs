@@ -8,7 +8,7 @@ namespace RandomForeseer.InCombat;
 /// <summary>Describes which interaction owns a combat prediction session's presentation.</summary>
 internal enum CombatPredictionInteractionMode
 {
-    /// <summary>Allows automatic target resolution and exposes HoverTips through the model's ordinary hover UI.</summary>
+    /// <summary>Allows automatic target resolution and exposes HoverTips through the ordinary hover UI.</summary>
     Hover = 1,
 
     /// <summary>Owns an initiated action; source adapters decide which action-specific HoverTip surfaces to expose.</summary>

@@ -4,6 +4,9 @@
 
 ### fix
 
+- 修复卡牌详情和多人意图提示中可能显示无关预测的问题。<br>
+  Fixed unrelated predictions appearing in card inspection and multiplayer intent tooltips.
+
 - 修复同一张牌的预测提示可能覆盖原版预览的问题。打造时间的候选卡牌预览现在会覆盖原版预览的未知卡牌。<br>
   Fixed predicted card tooltips replacing vanilla previews of the same card. Tinker Time's candidate card previews now replace the unknown card shown in the vanilla preview.
 

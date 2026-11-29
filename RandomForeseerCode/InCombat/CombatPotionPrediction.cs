@@ -19,11 +19,6 @@ internal static class CombatPotionPrediction
     {
         try
         {
-            if (CombatPotionPredictionController.TryGetActiveHoverTips(potion, out var hoverTips))
-            {
-                return hoverTips;
-            }
-
             return Predict(potion, target: null)?.HoverTips ?? [];
         }
         catch (Exception ex)

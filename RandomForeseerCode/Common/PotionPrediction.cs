@@ -23,7 +23,8 @@ internal static class PotionPrediction
 
         if (CombatManager.Instance.IsInProgress && potion.Owner.Creature.CombatState is not null)
         {
-            return CombatPotionPrediction.GetHoverTips(potion);
+            return CombatPotionPredictionController.GetActiveHoverTips(potion)
+                   ?? CombatPotionPrediction.GetHoverTips(potion);
         }
 
         try

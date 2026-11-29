@@ -7,8 +7,6 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Potions;
 using MegaCrit.Sts2.Core.Models.Relics;
-using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
-using MegaCrit.Sts2.Core.Nodes.Combat;
 using RandomForeseer.Common;
 using RandomForeseer.Data;
 using RandomForeseer.InCombat.Extensions;
@@ -37,58 +35,29 @@ internal static class CombatCardPrediction
         [typeof(Toolbox)] = new()
     };
 
-    /// <summary>
-    /// Builds prediction HoverTips for an in-combat card without requiring a selected target.
-    /// </summary>
-    /// <remarks>
-    /// Card-play projection is shown only where an untargeted prediction can be resolved. Combat transform
-    /// prediction remains a separate presentation path and is appended after the unified card-play result.
-    /// </remarks>
+    /// <summary>Builds untargeted card-play tips when there is no matching interaction session.</summary>
     public static IReadOnlyList<IHoverTip> GetHoverTips(CardModel card)
     {
-        if (!CombatManager.Instance.IsInProgress ||
-            !card.IsMutable || card is not { Owner.Creature.CombatState: not null })
+        var settings = ModData.Settings;
+        if (!settings.IsPredictionEnabled || !settings.CardPlayPredictionEnabled)
         {
             return [];
         }
 
-        List<IHoverTip> predictionTips = [];
-
-        if (ShouldShowCardPlayHoverTips(card))
-        {
-            try
-            {
-                var hoverTips = CombatCardPredictionController.TryGetActiveHoverTips(card, out var activeHoverTips)
-                    ? activeHoverTips
-                    : Predict(card, target: null)?.HoverTips ?? [];
-                predictionTips.AddRange(hoverTips);
-            }
-            catch (Exception ex)
-            {
-                Entry.Logger.Warn($"Combat card play prediction failed for {card.Id}: {ex}");
-                ModTelemetry.CaptureException(
-                    ex,
-                    "combat_card_prediction",
-                    "build_play_hover_tips",
-                    TelemetryContext.ForModel(card));
-            }
-        }
-
         try
         {
-            predictionTips.AddRange(CombatTransformPrediction.GetCardHoverTips(card));
+            return Predict(card, target: null)?.HoverTips ?? [];
         }
         catch (Exception ex)
         {
-            Entry.Logger.Warn($"Combat transform prediction failed for {card.Id}: {ex}");
+            Entry.Logger.Warn($"Combat card play prediction failed for {card.Id}: {ex}");
             ModTelemetry.CaptureException(
                 ex,
                 "combat_card_prediction",
-                "build_transform_hover_tips",
+                "build_play_hover_tips",
                 TelemetryContext.ForModel(card));
+            return [];
         }
-
-        return predictionTips;
     }
 
     /// <summary>
@@ -111,71 +80,32 @@ internal static class CombatCardPrediction
             return null;
         }
 
+        var settings = ModData.Settings;
+        var hasChoiceSimulation = TryGetChoiceSimulationPlan(card, out var choiceSimulation);
+        if (!settings.PredictAllCombatCards && !hasChoiceSimulation && card.Pile?.Type != PileType.Hand)
+        {
+            return null;
+        }
+
         using var session = new CombatPredictionSession(combatState);
         var simulator = session.Simulator;
         var predictedCard = simulator.State.FindCard(card) ?? new PredictedCard(card);
 
-        if (TryGetChoiceSimulationPlan(card, out var choiceSimulation))
+        if (hasChoiceSimulation)
         {
             FastForwardChoiceResult(simulator, predictedCard, choiceSimulation);
         }
 
-        if (!ShouldSimulateCardPlay(simulator, predictedCard))
+        var canSimulate = settings.FairModeEnabled && !settings.PredictAllCombatCards
+            ? predictedCard.GetPile(simulator.State)?.Type == PileType.Hand && simulator.CanPlay(predictedCard)
+            : !predictedCard.GetKeywords(simulator).Contains(CardKeyword.Unplayable);
+        if (!canSimulate)
         {
             return null;
         }
 
         simulator.ManualPlay(predictedCard, target, out var frame);
         return CombatPredictionProjector.Project(simulator.History, frame);
-    }
-
-    private static bool ShouldShowCardPlayHoverTips(CardModel card)
-    {
-        var settings = ModData.Settings;
-        if (!settings.IsPredictionEnabled || !settings.CardPlayPredictionEnabled)
-        {
-            return false;
-        }
-
-        if (settings.PredictAllCombatCards)
-        {
-            return true;
-        }
-
-        if (TryGetChoiceSimulationPlan(card, out _))
-        {
-            // Cards registered from supported FromChooseACardScreen callers are generated cards with
-            // an owner, but they are not in any combat pile yet. Treat them like cards that will enter hand
-            // after the player chooses them, so they can show the same play predictions as hand cards.
-            return true;
-        }
-
-        if (card.Pile is not { Type: PileType.Hand })
-        {
-            // Only show combat card-play predictions for cards in the player's hand.
-            return false;
-        }
-
-        if (NPlayerHand.Instance is { } hand && hand.GetCardHolder(card) is { } localHolder)
-        {
-            // For the local hand UI, only show play predictions in normal play mode, not selection modes.
-            return hand.CurrentMode == NPlayerHand.Mode.Play && localHolder is NHandCardHolder;
-        }
-
-        // If no local holder exists, fall back to allowing prediction. This preserves existing
-        // behavior for non-local or integration-provided hand card views.
-        return true;
-    }
-
-    private static bool ShouldSimulateCardPlay(CombatPredictionSimulator simulator, PredictedCard card)
-    {
-        var settings = ModData.Settings;
-        if (settings.PredictAllCombatCards || !settings.FairModeEnabled)
-        {
-            return !card.GetKeywords(simulator).Contains(CardKeyword.Unplayable);
-        }
-
-        return card.GetPile(simulator.State) is { Type: PileType.Hand } && simulator.CanPlay(card);
     }
 
     /// <summary>

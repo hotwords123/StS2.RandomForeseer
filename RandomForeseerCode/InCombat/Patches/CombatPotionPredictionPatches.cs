@@ -7,7 +7,7 @@ namespace RandomForeseer.InCombat.Patches;
 [HarmonyPatch(typeof(NPotionHolder))]
 internal static class CombatPotionPredictionHolderPatches
 {
-    // This prefix must establish the session before vanilla OnFocus reads PotionModel.HoverTips.
+    // This prefix must establish the session before vanilla OnFocus creates the holder hover tips.
     [HarmonyPatch("OnFocus")]
     [HarmonyPrefix]
     private static void BeginHoverPrediction(NPotionHolder __instance)
@@ -111,7 +111,7 @@ internal static class CombatPotionPredictionHolderPatches
 internal static class CombatPotionPredictionPopupPatches
 {
     // NPotionPopup._Ready shows hover tips for the potion, so a prefix is required to establish the session
-    // before vanilla reads PotionModel.HoverTips.
+    // before the popup creates its hover tips.
     [HarmonyPatch(nameof(NPotionPopup.Create))]
     [HarmonyPrefix]
     private static void BeginActionPrediction(NPotionHolder holder)

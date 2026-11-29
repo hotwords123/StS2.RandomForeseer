@@ -1,9 +1,7 @@
-using Godot;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
-using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Random;
 using RandomForeseer.Common;
@@ -67,15 +65,5 @@ internal static class CombatTransformPrediction
                 ? _prediction.GetHoverTips(hoveredCard, Hand._selectedCards, realRng.Clone())
                 : [];
         }
-    }
-}
-
-internal static class CombatTransformSelectedHoverTips
-{
-    public static IReadOnlyList<IHoverTip> GetHoverTips(Control owner)
-    {
-        return owner is NSelectedHandCardHolder { CardModel: { } card }
-            ? CombatTransformPrediction.GetCardHoverTips(card)
-            : [];
     }
 }
