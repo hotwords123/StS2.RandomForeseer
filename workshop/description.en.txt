@@ -17,7 +17,7 @@ Most features show predictions when you hover the relevant item, including but n
 
 [list]
 [*]In combat, predicts random results for card draws, card generation effects (potions and card effects), card selection effects ([b]True Grit[/b], [b]Thrash[/b]), draw-pile autoplay effects ([b]Havoc[/b], [b]Distilled Chaos[/b]), and transform effects ([b]Entropy[/b]).
-[*]In combat, predicts random targets for attack cards and orbs ([b]Sword Boomerang[/b], [b]Dualcast[/b], [b]Tempest[/b]) as well as end-of-turn passive effects ([b]Lightning[/b] orbs), showing damage sources and numbers above creatures (shown by default when hovering the End Turn button) and damage forecasts on health bars (always shown by default). Hover a creature to inspect each predicted damage line and source.
+[*]In combat, predicts random targets for attack cards and orbs ([b]Sword Boomerang[/b], [b]Dualcast[/b], [b]Tempest[/b]) as well as end-of-turn passive effects ([b]Lightning[/b] orbs), showing damage sources and numbers above creatures and damage forecasts on health bars. Hover a creature to inspect each predicted damage line and source.
 [*]In events and Ancients, predicts random option results, such as Neow relics ([b]New Leaf[/b], [b]Neow's Bones[/b]) and card choices from the [b]Colorful Philosophers[/b] event.
 [*]Predicts transform results from events ([b]Morphic Grove[/b], [b]The Trial[/b]) and relics ([b]New Leaf[/b], [b]Astrolabe[/b]), showing what each card in your deck would transform into.
 [*]Predicts random results from [b]The Courier[/b] restocks, [b]Driftwood[/b] rerolls, [b]Pael's Wing[/b] sacrifices, relics ([b]Whetstone[/b], [b]Orrery[/b]), and rest-site options ([b]Dream Catcher[/b], [b]Shovel[/b]).
@@ -28,7 +28,7 @@ Most features show predictions when you hover the relevant item, including but n
 [*]When [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3795496596]Relic Rewards: Choose One of Three[/url] is installed, hovering a relic choice also shows supported pickup effect predictions.
 [/list]
 
-Only vanilla content is currently supported. Other mods that change game content may make prediction results inaccurate.
+This mod primarily supports base-game content. Other mods that change game content may affect prediction accuracy.
 
 [h2]Settings[/h2]
 

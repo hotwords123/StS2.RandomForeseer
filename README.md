@@ -53,15 +53,17 @@ Steam 创意工坊：[随机数预测](https://steamcommunity.com/sharedfiles/fi
 - 队友商店遗物和商店药水的即时随机结果预测
 - 队友极速商店选项的随机结果预测，结算期间暂停显示
 
+在 lemonSpire2 中按 `Alt` + 右键分享悬浮提示时，会一并分享当前显示的预测结果。
+
 ### 遗物奖励三选一
 
 在“遗物奖励三选一”模组的候选遗物界面，悬停遗物时显示支持的拾起效果预测。
 
 ## 安装
 
-1. 安装并启用 `STS2-RitsuLib`。
-2. 将本模组发布包中的 `RandomForeseer` 目录放入游戏的 `mods` 目录。
-3. 启动游戏，在模组列表中确认 `RandomForeseer` 已加载。
+1. 前往 [GitHub Releases](https://github.com/hotwords123/StS2.RandomForeseer/releases) 下载适配当前游戏版本的发布包。如果尚未安装前置模组 [RitsuLib](https://github.com/BAKAOLC/STS2-RitsuLib)，还需前往 [GitHub Releases](https://github.com/BAKAOLC/STS2-RitsuLib/releases) 下载对应版本的发布包。
+2. 打开游戏根目录下的 `mods` 文件夹（若不存在请手动新建），将下载的发布包分别解压至 `mods` 下的独立子文件夹中（例如 `mods/RandomForeseer/` 和 `mods/STS2-RitsuLib/`）。
+3. 启动游戏，在模组列表中确认 `STS2-RitsuLib` 与 `RandomForeseer` 均已显示并启用。
 
 当前 manifest 目标：
 

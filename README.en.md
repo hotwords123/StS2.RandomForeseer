@@ -53,15 +53,17 @@ When lemonSpire2 is installed, its teammate panel reuses Random Foreseer's exist
 - Immediate random result predictions for teammate merchant relics and merchant potions
 - Random result predictions for teammate Blitz merchant options, paused while a purchase is resolving
 
+When you share a tooltip in lemonSpire2 with `Alt` + right-click, the share includes any predictions currently shown in that tooltip.
+
 ### Relic Rewards: Choose One of Three
 
 When this mod offers a choice of relics, hovering a candidate shows supported pickup effect predictions.
 
 ## Installation
 
-1. Install and enable `STS2-RitsuLib`.
-2. Put the released `RandomForeseer` folder into the game's `mods` directory.
-3. Start the game and confirm that `RandomForeseer` is loaded in the mod list.
+1. Go to [GitHub Releases](https://github.com/hotwords123/StS2.RandomForeseer/releases) and download the release package matching your game version. If you don't have the dependency mod [RitsuLib](https://github.com/BAKAOLC/STS2-RitsuLib) installed yet, also download the compatible version of [STS2-RitsuLib](https://github.com/BAKAOLC/STS2-RitsuLib/releases).
+2. Navigate to the `mods` folder in your game's root directory (create one if it doesn't exist). Extract each downloaded archive into its own separate subfolder inside `mods` (e.g., `mods/RandomForeseer/` and `mods/STS2-RitsuLib/`).
+3. Launch the game and verify that both `RitsuLib` and `RandomForeseer` appear and are enabled in the mod list.
 
 Current manifest targets:
 
