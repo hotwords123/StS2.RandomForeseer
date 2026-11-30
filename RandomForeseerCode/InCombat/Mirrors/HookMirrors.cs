@@ -206,7 +206,7 @@ internal static class HookMirrors
         CardModel card,
         ISet<CardKeyword> keywords)
     {
-        foreach (var listener in IterateCombatHookListeners(simulator))
+        foreach (var listener in IterateCombatHookListeners(simulator, allowWhenCombatEnding: true))
         {
             listener.TryModifyKeywordsInCombat(card, keywords);
         }
@@ -285,7 +285,7 @@ internal static class HookMirrors
     /// </summary>
     public static bool ShouldFlush(CombatPredictionSimulator simulator, Player player)
     {
-        return Hook.ShouldFlush(simulator.State.CombatState, player);
+        return simulator.IsOverOrEnding || Hook.ShouldFlush(simulator.State.CombatState, player);
     }
 
     /// <summary>
@@ -298,7 +298,7 @@ internal static class HookMirrors
     /// </remarks>
     public static bool ShouldTakeExtraTurn(CombatPredictionSimulator simulator, Player player)
     {
-        return Hook.ShouldTakeExtraTurn(simulator.State.CombatState, player, out _);
+        return !simulator.IsOverOrEnding && Hook.ShouldTakeExtraTurn(simulator.State.CombatState, player, out _);
     }
 
     /// <summary>

@@ -306,6 +306,11 @@ internal sealed partial class CombatPredictionSimulator
             results.Add(new SimCardPileAddResult(true, card, oldPileType, newPile.Type));
         }
 
+        if (!IsInProgress)
+        {
+            return results;
+        }
+
         foreach (var result in results)
         {
             if (!result.Success)

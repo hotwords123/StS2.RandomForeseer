@@ -345,11 +345,13 @@ internal sealed partial class CombatPredictionSimulator
                 card,
                 cardPlay,
                 card.GetKeywords(this).Contains(CardKeyword.Ethereal));
-            HookMirrors.AfterCardPlayed(this, card, cardPlay);
-
-            if (ownerCreature.IsDead)
+            if (IsInProgress)
             {
-                return;
+                HookMirrors.AfterCardPlayed(this, card, cardPlay);
+                if (ownerCreature.IsDead)
+                {
+                    return;
+                }
             }
 
             if (previewCard.TransformIntoAfterPlay != null)

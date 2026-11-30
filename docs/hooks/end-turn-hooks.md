@@ -2,7 +2,7 @@
 
 Simulation-facing hook facade: `InCombat/Mirrors/HookMirrors.cs`.
 
-`ShouldTakeExtraTurn` forwards to the vanilla hook for the local player. The incoming-attack preview skips enemy actions when that player earns an extra turn. If only teammates earn extra turns, it projects the current enemy intents assuming those turns leave combat state unchanged.
+`ShouldTakeExtraTurn` returns false when the simulated combat is ending or over. During active combat it forwards to the vanilla hook for the local player. The incoming-attack preview skips enemy actions when that player earns an extra turn. If only teammates earn extra turns, it projects the current enemy intents assuming those turns leave combat state unchanged.
 
 Mirror files:
 
@@ -77,7 +77,7 @@ Mirror files:
 
 ## ShouldFlush, BeforeFlush, and AfterFlush
 
-`ShouldFlush` directly forwards to `Hook.ShouldFlush`, preserving vanilla listener order and its short-circuit result.
+`ShouldFlush` returns true when the simulated combat is ending or over, matching vanilla's empty listener pass. During active combat it forwards to `Hook.ShouldFlush`.
 Vanilla then dispatches `BeforeFlush` and `BeforeFlushLate` for each ending player before phase two. The simulator
 preserves those as separate listener passes. `BeforeFlushLate` currently has a placeholder registry.
 
@@ -190,7 +190,7 @@ When extending phase two, preserve listener order and carry state that later cal
 - After all per-player phase-one turn-end tasks, vanilla calls `BeforeFlush` and `BeforeFlushLate` for each ending
   player, then checks for combat end before phase two. The simulator dispatches both passes; `BeforeFlush` mirrors
   `SlumberingEssence` (沉眠精华), while unknown and late overrides record `MethodNotMirrored` risk.
-- Phase two mirrors `FlushPlayerHand` for each ending player, directly forwards `ShouldFlush`, moves shadow cards,
+- Phase two mirrors `FlushPlayerHand` for each ending player, checks `ShouldFlush`, moves shadow cards,
   and dispatches `AfterFlush`; it then dispatches regular and late side-end passes. `EndOfTurnCleanup` is intentionally
   skipped to avoid cloning all combat cards, including the `ExtraReplayThisTurn` reset. This remains part of the
   documented deferred-draw boundary rather than later-turn simulation support. Keep
