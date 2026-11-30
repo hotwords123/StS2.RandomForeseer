@@ -20,57 +20,71 @@ internal sealed class DamagePredictionHealthBarForecastSource : IHealthBarForeca
 
 internal static class DamagePredictionHealthBarForecast
 {
-    private static readonly Dictionary<Creature, int> DamageByTarget = [];
+    private readonly record struct Forecast(int Damage, int? PoisonDamage);
+
+    private static readonly Dictionary<Creature, Forecast> Forecasts = [];
 
     public static IEnumerable<HealthBarForecastSegment> GetSegments(HealthBarForecastContext context)
     {
-        return DamageByTarget.TryGetValue(context.Creature, out var amount) && amount > 0
+        return Forecasts.TryGetValue(context.Creature, out var forecast) && forecast.Damage > 0
             ? [new HealthBarForecastSegment(
-                amount,
+                forecast.Damage,
                 ModData.Settings.DamagePredictionHealthBarColorValue,
                 HealthBarForecastGrowthDirection.FromRight,
                 HealthBarForecastOrder.ForSideTurnEnd(context.Creature, CombatSide.Player))]
             : [];
     }
 
+    public static int? GetPoisonDamage(Creature creature) => Forecasts.GetValueOrDefault(creature).PoisonDamage;
+
     /// <summary>
     /// Applies a damage projection to the shared combat-action/end-turn forecast surface.
     /// </summary>
     public static void Set(DamagePrediction prediction)
     {
-        var staleTargets = DamageByTarget.Keys.ToArray();
-        DamageByTarget.Clear();
+        var staleTargets = Forecasts.Keys.ToArray();
+        Forecasts.Clear();
 
         foreach (var target in prediction.Targets)
         {
-            // The game's poison segment already occupies this part of the owner's health bar.
-            var damage = (int)target.DamageLines
-                .Where(static line => line.Source is not PoisonPower)
-                .Sum(line => line.UnblockedDamage);
-            if (damage > 0)
+            var damage = 0;
+            int? poisonDamage = null;
+            foreach (var line in target.DamageLines)
             {
-                DamageByTarget[target.Target] = damage;
+                if (line.Source is PoisonPower)
+                {
+                    poisonDamage = (poisonDamage ?? 0) + (int)line.UnblockedDamage;
+                }
+                else
+                {
+                    damage += (int)line.UnblockedDamage;
+                }
+            }
+
+            if (damage > 0 || poisonDamage != null)
+            {
+                Forecasts[target.Target] = new Forecast(damage, poisonDamage);
             }
         }
 
-        RefreshHealthBars(staleTargets.Concat(DamageByTarget.Keys));
+        RefreshHealthBars(staleTargets.Concat(Forecasts.Keys));
     }
 
     public static void Clear()
     {
-        if (DamageByTarget.Count == 0)
+        if (Forecasts.Count == 0)
         {
             return;
         }
 
-        var staleTargets = DamageByTarget.Keys.ToList();
-        DamageByTarget.Clear();
+        var staleTargets = Forecasts.Keys.ToList();
+        Forecasts.Clear();
         RefreshHealthBars(staleTargets);
     }
 
     public static void RefreshActiveForecasts()
     {
-        RefreshHealthBars(DamageByTarget.Keys);
+        RefreshHealthBars(Forecasts.Keys);
     }
 
     private static void RefreshHealthBars(IEnumerable<Creature> targets)

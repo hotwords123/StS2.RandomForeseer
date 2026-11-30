@@ -1,9 +1,25 @@
 using System.Reflection;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 
 namespace RandomForeseer.InCombat.Patches;
+
+[HarmonyPatch(typeof(PoisonPower), nameof(PoisonPower.CalculateTotalDamageNextTurn))]
+internal static class EndTurnPoisonForecastPatch
+{
+    private static bool Prefix(PoisonPower __instance, ref int __result)
+    {
+        if (DamagePredictionHealthBarForecast.GetPoisonDamage(__instance.Owner) is not { } damage)
+        {
+            return true;
+        }
+
+        __result = damage;
+        return false;
+    }
+}
 
 [HarmonyPatch(typeof(NCombatRoom))]
 internal static class EndTurnPredictionCombatRoomPatches
