@@ -61,6 +61,8 @@ internal static class PowerAmountChangedMirrors
     {
         var registry = new Registry(AfterPowerAmountChanged);
         registry.Register<ViciousPower>(HandleVicious);
+        // Sandpit only updates creature positions and encounter audio when its amount changes.
+        registry.RegisterIgnored<SandpitPower>();
         return registry;
     }
 

@@ -54,10 +54,23 @@ internal sealed partial class CombatPredictionSimulator
         // CombatManager.SwitchSides switches the active side and resets existing monsters' SpawnedThisTurn.
         State.CurrentSide = CombatSide.Enemy;
 
-        // CombatManager.StartTurn checks victory after enemy turn-start effects and before ExecuteEnemyTurn.
-        // TODO: Mirror the preceding Creature.BeforeTurnStart, Hook.BeforeSideTurnStart, Creature.AfterTurnStart
-        // (block clearing) and Hook.AfterSideTurnStart (including late listeners), in order.
-        // Hook.AfterBlockCleared runs between the last two; its vanilla listeners only act on player owners.
+        // Creature.BeforeTurnStart snapshots AmountOnTurnStart, which is only used for player turns in vanilla.
+
+        var participants = State.Enemies;
+        HookMirrors.BeforeSideTurnStart(this, participants);
+
+        // Creature.AfterTurnStart clears each participant's block without a block-broken event.
+        foreach (var enemy in participants)
+        {
+            if (HookMirrors.ShouldClearBlock(this, enemy, out _))
+            {
+                var creature = State.GetCreature(enemy);
+                creature.LoseBlock(creature.Block);
+            }
+        }
+
+        // AfterPreventingBlockClear and AfterBlockCleared only affect player owners in vanilla.
+        HookMirrors.AfterSideTurnStart(this, participants);
         CheckWinCondition();
         if (!IsInProgress)
         {

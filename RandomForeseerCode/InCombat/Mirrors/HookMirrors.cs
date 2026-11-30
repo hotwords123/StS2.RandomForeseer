@@ -16,6 +16,7 @@ using RandomForeseer.InCombat.Mirrors.Hooks.Death;
 using RandomForeseer.InCombat.Mirrors.Hooks.Orb;
 using RandomForeseer.InCombat.Mirrors.Hooks.Power;
 using RandomForeseer.InCombat.Mirrors.Hooks.TurnEnd;
+using RandomForeseer.InCombat.Mirrors.Hooks.TurnStart;
 using RandomForeseer.InCombat.Simulation;
 
 namespace RandomForeseer.InCombat.Mirrors;
@@ -1392,6 +1393,51 @@ internal static class HookMirrors
         foreach (var listener in IterateCombatHookListeners(simulator))
         {
             AfterAutoPostPlayPhaseEnteredMirrors.Invoke(listener, context);
+        }
+    }
+
+    /// <summary>Mirrors <see cref="Hook.BeforeSideTurnStart"/>.</summary>
+    public static void BeforeSideTurnStart(CombatPredictionSimulator simulator, IReadOnlyList<Creature> participants)
+    {
+        var context = new SideTurnStartMirrorContext { Simulator = simulator, Participants = participants };
+        foreach (var listener in IterateCombatHookListeners(simulator))
+        {
+            BeforeSideTurnStartMirrors.Invoke(listener, context);
+        }
+    }
+
+    /// <summary>Mirrors <see cref="Hook.ShouldClearBlock"/>.</summary>
+    public static bool ShouldClearBlock(
+        CombatPredictionSimulator simulator,
+        Creature creature,
+        [NotNullWhen(false)] out AbstractModel? preventer)
+    {
+        var context = new ShouldClearBlockMirrorContext { Simulator = simulator, Creature = creature };
+        foreach (var listener in IterateCombatHookListeners(simulator))
+        {
+            if (!ShouldClearBlockMirrors.Invoke(listener, context))
+            {
+                preventer = listener;
+                return false;
+            }
+        }
+
+        preventer = null;
+        return true;
+    }
+
+    /// <summary>Mirrors <see cref="Hook.AfterSideTurnStart"/>.</summary>
+    public static void AfterSideTurnStart(CombatPredictionSimulator simulator, IReadOnlyList<Creature> participants)
+    {
+        var context = new SideTurnStartMirrorContext { Simulator = simulator, Participants = participants };
+        foreach (var listener in IterateCombatHookListeners(simulator))
+        {
+            AfterSideTurnStartMirrors.Invoke(listener, context);
+        }
+
+        foreach (var listener in IterateCombatHookListeners(simulator))
+        {
+            AfterSideTurnStartMirrors.InvokeLate(listener, context);
         }
     }
 

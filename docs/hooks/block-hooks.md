@@ -7,12 +7,17 @@ Mirror files:
 - `InCombat/Mirrors/Hooks/Block/BeforeBlockGainedMirrors.cs`
 - `InCombat/Mirrors/Hooks/Block/AfterBlockGainedMirrors.cs`
 - `InCombat/Mirrors/Hooks/Block/AfterBlockBrokenMirrors.cs`
+- `InCombat/Mirrors/Hooks/Block/ShouldClearBlockMirrors.cs`
 - `InCombat/Mirrors/Hooks/Block/ModifyBlockMirrors.cs`
 - `InCombat/Mirrors/Hooks/Block/AfterModifyingBlockAmountMirrors.cs`
 - `InCombat/Simulation/CombatPredictionSimulator.Block.cs`
 - `InCombat/Simulation/CombatPredictionSimulator.Damage.cs`
 
 ## Hook specs
+
+- `AbstractModel.ShouldClearBlock(Creature)` checks combat listeners in order and returns the first preventer.
+  BarricadePower, BlurPower and BurrowedPower preserve their owner's block while active in prediction state.
+  SturdyClamp prevents clearing its owner's block; its cap is applied separately by `AfterPreventingBlockClear`.
 
 - `AbstractModel.BeforeBlockGained(Creature, decimal, ValueProp, CardModel?)`
 - `AbstractModel.ModifyBlockAdditive(Creature, decimal, ValueProp, CardModel?, CardPlay?)`

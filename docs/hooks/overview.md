@@ -80,6 +80,7 @@
 - `damage-hooks.md`
 - `death-hooks.md`
 - `turn-end-hooks.md`
+- `turn-start-hooks.md`
 - `energy-hooks.md`
 - `orb-hooks.md`
 - `shuffle-hooks.md`

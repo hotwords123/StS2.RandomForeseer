@@ -1,5 +1,6 @@
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Multiplayer;
@@ -42,7 +43,10 @@ internal static class DamagePredictionHealthBarForecast
 
         foreach (var target in prediction.Targets)
         {
-            var damage = (int)target.TotalUnblockedDamage;
+            // The game's poison segment already occupies this part of the owner's health bar.
+            var damage = (int)target.DamageLines
+                .Where(static line => line.Source is not PoisonPower)
+                .Sum(line => line.UnblockedDamage);
             if (damage > 0)
             {
                 DamageByTarget[target.Target] = damage;

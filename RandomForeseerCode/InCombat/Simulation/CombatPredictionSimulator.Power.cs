@@ -127,7 +127,6 @@ internal sealed partial class CombatPredictionSimulator
     /// <summary>
     /// Mirrors <see cref="PowerCmd.ModifyAmount"/>.
     /// </summary>
-    /// <remarks>Updates the shadow amount and returns the pre-clamp result; power removal remains unmodeled.</remarks>
     public int ModifyPowerAmount(PowerModel power, decimal offset, Creature? applier, PredictedCard? cardSource)
     {
         if (IsEnding)
@@ -145,7 +144,7 @@ internal sealed partial class CombatPredictionSimulator
             power, owner, offset, applier, cardSource, out var givenModifiers, out var receivedModifiers);
 
         // Mirror PowerModel.SetAmount in shadow state without firing live model events.
-        // PowerReceived history, removal and value hooks that read live amounts remain unmodeled.
+        // PowerReceived history and value hooks that read live amounts remain unmodeled.
         var powerState = StateStore.GetPowerAmount(power);
         var newAmount = powerState.Amount + (int)modifiedOffset;
         powerState.Amount = Math.Clamp(newAmount, -999999999, 999999999);
@@ -160,6 +159,12 @@ internal sealed partial class CombatPredictionSimulator
             HookMirrors.AfterPowerAmountChanged(this, power, modifiedOffset, owner, applier, cardSource);
         }
 
+        // PowerModel.ShouldRemoveDueToAmount reads the amount after the hooks have run.
+        if (power.AllowNegative ? powerState.Amount == 0 : powerState.Amount <= 0)
+        {
+            RemovePower(power);
+        }
+
         return newAmount;
     }
 
@@ -172,7 +177,7 @@ internal sealed partial class CombatPredictionSimulator
     }
 
     /// <summary>
-    /// Placeholder for <see cref="PowerCmd.Remove(PowerModel)"/>; only clears the shadow amount and records risk.
+    /// Mirrors <see cref="PowerCmd.Remove(PowerModel)"/>.
     /// </summary>
     public void RemovePower(PowerModel? power)
     {
@@ -181,10 +186,10 @@ internal sealed partial class CombatPredictionSimulator
             return;
         }
 
-        // PowerCmd.Remove calls RemoveInternal, which changes the live collection and fires model events,
-        // then dispatches AfterRemoved. These lifecycle effects remain unmodeled.
+        // RemoveInternal's collection change and model events remain unmodeled.
         StateStore.GetPowerAmount(power).Consume();
         History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+        AfterPowerRemovedMirrors.Invoke(this, power, power.Owner);
     }
 
     private decimal ResolvePowerAmountChange(
