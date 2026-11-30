@@ -10,6 +10,8 @@ internal sealed class CombatPredictionState(CombatPredictionSimulator simulator,
 {
     public ICombatState CombatState { get; } = combatState;
 
+    public CombatSide CurrentSide { get; set; } = combatState.CurrentSide;
+
     private readonly Dictionary<Creature, SimCreatureState> _creatures = [];
 
     private readonly HashSet<Creature> _removedCreatures = [];

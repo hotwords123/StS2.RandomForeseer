@@ -47,7 +47,7 @@ internal static class ShouldDrawMirrors
     {
         if (!context.FromHandDraw &&
             context.Player == relic.Owner &&
-            context.CombatState.CurrentSide == context.Player.Creature.Side)
+            context.State.CurrentSide == context.Player.Creature.Side)
         {
             return false;
         }

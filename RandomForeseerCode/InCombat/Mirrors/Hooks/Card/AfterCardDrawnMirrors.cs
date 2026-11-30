@@ -154,7 +154,7 @@ internal static class AfterCardDrawnMirrors
     {
         if (power.Owner.Player is { } player &&
             context.PreviewCard.Owner == player &&
-            context.CombatState.CurrentSide == power.Owner.Side &&
+            context.State.CurrentSide == power.Owner.Side &&
             // CanAfflict only checks card type, existing affliction, and Unplayable.
             // Vanilla currently has no global hook that adds Unplayable, so preview keywords are sufficient here.
             ModelDb.Affliction<Bound>().CanAfflict(context.PreviewCard) &&
@@ -168,7 +168,7 @@ internal static class AfterCardDrawnMirrors
     {
         if (!context.FromHandDraw &&
             context.PreviewCard.Owner.Creature == power.Owner &&
-            context.PreviewCard.Owner.Creature.Side == context.CombatState.CurrentSide)
+            context.PreviewCard.Owner.Creature.Side == context.State.CurrentSide)
         {
             context.Simulator.Damage(context.State.HittableEnemies, power.Amount, ValueProp.Unpowered, power.Owner);
         }

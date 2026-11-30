@@ -124,7 +124,7 @@ internal static class AfterDamageReceivedMirrors
 
     private static void HandleDemonTongue(DemonTongue relic, AfterDamageReceivedMirrorContext context)
     {
-        if (context.CombatState.CurrentSide == relic.Owner.Creature.Side &&
+        if (context.State.CurrentSide == relic.Owner.Creature.Side &&
             context.Target == relic.Owner.Creature &&
             context.Result.UnblockedDamage > 0)
         {
@@ -173,7 +173,7 @@ internal static class AfterDamageReceivedMirrors
     {
         if (context.Target == power.Owner &&
             context.Result.UnblockedDamage > 0 &&
-            context.CombatState.CurrentSide == power.Owner.Side)
+            context.State.CurrentSide == power.Owner.Side)
         {
             context.Simulator.Damage(context.State.HittableEnemies, power.Amount, ValueProp.Unpowered, power.Owner);
         }
@@ -216,7 +216,7 @@ internal static class AfterDamageReceivedMirrors
     {
         if (context.Target == power.Owner &&
             context.Result.UnblockedDamage > 0 &&
-            context.CombatState.CurrentSide == power.Owner.Side)
+            context.State.CurrentSide == power.Owner.Side)
         {
             context.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
         }

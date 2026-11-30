@@ -34,7 +34,7 @@ internal static class AfterCardDiscardedMirrors
     private static void HandleTingsha(Tingsha relic, AfterCardDiscardedMirrorContext context)
     {
         if (relic.Owner == context.PreviewCard.Owner &&
-            relic.Owner.Creature.Side == context.CombatState.CurrentSide)
+            relic.Owner.Creature.Side == context.State.CurrentSide)
         {
             var target = context.Rng.CombatTargets.NextItem(context.State.HittableEnemies);
             if (target is not null)
@@ -47,7 +47,7 @@ internal static class AfterCardDiscardedMirrors
     private static void HandleToughBandages(ToughBandages relic, AfterCardDiscardedMirrorContext context)
     {
         if (relic.Owner == context.PreviewCard.Owner &&
-            relic.Owner.Creature.Side == context.CombatState.CurrentSide)
+            relic.Owner.Creature.Side == context.State.CurrentSide)
         {
             context.Simulator.GainBlock(relic.Owner.Creature, relic.DynamicVars.Block);
         }

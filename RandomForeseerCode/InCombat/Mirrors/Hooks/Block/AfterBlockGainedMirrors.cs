@@ -43,7 +43,7 @@ internal static class AfterBlockGainedMirrors
         var state = context.StateStore.Get<BeaconOfHopePredictionState>(power);
         if (context.Amount < 1m ||
             context.Creature != power.Owner ||
-            context.CombatState.CurrentSide != power.Owner.Side ||
+            context.State.CurrentSide != power.Owner.Side ||
             state.HasAlreadyBeenGivenBlock)
         {
             return;
