@@ -105,6 +105,9 @@ internal static class SettingsUiBindings
     public static IModSettingsValueBinding<bool> EndTurnPredictionEnabled { get; } =
         Binding(s => s.EndTurnPredictionEnabled, (s, v) => s.EndTurnPredictionEnabled = v);
 
+    public static IModSettingsValueBinding<bool> EnemyAttackPredictionEnabled { get; } =
+        Binding(s => s.EnemyAttackPredictionEnabled, (s, v) => s.EnemyAttackPredictionEnabled = v);
+
     public static IModSettingsValueBinding<bool> FrozenEyeEnabled { get; } =
         Binding(s => s.FrozenEyeEnabled, (s, v) => s.FrozenEyeEnabled = v);
 
@@ -160,6 +163,9 @@ internal static class SettingsUiBindings
 
     public static IModSettingsValueBinding<string> DamagePredictionHealthBarColor { get; } =
         Binding(s => s.DamagePredictionHealthBarColor, (s, v) => s.DamagePredictionHealthBarColor = v);
+
+    public static IModSettingsValueBinding<string> EnemyTurnDamageHealthBarColor { get; } =
+        Binding(s => s.EnemyTurnDamageHealthBarColor, (s, v) => s.EnemyTurnDamageHealthBarColor = v);
 
     // End-turn prediction presentation
     public static IModSettingsValueBinding<EndTurnPredictionDisplayMode> EndTurnDamageIndicatorDisplayMode { get; } =

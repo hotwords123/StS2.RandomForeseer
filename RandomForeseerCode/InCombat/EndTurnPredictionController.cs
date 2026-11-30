@@ -161,7 +161,8 @@ internal static class EndTurnPredictionController
 
     private static void OnSettingsValueWritten(IModSettingsBinding binding)
     {
-        if (ReferenceEquals(binding, SettingsUiBindings.DamagePredictionHealthBarColor))
+        if (ReferenceEquals(binding, SettingsUiBindings.DamagePredictionHealthBarColor) ||
+            ReferenceEquals(binding, SettingsUiBindings.EnemyTurnDamageHealthBarColor))
         {
             DamagePredictionHealthBarForecast.RefreshActiveForecasts();
         }
@@ -185,6 +186,7 @@ internal static class EndTurnPredictionController
         ReferenceEquals(binding, SettingsUiBindings.SingleplayerPredictionEnabled) ||
         ReferenceEquals(binding, SettingsUiBindings.MultiplayerPredictionEnabled) ||
         ReferenceEquals(binding, SettingsUiBindings.EndTurnPredictionEnabled) ||
+        ReferenceEquals(binding, SettingsUiBindings.EnemyAttackPredictionEnabled) ||
         ReferenceEquals(binding, SettingsUiBindings.CombatCardSelectionPredictionEnabled) ||
         ReferenceEquals(binding, SettingsUiBindings.CombatDamagePredictionEnabled) ||
         ReferenceEquals(binding, SettingsUiBindings.OrbDamagePredictionEnabled) ||

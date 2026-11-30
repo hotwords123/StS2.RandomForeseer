@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Combat.History.Entries;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -30,6 +31,7 @@ internal abstract class CombatPredictionHistoryEntry
     // after construction.
     public int Index { get; set; }
     public PredictionTraceFrame? Trace { get; set; }
+    public CombatSide CurrentSide { get; set; }
 }
 
 internal sealed class CombatPredictionRiskEntry : CombatPredictionHistoryEntry

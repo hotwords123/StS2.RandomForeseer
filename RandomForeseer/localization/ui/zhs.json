@@ -10,7 +10,7 @@
   "drift_warning.card_draw_limit": "抽牌数量达到模拟上限。",
   "drift_warning.orb_channel_limit": "充能球生成次数达到模拟上限。",
   "end_turn_damage_details.title": "预测",
-  "end_turn_damage_details.description": "在玩家回合结束时，[gold]{Creature}[/gold]会受到[blue]{TotalDamage}[/blue]点伤害{BlockStatus:choose(blocked|partial):（被格挡）|（格挡后[blue]{TotalUnblockedDamage}[/blue]点）|}{WasTargetKilled:cond:并被[red]击杀[/red]|}。\n{Lines:list: ·{}|\n}",
+  "end_turn_damage_details.description": "结束回合后，[gold]{Creature}[/gold]会受到[blue]{TotalDamage}[/blue]点伤害{BlockStatus:choose(blocked|partial):（被格挡）|（格挡后[blue]{TotalUnblockedDamage}[/blue]点）|}{WasTargetKilled:cond:并被[red]击杀[/red]|}。\n{Lines:list: ·{}|\n}",
   "end_turn_damage_details.line": "[gold]{Source}[/gold]：[blue]{Damage}[/blue]点伤害{BlockStatus:choose(blocked|partial):，被格挡|，格挡后[blue]{UnblockedDamage}[/blue]点|}",
   "causal_prediction.card.title": "预测",
   "causal_prediction.card.description": "这张牌触发的连锁效果：\n{Lines:list: ·{}|\n}",

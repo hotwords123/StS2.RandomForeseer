@@ -20,19 +20,34 @@ internal sealed class DamagePredictionHealthBarForecastSource : IHealthBarForeca
 
 internal static class DamagePredictionHealthBarForecast
 {
-    private readonly record struct Forecast(int Damage, int? PoisonDamage);
+    private readonly record struct Forecast(int PlayerTurnDamage, int EnemyTurnDamage, int? PoisonDamage);
 
     private static readonly Dictionary<Creature, Forecast> Forecasts = [];
 
     public static IEnumerable<HealthBarForecastSegment> GetSegments(HealthBarForecastContext context)
     {
-        return Forecasts.TryGetValue(context.Creature, out var forecast) && forecast.Damage > 0
-            ? [new HealthBarForecastSegment(
-                forecast.Damage,
+        if (!Forecasts.TryGetValue(context.Creature, out var forecast))
+        {
+            yield break;
+        }
+
+        if (forecast.PlayerTurnDamage > 0)
+        {
+            yield return new HealthBarForecastSegment(
+                forecast.PlayerTurnDamage,
                 ModData.Settings.DamagePredictionHealthBarColorValue,
                 HealthBarForecastGrowthDirection.FromRight,
-                HealthBarForecastOrder.ForSideTurnEnd(context.Creature, CombatSide.Player))]
-            : [];
+                HealthBarForecastOrder.ForSideTurnEnd(context.Creature, CombatSide.Player));
+        }
+
+        if (forecast.EnemyTurnDamage > 0)
+        {
+            yield return new HealthBarForecastSegment(
+                forecast.EnemyTurnDamage,
+                ModData.Settings.EnemyTurnDamageHealthBarColorValue,
+                HealthBarForecastGrowthDirection.FromRight,
+                HealthBarForecastOrder.ForSideTurnStart(context.Creature, CombatSide.Enemy));
+        }
     }
 
     public static int? GetPoisonDamage(Creature creature) => Forecasts.GetValueOrDefault(creature).PoisonDamage;
@@ -47,7 +62,8 @@ internal static class DamagePredictionHealthBarForecast
 
         foreach (var target in prediction.Targets)
         {
-            var damage = 0;
+            var playerTurnDamage = 0;
+            var enemyTurnDamage = 0;
             int? poisonDamage = null;
             foreach (var line in target.DamageLines)
             {
@@ -55,15 +71,19 @@ internal static class DamagePredictionHealthBarForecast
                 {
                     poisonDamage = (poisonDamage ?? 0) + (int)line.UnblockedDamage;
                 }
+                else if (line.TurnSide == CombatSide.Enemy)
+                {
+                    enemyTurnDamage += (int)line.UnblockedDamage;
+                }
                 else
                 {
-                    damage += (int)line.UnblockedDamage;
+                    playerTurnDamage += (int)line.UnblockedDamage;
                 }
             }
 
-            if (damage > 0 || poisonDamage != null)
+            if (playerTurnDamage > 0 || enemyTurnDamage > 0 || poisonDamage != null)
             {
-                Forecasts[target.Target] = new Forecast(damage, poisonDamage);
+                Forecasts[target.Target] = new Forecast(playerTurnDamage, enemyTurnDamage, poisonDamage);
             }
         }
 

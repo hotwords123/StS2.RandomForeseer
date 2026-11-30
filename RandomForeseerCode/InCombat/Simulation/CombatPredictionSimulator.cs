@@ -44,7 +44,7 @@ internal sealed partial class CombatPredictionSimulator
     {
         State = new CombatPredictionState(this, combatState);
         Rng = CombatPredictionRngSet.From(combatState.RunState.Rng);
-        History = new CombatPredictionHistory(_trace);
+        History = new CombatPredictionHistory(this);
     }
 
     public IPredictionRisk Snapshot()

@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Models;
@@ -37,6 +38,7 @@ internal sealed record DamagePredictionLine(
     decimal Damage,
     decimal UnblockedDamage,
     bool WasTargetKilled,
+    CombatSide TurnSide,
     AbstractModel Source);
 
 /// <summary>
@@ -64,6 +66,7 @@ internal static class DamagePredictionProjector
                     entry.Result.TotalDamage,
                     entry.Result.UnblockedDamage,
                     entry.Result.WasTargetKilled,
+                    entry.CurrentSide,
                     entry.Trace?.Source
                         ?? throw new InvalidOperationException("Damage entry has no source trace.")))]))
             .ToList();

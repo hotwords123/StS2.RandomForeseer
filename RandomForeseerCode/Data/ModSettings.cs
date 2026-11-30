@@ -64,6 +64,7 @@ internal sealed class ModSettings
     public bool CombatTransformPredictionEnabled { get; set; } = true;
 
     public bool EndTurnPredictionEnabled { get; set; } = true;
+    public bool EnemyAttackPredictionEnabled { get; set; } = true;
 
     public bool FrozenEyeEnabled { get; set; } = true;
     public bool ShufflePredictionEnabled { get; set; } = true;
@@ -92,6 +93,7 @@ internal sealed class ModSettings
     public bool OrbDamagePredictionEnabled { get; set; } = true;
     public bool RandomTargetAttackPredictionEnabled { get; set; } = true;
     public string DamagePredictionHealthBarColor { get; set; } = "#E8C91A";
+    public string EnemyTurnDamageHealthBarColor { get; set; } = "#F07854";
 
     // End-turn prediction presentation
     public EndTurnPredictionDisplayMode EndTurnDamageIndicatorDisplayMode { get; set; } =

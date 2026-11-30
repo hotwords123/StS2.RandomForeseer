@@ -105,6 +105,8 @@
   "toggle.combat_transform_prediction_enabled.description": "When enabled, hovering cards on [gold]Entropy[/gold]'s transform selection screen shows what they will transform into.",
 
   "header.end_turn_predictions.label": "End-turn prediction",
+  "toggle.enemy_attack_prediction_enabled.label": "Predict incoming enemy attacks",
+  "toggle.enemy_attack_prediction_enabled.description": "When enabled, previews the total damage enemies will deal after you end your turn.",
   "toggle.end_turn_prediction_enabled.label": "Predict end-turn effects",
   "toggle.end_turn_prediction_enabled.description": "When enabled, predicts damage, card selections, and other end-of-turn effects during the player's turn. Predictions can be set to only show while hovering the End Turn button.",
 
@@ -156,8 +158,10 @@
   "toggle.orb_damage_prediction_enabled.description": "Shows how much damage [gold]Lightning[/gold], [gold]Dark[/gold], and [gold]Glass[/gold] Orbs will deal.",
   "toggle.random_target_attack_prediction_enabled.label": "Predict random-target attacks",
   "toggle.random_target_attack_prediction_enabled.description": "Shows how much damage random-target Attack cards such as [gold]Sword Boomerang[/gold] and [gold]Ricochet[/gold] will deal.",
-  "color.damage_prediction_health_bar_color.label": "Damage prediction color on health bars",
-  "color.damage_prediction_health_bar_color.description": "Controls the color of damage prediction segments on creature health bars.",
+  "color.damage_prediction_health_bar_color.label": "Player-turn damage color",
+  "color.damage_prediction_health_bar_color.description": "Used on health bars for card, potion, and end-of-player-turn damage previews.",
+  "color.enemy_turn_damage_health_bar_color.label": "Enemy-turn damage color",
+  "color.enemy_turn_damage_health_bar_color.description": "Used on health bars for enemy-turn damage previews.",
 
   "section.end_turn_prediction.title": "End-turn prediction",
   "choice.end_turn_damage_indicator_display_mode.label": "End-turn damage indicators",

@@ -107,6 +107,8 @@
   "header.end_turn_predictions.label": "回合结束预测",
   "toggle.end_turn_prediction_enabled.label": "预测回合结束效果",
   "toggle.end_turn_prediction_enabled.description": "启用后，在玩家回合内显示回合结束时的伤害、选牌等效果预测，可以设为仅在悬浮结束回合按钮时显示。",
+  "toggle.enemy_attack_prediction_enabled.label": "预测敌方攻击",
+  "toggle.enemy_attack_prediction_enabled.description": "启用后，显示结束回合后敌人将造成的总伤害。",
 
   "header.frozen_eye_predictions.label": "冻结之眼",
   "toggle.frozen_eye_enabled.label": "启用冻结之眼",
@@ -156,8 +158,10 @@
   "toggle.orb_damage_prediction_enabled.description": "预测[gold]闪电[/gold]、[gold]黑暗[/gold]和[gold]玻璃[/gold]充能球将造成的伤害。",
   "toggle.random_target_attack_prediction_enabled.label": "预测随机目标攻击",
   "toggle.random_target_attack_prediction_enabled.description": "预测[gold]飞剑回旋镖[/gold]、[gold]连续反弹[/gold]等随机目标攻击牌将造成的伤害。",
-  "color.damage_prediction_health_bar_color.label": "伤害预测血条颜色",
-  "color.damage_prediction_health_bar_color.description": "配置生物血条上伤害预测段的颜色。",
+  "color.damage_prediction_health_bar_color.label": "玩家回合伤害预测颜色",
+  "color.damage_prediction_health_bar_color.description": "用于卡牌、药水和玩家回合结束时的血条伤害预览。",
+  "color.enemy_turn_damage_health_bar_color.label": "敌方回合伤害预测颜色",
+  "color.enemy_turn_damage_health_bar_color.description": "用于敌方回合的血条伤害预览。",
 
   "section.end_turn_prediction.title": "回合结束预测",
   "choice.end_turn_damage_indicator_display_mode.label": "回合结束伤害提示",

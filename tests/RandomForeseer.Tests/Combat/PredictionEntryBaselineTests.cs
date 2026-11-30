@@ -112,6 +112,9 @@ public sealed class PredictionEntryBaselineTests : GameTestBase
 
         Assert.Equal(92, combat.Simulator.State.GetCreature(combat.Player.Creature).CurrentHp);
         Assert.Equal(92, combat.Simulator.State.GetCreature(combat.OtherPlayer.Creature).CurrentHp);
+        var playerHits = combat.Simulator.History.OfType<CombatPredictionDamageReceivedEntry>()
+            .Where(entry => entry.Receiver == combat.Player.Creature);
+        Assert.Equal([CombatSide.Player, CombatSide.Enemy, CombatSide.Enemy], playerHits.Select(entry => entry.CurrentSide));
         var hits = combat.Simulator.History.OfType<CombatPredictionDamageReceivedEntry>()
             .Where(entry => entry.Trace?.Source == monster)
             .ToList();

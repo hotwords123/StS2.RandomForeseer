@@ -20,6 +20,11 @@ internal static class EndTurnPrediction
         using var session = new CombatPredictionSession(combatState);
         var simulator = session.Simulator;
         simulator.SimulateEndPlayerTurn();
+        if (ModData.Settings.EnemyAttackPredictionEnabled && ModData.Settings.CombatDamagePredictionEnabled)
+        {
+            simulator.SimulateEnemyTurn(player);
+        }
+
         return CombatPredictionProjector.Project(simulator.History, rootFrame: null, playerFilter: player);
     }
 

@@ -14,7 +14,7 @@ namespace RandomForeseer.InCombat.Simulation;
 /// Deferred events use separate original and resolved entries; the resolved entry carries the final snapshot and
 /// risk boundary while the original entry determines semantic order.
 /// </summary>
-internal sealed class CombatPredictionHistory(PredictionTrace trace)
+internal sealed class CombatPredictionHistory(CombatPredictionSimulator simulator)
 {
     private readonly List<CombatPredictionHistoryEntry> _entries = [];
     private readonly Dictionary<Type, int> _entryCounts = [];
@@ -242,7 +242,8 @@ internal sealed class CombatPredictionHistory(PredictionTrace trace)
         where TEntry : CombatPredictionHistoryEntry
     {
         entry.Index = _entries.Count;
-        entry.Trace = trace.Current;
+        entry.Trace = simulator.CurrentFrame;
+        entry.CurrentSide = simulator.State.CurrentSide;
         _entries.Add(entry);
         CollectionsMarshal.GetValueRefOrAddDefault(_entryCounts, entry.GetType(), out _)++;
         return entry;

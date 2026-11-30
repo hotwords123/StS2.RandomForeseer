@@ -149,6 +149,12 @@ internal static class SettingsBootstrap
                 .AddToggle("combat_transform_prediction_enabled", SettingsUiBindings.CombatTransformPredictionEnabled)
                 .AddHeader("end_turn_predictions")
                 .AddToggle("end_turn_prediction_enabled", SettingsUiBindings.EndTurnPredictionEnabled)
+                .AddToggle("enemy_attack_prediction_enabled", SettingsUiBindings.EnemyAttackPredictionEnabled)
+                .WithEntryEnabledWhen(
+                    "enemy_attack_prediction_enabled",
+                    () =>
+                        SettingsUiBindings.EndTurnPredictionEnabled.Read() &&
+                        SettingsUiBindings.CombatDamagePredictionEnabled.Read())
                 .AddHeader("frozen_eye_predictions")
                 .AddToggle("frozen_eye_enabled", SettingsUiBindings.FrozenEyeEnabled)
                 .AddToggle("shuffle_prediction_enabled", SettingsUiBindings.ShufflePredictionEnabled)
@@ -205,13 +211,14 @@ internal static class SettingsBootstrap
                 .AddToggle("combat_damage_prediction_enabled", SettingsUiBindings.CombatDamagePredictionEnabled)
                 .AddToggle("orb_damage_prediction_enabled", SettingsUiBindings.OrbDamagePredictionEnabled)
                 .AddToggle("random_target_attack_prediction_enabled", SettingsUiBindings.RandomTargetAttackPredictionEnabled)
-                .AddColor(
-                    "damage_prediction_health_bar_color",
-                    T("color.damage_prediction_health_bar_color.label"),
-                    SettingsUiBindings.DamagePredictionHealthBarColor,
-                    T("color.damage_prediction_health_bar_color.description"),
-                    editAlpha: true,
-                    editIntensity: false)
+                .AddColor("damage_prediction_health_bar_color", SettingsUiBindings.DamagePredictionHealthBarColor)
+                .AddColor("enemy_turn_damage_health_bar_color", SettingsUiBindings.EnemyTurnDamageHealthBarColor)
+                .WithEntryEnabledWhen(
+                    "enemy_turn_damage_health_bar_color",
+                    () =>
+                        SettingsUiBindings.CombatDamagePredictionEnabled.Read() &&
+                        SettingsUiBindings.EndTurnPredictionEnabled.Read() &&
+                        SettingsUiBindings.EnemyAttackPredictionEnabled.Read())
                 .WithEntryEnabledWhen(
                     "orb_damage_prediction_enabled",
                     () => SettingsUiBindings.CombatDamagePredictionEnabled.Read())
@@ -304,6 +311,21 @@ internal static class SettingsBootstrap
         private ModSettingsSectionBuilder AddToggle(string id, IModSettingsValueBinding<bool> binding)
         {
             return section.AddToggle(id, T($"toggle.{id}.label"), binding, T($"toggle.{id}.description"));
+        }
+
+        private ModSettingsSectionBuilder AddColor(
+            string id,
+            IModSettingsValueBinding<string> binding,
+            bool editAlpha = true,
+            bool editIntensity = false)
+        {
+            return section.AddColor(
+                id,
+                T($"color.{id}.label"),
+                binding,
+                T($"color.{id}.description"),
+                editAlpha,
+                editIntensity);
         }
 
         private ModSettingsSectionBuilder AddIntSlider(
