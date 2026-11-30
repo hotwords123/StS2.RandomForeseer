@@ -1,4 +1,8 @@
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Events;
+using RandomForeseer.Data;
 using RandomForeseer.Localization;
+using RandomForeseer.OutOfCombat;
 using STS2RitsuLib;
 using STS2RitsuLib.Settings;
 
@@ -10,6 +14,7 @@ internal static class SettingsBootstrap
     {
         RegisterMainPage();
         RegisterOutOfCombatSettingsPage();
+        RitsuLibFramework.SubscribeLifecycleOnce<ModelIdsInitializedEvent>(_ => RegisterEventPredictionSettingsPage());
         RegisterInCombatSettingsPage();
         RegisterDebugPage();
     }
@@ -62,6 +67,8 @@ internal static class SettingsBootstrap
                 .AddToggle("blitz_merchant_prediction_enabled", SettingsUiBindings.BlitzMerchantPredictionEnabled)
                 .AddHeader("event_predictions")
                 .AddToggle("event_option_prediction_enabled", SettingsUiBindings.EventOptionPredictionEnabled)
+                .AddSubPage("event_option_predictions")
+                .WithEntryEnabledWhen("open_event_option_predictions_page", SettingsUiBindings.EventOptionPredictionEnabled.Read)
                 .AddIntSlider(
                     "slippery_bridge_reroll_preview_count",
                     SettingsUiBindings.SlipperyBridgeRerollPreviewCount,
@@ -69,7 +76,7 @@ internal static class SettingsBootstrap
                     maxValue: 10)
                 .WithEntryEnabledWhen(
                     "slippery_bridge_reroll_preview_count",
-                    () => SettingsUiBindings.EventOptionPredictionEnabled.Read())
+                    () => ModData.Settings.AllowsEventOptionPrediction(ModelDb.GetId<SlipperyBridge>().Entry))
                 .AddToggle("crystal_sphere_clairvoyance_enabled", SettingsUiBindings.CrystalSphereClairvoyanceEnabled)
                 .AddHeader("relic_predictions")
                 .AddToggle("relic_pickup_prediction_enabled", SettingsUiBindings.RelicPickupPredictionEnabled)
@@ -87,6 +94,39 @@ internal static class SettingsBootstrap
                 .AddToggle("paels_wing_sacrifice_prediction_enabled", SettingsUiBindings.PaelsWingSacrificePredictionEnabled)
                 .AddToggle("rest_site_prediction_enabled", SettingsUiBindings.RestSitePredictionEnabled)),
             "out_of_combat_prediction");
+    }
+
+    private static void RegisterEventPredictionSettingsPage()
+    {
+        RitsuLibFramework.RegisterModSettings(Entry.ModId, page =>
+        {
+            page.AsChildOf("out_of_combat_prediction")
+                .WithTitle(T("page.event_option_predictions.title"))
+                .WithDescription(T("page.event_option_predictions.description"))
+                .WithEnabledWhen(SettingsUiBindings.EventOptionPredictionEnabled.Read);
+
+            foreach (var group in EventOptionPrediction.GroupSupportedEventsByAct())
+            {
+                var actId = group.Key?.Id.Entry;
+                var sectionId = actId is null ? "multiple_acts" : $"act_{actId}";
+                var title = actId is null
+                    ? T("section.multiple_acts.title")
+                    : ModSettingsText.LocString("acts", $"{actId}.title", actId);
+
+                page.AddSection(sectionId, section =>
+                {
+                    section.WithTitle(title);
+                    foreach (var eventModel in group)
+                    {
+                        var eventId = eventModel.Id.Entry;
+                        section.AddToggle(
+                            eventId,
+                            ModSettingsText.LocString("events", $"{eventId}.title", eventId),
+                            SettingsUiBindings.ForEventOptionPrediction(eventId));
+                    }
+                });
+            }
+        }, "event_option_predictions");
     }
 
     private static void RegisterInCombatSettingsPage()

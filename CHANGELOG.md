@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### feat
+
+- 事件选项预测现在可以按事件单独开关。<br>
+  Event option predictions can now be toggled individually.
+
 ## v0.17.1
 
 ### feat

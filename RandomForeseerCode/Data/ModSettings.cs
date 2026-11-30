@@ -36,6 +36,8 @@ internal sealed class ModSettings
     public bool BlitzMerchantPredictionEnabled { get; set; } = true;
 
     public bool EventOptionPredictionEnabled { get; set; } = true;
+    public HashSet<string> DisabledEventOptionPredictions { get; set; } = [];
+
     public int SlipperyBridgeRerollPreviewCount
     {
         get => Math.Clamp(field, 1, 10);

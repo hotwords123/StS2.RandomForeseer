@@ -49,6 +49,10 @@
   "page.out_of_combat_prediction.title": "Out-of-combat prediction",
   "page.out_of_combat_prediction.description": "Configure prediction features outside combat, including events and relics.",
 
+  "page.event_option_predictions.title": "Per-event predictions",
+  "page.event_option_predictions.description": "Choose which events show predictions when you hover over their options.",
+  "section.multiple_acts.title": "Multiple Acts",
+
   "section.out_of_combat_prediction_sources.title": "Prediction triggers",
   "section.out_of_combat_prediction_sources.description": "Choose which interactions trigger predictions.",
 

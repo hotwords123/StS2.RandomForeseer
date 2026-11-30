@@ -21,6 +21,9 @@ internal static class ModSettingsExtensions
                 ? color
                 : new(ModSettings.Default.DamagePredictionHealthBarColor);
 
+        public bool AllowsEventOptionPrediction(string eventId) =>
+            settings.EventOptionPredictionEnabled && !settings.DisabledEventOptionPredictions.Contains(eventId);
+
         public bool Allows(PredictionFairness fairness)
         {
             if (!settings.FairModeEnabled)

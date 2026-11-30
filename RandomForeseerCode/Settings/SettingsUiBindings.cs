@@ -48,6 +48,20 @@ internal static class SettingsUiBindings
     public static IModSettingsValueBinding<bool> EventOptionPredictionEnabled { get; } =
         Binding(s => s.EventOptionPredictionEnabled, (s, v) => s.EventOptionPredictionEnabled = v);
 
+    public static IModSettingsValueBinding<bool> ForEventOptionPrediction(string eventId) => Binding(
+        settings => !settings.DisabledEventOptionPredictions.Contains(eventId),
+        (settings, enabled) =>
+        {
+            if (enabled)
+            {
+                settings.DisabledEventOptionPredictions.Remove(eventId);
+            }
+            else
+            {
+                settings.DisabledEventOptionPredictions.Add(eventId);
+            }
+        });
+
     public static IModSettingsValueBinding<int> SlipperyBridgeRerollPreviewCount { get; } =
         Binding(s => s.SlipperyBridgeRerollPreviewCount, (s, v) => s.SlipperyBridgeRerollPreviewCount = v);
 

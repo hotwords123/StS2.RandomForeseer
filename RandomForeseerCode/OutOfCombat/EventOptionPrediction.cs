@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
@@ -13,6 +14,8 @@ namespace RandomForeseer.OutOfCombat;
 internal sealed class EventPredictionRegistry
 {
     private readonly Dictionary<Type, Func<EventModel, EventOption, IReadOnlyList<IHoverTip>>> _predictors = [];
+
+    public IEnumerable<Type> RegisteredTypes => _predictors.Keys;
 
     public void Register<TEvent>(Func<TEvent, EventOption, IReadOnlyList<IHoverTip>> predictor)
         where TEvent : EventModel
@@ -56,6 +59,36 @@ internal sealed class EventPredictionRegistry
 internal static class EventOptionPrediction
 {
     private static readonly EventPredictionRegistry Registry = CreateRegistry();
+
+    public static IEnumerable<IGrouping<ActModel?, EventModel>> GroupSupportedEventsByAct()
+    {
+        var acts = ModelDb.Acts.ToArray();
+        var sharedEvents = ModelDb.AllSharedEvents.ToHashSet();
+        var actEvents = acts.ToDictionary(act => act, act => act.AllEvents.ToHashSet());
+
+        return Registry.RegisteredTypes
+            // Both mushroom options are event relics; their pickup effects use the common relic predictor.
+            .Append(typeof(HungryForMushrooms))
+            .Select(type => ModelDb.GetById<EventModel>(ModelDb.GetId(type)))
+            .OrderBy(eventModel => eventModel.Id.Entry, StringComparer.Ordinal)
+            .GroupBy(GetExclusiveAct)
+            .OrderBy(group => Array.IndexOf(acts, group.Key));
+
+        ActModel? GetExclusiveAct(EventModel eventModel)
+        {
+            // The first three events check CurrentActIndex in IsAllowed. LanternKey forces Repy in act three.
+            int? requiredIndex = eventModel switch
+            {
+                DollRoom or MuseumOfTorture or WelcomeToWongos => 1,
+                WarHistorianRepy => 2,
+                _ => null
+            };
+            var candidates = acts.Where(act =>
+                (requiredIndex == null || act.Index == requiredIndex) &&
+                (sharedEvents.Contains(eventModel) || actEvents[act].Contains(eventModel))).ToArray();
+            return candidates is [var single] ? single : null;
+        }
+    }
 
     private static EventPredictionRegistry CreateRegistry()
     {
@@ -112,31 +145,16 @@ internal static class EventOptionPrediction
             return [];
         }
 
+        var settings = ModData.Settings;
+        if (!settings.IsPredictionEnabled)
+        {
+            return [];
+        }
+
+        var eventEnabled = settings.AllowsEventOptionPrediction(eventModel.Id.Entry);
         var tips = new List<IHoverTip>();
 
-        if (GetRelicForOption(eventModel, option) is { } relic)
-        {
-            tips.AddRange(RelicPickupPrediction.GetHoverTips(owner, relic));
-        }
-
-        var settings = ModData.Settings;
-        if (settings.IsPredictionEnabled && settings.EventOptionPredictionEnabled &&
-            Registry.TryPredict(eventModel, option, out var hoverTips))
-        {
-            tips.AddRange(hoverTips);
-        }
-
-        return tips;
-    }
-
-    private static RelicModel? GetRelicForOption(EventModel eventModel, EventOption option)
-    {
-        if (option.Relic != null)
-        {
-            return option.Relic;
-        }
-
-        return eventModel switch
+        var relic = option.Relic ?? eventModel switch
         {
             RelicTrader relicTrader => RelicTraderPrediction.GetReceivedRelic(relicTrader, option),
             MuseumOfTorture museum when option.TextKey == "MUSEUM_OF_TORTURE.pages.DISPLAY.options.TAKE" =>
@@ -145,6 +163,17 @@ internal static class EventOptionPrediction
                 thermae.DrinkRelic,
             _ => null
         };
+        if (relic != null && (relic.Rarity != RelicRarity.Event || eventEnabled))
+        {
+            tips.AddRange(RelicPickupPrediction.GetHoverTips(owner, relic));
+        }
+
+        if (eventEnabled && Registry.TryPredict(eventModel, option, out var hoverTips))
+        {
+            tips.AddRange(hoverTips);
+        }
+
+        return tips;
     }
 }
 

@@ -49,6 +49,10 @@
   "page.out_of_combat_prediction.title": "局外预测",
   "page.out_of_combat_prediction.description": "配置战斗外的预测功能，包括事件和遗物等。",
 
+  "page.event_option_predictions.title": "事件预测管理",
+  "page.event_option_predictions.description": "选择为哪些事件启用预测功能。",
+  "section.multiple_acts.title": "多个阶段",
+
   "section.out_of_combat_prediction_sources.title": "预测入口",
   "section.out_of_combat_prediction_sources.description": "控制各类交互是否显示预测。",
 
