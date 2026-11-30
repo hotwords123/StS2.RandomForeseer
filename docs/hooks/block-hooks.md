@@ -57,7 +57,7 @@ Mirror files:
 
 | Model | 中文名 | Original effect | Current mirror status |
 | --- | --- | --- | --- |
-| `BurrowedPower` | 埋地 | When owner's block breaks, removes the power and stuns the burrowed monster. | Ignored. Power removal and monster state are outside the simulator, and the result affects later enemy behavior rather than the current player-turn prediction surface. |
+| `BurrowedPower` | 埋地 | When the Tunneler's block breaks, stun it and remove Burrowed. | The living Tunneler's next move has no attack. Removing Burrowed clears its remaining block. |
 | `HandDrill` | 手钻 | When owner or owner's pet breaks an enemy's block, applies Vulnerable to that enemy. | Risk only when the trigger condition matches; this listener's power application is not mirrored. |
 
 ## Parity notes

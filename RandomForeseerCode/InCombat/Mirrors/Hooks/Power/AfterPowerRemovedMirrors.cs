@@ -30,8 +30,14 @@ internal static class AfterPowerRemovedMirrors
     private static Registry CreateRegistry()
     {
         var registry = new Registry(AfterRemoved);
+        registry.Register<BurrowedPower>(HandleBurrowedPower);
         registry.Register<SandpitPower>(HandleSandpitPower);
         return registry;
+    }
+
+    private static void HandleBurrowedPower(BurrowedPower _, AfterPowerRemovedMirrorContext context)
+    {
+        context.Simulator.LoseBlock(context.OldOwner, context.State.GetCreature(context.OldOwner).Block, null);
     }
 
     private static void HandleSandpitPower(SandpitPower power, AfterPowerRemovedMirrorContext context)

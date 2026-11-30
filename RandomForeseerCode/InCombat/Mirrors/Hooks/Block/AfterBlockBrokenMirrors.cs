@@ -1,6 +1,7 @@
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Monsters;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Models.Relics;
 using RandomForeseer.Common;
@@ -28,10 +29,27 @@ internal static class AfterBlockBrokenMirrors
     {
         var registry = new Registry(AfterBlockBroken);
 
-        registry.RegisterIgnored<BurrowedPower>();
+        registry.Register<BurrowedPower>(HandleBurrowedPower);
         registry.Register<HandDrill>(HandleHandDrill);
 
         return registry;
+    }
+
+    private static void HandleBurrowedPower(BurrowedPower power, AfterBlockBrokenMirrorContext context)
+    {
+        if (power.Owner != context.Target || context.Target.Monster is not Tunneler ||
+            !context.StateStore.GetPowerAmount(power).IsActive)
+        {
+            return;
+        }
+
+        var target = context.State.GetCreature(context.Target);
+        if (target.IsAlive)
+        {
+            target.NextMoveIsStunned = true;
+        }
+
+        context.Simulator.RemovePower(power);
     }
 
     private static void HandleHandDrill(HandDrill relic, AfterBlockBrokenMirrorContext context)

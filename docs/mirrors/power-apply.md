@@ -17,8 +17,8 @@ Hook coverage is documented in [Power amount hooks](../hooks/power-amount-hooks.
 - **Lifecycle:** `BeforeApplied` and `AfterApplied` use registries; unsupported overrides record risk.
   `PhantomBladesPower.AfterApplied` is explicitly ignored because it only notifies existing Shivs to flash changed
   keywords. Retain comes from the original read-only `TryModifyKeywordsInCombat` hook; no local keyword is written.
-  `RemovePower` clears the shadow amount, then dispatches `AfterRemoved` on the removed power. Only
-  `SandpitPower` is registered. It force-kills its target if both the old owner and target are alive.
+  `RemovePower` clears the shadow amount, then dispatches `AfterRemoved` on the removed power.
+  `BurrowedPower` clears the old owner's remaining block. `SandpitPower` force-kills its target if both the old owner and target are alive.
   Collection lookups still use live powers, and removal skips `RemoveInternal` model events, so it records
   `MethodMirrorIncomplete`.
 - **Combat membership:** eligibility uses prediction-side membership because shadow removal leaves the live

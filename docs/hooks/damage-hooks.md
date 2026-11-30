@@ -37,7 +37,7 @@ target loop if a nested response kills the dealer. Wuppy and Osty redirection al
 
 | Model | 中文名 | Original effect | Current status and feasibility |
 | --- | --- | --- | --- |
-| `BurrowedPower` | 埋地 | When owner's block breaks, removes/stuns burrowed monster state. | Ignored. Not implementable without power removal/monster state support, and only affects later enemy behavior. |
+| `BurrowedPower` | 埋地 | Stuns the Tunneler when its block breaks. | Mirrored through [block hooks](block-hooks.md). |
 | `HandDrill` | 手钻 | Owner or pet breaking enemy block applies Vulnerable. | Risk only when trigger condition matches. Apply Power unsupported. StS2 v0.109.0 moved this listener from `AfterDamageGiven` and added the `breaker` argument. |
 
 ## AfterCurrentHpChanged listeners

@@ -16,6 +16,8 @@ internal sealed class SimCreatureState(CombatPredictionSimulator simulator, Crea
 
     public HpDisplay HpDisplay { get; set; } = creature.HpDisplay;
 
+    public bool NextMoveIsStunned { get; set; }
+
     public bool IsAlive => CurrentHp > 0;
 
     public bool IsDead => !IsAlive;
