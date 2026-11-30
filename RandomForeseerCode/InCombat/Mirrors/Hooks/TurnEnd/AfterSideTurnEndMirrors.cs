@@ -21,7 +21,7 @@ using Registry = MethodMirrorRegistry<AbstractModel, SideTurnEndMirrorContext>;
 internal static class AfterSideTurnEndMirrors
 {
     // Full power removal/duration mirrors are not available yet. Unregistered side-end callbacks
-    // intentionally add no risk; uncommon chained effects may differ (see docs/hooks/end-turn-hooks.md).
+    // intentionally add no risk; uncommon chained effects may differ (see docs/hooks/turn-end-hooks.md).
     private static readonly MirrorMethodSpec AfterSideTurnEnd = MirrorMethodSpec.Hook(
         nameof(AbstractModel.AfterSideTurnEnd),
         [typeof(PlayerChoiceContext), typeof(CombatSide), typeof(IEnumerable<Creature>)]);

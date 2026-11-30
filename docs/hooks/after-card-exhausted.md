@@ -33,7 +33,7 @@ Mirror files: `InCombat/Mirrors/HookMirrors.cs`,
 - Ethereal exhaust records prediction-local counts without drawing immediately. After the hand flush,
   `DarkEmbracePower.AfterSideTurnEnd` and `JossPaper.AfterSideTurnEnd` mirrors perform the deferred draws through
   simulator `Draw`, including supported draw hooks and their chained effects. Counter accumulation and reset follow
-  the vanilla listeners; see [end-turn-hooks.md](end-turn-hooks.md) for phase-two coverage and tradeoffs.
+  the vanilla listeners; see [turn-end-hooks.md](turn-end-hooks.md) for phase-two coverage and tradeoffs.
 
 ## Mock model list
 

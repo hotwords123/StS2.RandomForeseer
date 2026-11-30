@@ -1,4 +1,4 @@
-# End turn hooks
+# Turn end hooks
 
 Simulation-facing hook facade: `InCombat/Mirrors/HookMirrors.cs`.
 

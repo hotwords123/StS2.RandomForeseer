@@ -79,7 +79,7 @@
 - `damage-modifier-hooks.md`
 - `damage-hooks.md`
 - `death-hooks.md`
-- `end-turn-hooks.md`
+- `turn-end-hooks.md`
 - `energy-hooks.md`
 - `orb-hooks.md`
 - `shuffle-hooks.md`

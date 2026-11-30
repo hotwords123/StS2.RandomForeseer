@@ -174,7 +174,7 @@ internal sealed partial class CombatPredictionSimulator
 
         HookMirrors.AfterFlush(this, player, cardsToFlush, cardsToRetain);
         // Skip EndOfTurnCleanup to avoid cloning every combat card on each prediction refresh.
-        // Rare deferred-draw chains can retain turn-local costs/flags; see docs/hooks/end-turn-hooks.md.
+        // Rare deferred-draw chains can retain turn-local costs/flags; see docs/hooks/turn-end-hooks.md.
     }
 
     /// <summary>
