@@ -2,7 +2,11 @@ using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Models.Monsters;
 using MegaCrit.Sts2.Core.Models.Potions;
+using MegaCrit.Sts2.Core.MonsterMoves.Intents;
+using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
 using RandomForeseer.Common;
 using RandomForeseer.InCombat.Simulation;
 using RandomForeseer.Tests.Infrastructure;
@@ -81,9 +85,15 @@ public sealed class PredictionEntryBaselineTests : GameTestBase
     }
 
     [Fact]
-    public void EndTurnResolvesHandDamageForEachPlayerWithoutChangingLiveHp()
+    public void EndTurnResolvesHandDamageThenEnemyHitsWithoutChangingLiveHp()
     {
         using var combat = new TestCombat();
+        ModelDb.Inject(typeof(TenHpMonster));
+        var monster = ModelDb.Monster<TenHpMonster>().ToMutable();
+        var enemy = new Creature(monster, CombatSide.Enemy, null) { CombatState = combat.Source };
+        combat.Proxy.Enemies = [enemy];
+        var move = new MoveState("HITS", _ => Task.CompletedTask, new MultiAttackIntent(3, 2));
+        TestCombat.SetBackingField(monster, nameof(MonsterModel.NextMove), move);
         var sourceFirst = combat.ArrangeCard<Burn>();
         var sourceSecond = combat.ArrangeCard<Burn>(combat.OtherPlayer);
         combat.BeginPrediction();
@@ -98,7 +108,16 @@ public sealed class PredictionEntryBaselineTests : GameTestBase
         Assert.Equal(100, combat.OtherPlayer.Creature.CurrentHp);
         Assert.Same(first, Assert.Single(combat.PlayerState.DiscardPile.Cards));
         Assert.Same(second, Assert.Single(combat.Simulator.State.GetPlayerCombatState(combat.OtherPlayer).DiscardPile.Cards));
-        Assert.Equal(2, combat.Simulator.History.Count<CombatPredictionDamageReceivedEntry>());
+        combat.Simulator.SimulateEnemyTurn(combat.Player);
+
+        Assert.Equal(92, combat.Simulator.State.GetCreature(combat.Player.Creature).CurrentHp);
+        Assert.Equal(92, combat.Simulator.State.GetCreature(combat.OtherPlayer.Creature).CurrentHp);
+        var hits = combat.Simulator.History.OfType<CombatPredictionDamageReceivedEntry>()
+            .Where(entry => entry.Trace?.Source == monster)
+            .ToList();
+        Assert.Equal(4, hits.Count);
+        Assert.All(hits, hit => Assert.Equal(3, hit.Result.UnblockedDamage));
+        Assert.Equal(100, combat.Player.Creature.CurrentHp);
         Assert.Empty(CombatManager.Instance.History.Entries);
         Assert.False(combat.Simulator.Snapshot().HasRisk);
     }

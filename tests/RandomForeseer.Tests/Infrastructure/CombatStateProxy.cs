@@ -26,8 +26,10 @@ public class CombatStateProxy : DispatchProxy
     protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) => targetMethod!.Name switch
     {
         "get_Allies" => Allies,
+        "get_PlayerCreatures" => Allies.Where(creature => creature.IsPlayer).ToArray(),
         "get_Enemies" => Enemies,
         "get_Creatures" => Allies.Concat(Enemies).ToArray(),
+        "ContainsCreature" => args![0] is Creature creature && (Allies.Contains(creature) || Enemies.Contains(creature)),
         "get_Players" => Allies.Select(creature => creature.Player!).ToArray(),
         "get_RunState" => NullRunState.Instance,
         "IterateHookListeners" => HookListeners,

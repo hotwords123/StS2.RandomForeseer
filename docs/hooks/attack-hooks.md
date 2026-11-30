@@ -13,7 +13,7 @@ Mirror files:
 - `InCombat/Simulation/SimAttackContext.cs`
 - `InCombat/Simulation/CombatPredictionHistory.cs`
 
-`CombatPredictionSimulator.ExecuteAttack(AttackCommand)` mirrors the prediction-relevant `AttackCommand.Execute` target loop and dispatches targeted attack hook mirrors through `HookMirrors`. Per-hit damage is still delegated to `CombatPredictionSimulator.Damage`. The current entry point only accepts commands whose `ModelSource` is a `CardModel`; callers must already be inside that card's prediction trace before invoking it. The method itself only pushes hook listener sources through the method registries.
+`CombatPredictionSimulator.ExecuteAttack(AttackCommand)` mirrors the prediction-relevant `AttackCommand.Execute` target loop and dispatches targeted attack hook mirrors through `HookMirrors`. Per-hit damage is still delegated to `CombatPredictionSimulator.Damage`. Callers supply a card or monster attack trace. End-turn previews use the monster's single- or multi-hit intent to construct a monster command with a fixed base damage per hit. The method itself only pushes hook listener sources through the method registries.
 
 Per-hit `CreatureCmd.Damage` modifier and result hooks are documented in `damage-modifier-hooks.md` and `damage-hooks.md`.
 
@@ -91,8 +91,7 @@ between `BeforeAttack` and the per-hit target loop.
 - Reviewed vanilla `_beforeDamage` and `_afterAttackerAnim` callbacks are command-local cosmetic effects only: VFX/SFX, waits, screen shake, radial blur, hit stop, and audio-only strength fields. The simulator does not execute them and does not mark risk solely because a vanilla attack command contains these callbacks.
 - `VigorPower` and `GigantificationPower` share their prediction-local attack selection with exact damage-modifier adapters and shadow amount consumption. The shadow decrement does not run the full vanilla power amount/removal lifecycle documented in `damage-modifier-hooks.md`.
 - `EchoingSlash` and `Omnislice` use `SimAttackContext`, which mirrors the vanilla `AttackContext` lifecycle while leaving their card-specific hit generation in `SpecialAttackCardMirrors`. Their grouped hits therefore participate in the shared `BeforeAttack`/`AfterAttack` listeners without going through `AttackCommand.Execute`.
-- The simulator still applies its existing immediate death handling if retaliation kills the attacker. Delaying
-  cleanup through `AfterAttack` requires shadow power collection and listener membership support.
+- If retaliation kills the acting monster, its removal from the simulated enemy list is deferred until its move completes. Power removal and listener membership retain the limitations described in `death-hooks.md`.
 
 ## Remaining implementation sequence
 

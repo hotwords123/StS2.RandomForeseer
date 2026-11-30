@@ -2,6 +2,8 @@
 
 Simulation-facing hook facade: `InCombat/Mirrors/HookMirrors.cs`.
 
+`ShouldTakeExtraTurn` forwards to the vanilla hook for the local player. The incoming-attack preview skips enemy actions when that player earns an extra turn. If only teammates earn extra turns, it projects the current enemy intents assuming those turns leave combat state unchanged.
+
 Mirror files:
 
 - `InCombat/Mirrors/CombatMirrorContext.cs`

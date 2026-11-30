@@ -74,6 +74,11 @@ internal sealed class CombatPredictionState(CombatPredictionSimulator simulator,
         }
     }
 
+    public bool ContainsCreature(Creature creature)
+    {
+        return CombatState.ContainsCreature(creature) && !_removedCreatures.Contains(creature);
+    }
+
     public PredictedCard? FindCard(CardModel card)
     {
         return GetPlayerCombatState(card.Owner).FindCard(card);

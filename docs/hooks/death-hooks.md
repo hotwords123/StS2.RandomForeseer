@@ -29,9 +29,10 @@ retains the dead pet in combat, and its loyalty power remains present. Shadow HP
 and hittability; no additional pet removal or power-collection mutation is needed for this case.
 
 Vanilla defers creature removal, power cleanup and player hook deactivation when death occurs inside an attack,
-and defers a monster's creature and power cleanup until its move finishes. Predictions still use their existing
-immediate shadow creature-removal path. Modeling the new cleanup timing requires ownership of shadow power
-collections, removal callbacks and listener activation.
+and defers a monster's creature and power cleanup until its move finishes. During a predicted monster move,
+the death path leaves the acting monster in the combat list. At move completion the simulator checks its
+predicted HP and asks the removal hook again, as in `MonsterModel.PerformMove`. Power removal, removal
+callbacks and player hook deactivation remain outside this simulation.
 
 ## BeforeDeath listeners
 

@@ -368,16 +368,16 @@ internal sealed partial class CombatPredictionSimulator
                 .Where(c => State.GetCreature(c).IsAlive)
                 .ToArray();
 
-            if (shouldRemoveFromCombat && creature.Side == CombatSide.Enemy && State.Enemies.Contains(creature))
+            if (shouldRemoveFromCombat && creature != _actingEnemy &&
+                creature.Side == CombatSide.Enemy && State.Enemies.Contains(creature))
             {
-                // Vanilla also checks creature.Monster.IsPerformingMove here, which is omitted in the simulator
-                // because we do not simulate monster moves.
                 State.RemoveCreature(creature);
             }
 
             var isPrimaryEnemy = creature.IsPrimaryEnemy;
 
-            // TODO: Vanilla removes all powers from the dead creature here.
+            // TODO: Mirror CreatureCmd.KillWithoutCheckingWinCondition's power cleanup for creatures
+            // outside an attack or monster move. MonsterModel.PerformMove handles its own deferred cleanup.
 
             if (creature.Side == CombatSide.Enemy)
             {

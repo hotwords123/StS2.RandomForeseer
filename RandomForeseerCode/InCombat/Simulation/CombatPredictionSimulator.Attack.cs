@@ -13,9 +13,7 @@ internal sealed partial class CombatPredictionSimulator
     /// Mirrors the prediction-relevant target and damage loop of <see cref="AttackCommand.Execute"/>.
     /// </summary>
     /// <remarks>
-    /// The command must have an attacker, a configured single- or multi-target mode, and a card
-    /// <see cref="AttackCommand.ModelSource"/>.
-    /// Callers must already be inside that card's prediction trace; this method opens scopes only for hook listeners.
+    /// Callers must already be inside the attacking card's or monster's prediction trace.
     /// </remarks>
     /// <exception cref="InvalidOperationException">Thrown when a required attacker, card source, or target mode is absent.</exception>
     public void ExecuteAttack(AttackCommand attackCommand)
@@ -32,9 +30,10 @@ internal sealed partial class CombatPredictionSimulator
             return;
         }
 
-        if (attackCommand.ModelSource is not CardModel card)
+        var card = attackCommand.ModelSource as CardModel;
+        if (card is null && attackCommand._sourceType != AttackCommand.SourceType.Monster)
         {
-            throw new InvalidOperationException("AttackCommand simulation requires a card source.");
+            throw new InvalidOperationException("AttackCommand simulation requires a card or monster source.");
         }
 
         if (!attackCommand.IsSingleTargeted && !attackCommand.IsMultiTargeted)
@@ -52,7 +51,7 @@ internal sealed partial class CombatPredictionSimulator
 
         var hitCount = HookMirrors.ModifyAttackHitCount(this, attackCommand, attackCommand._hitCount);
 
-        var cardSource = State.FindCard(card) ?? new PredictedCard(card);
+        var cardSource = card is null ? null : State.FindCard(card) ?? new PredictedCard(card);
 
         for (var i = 0; i < hitCount; i++)
         {
@@ -90,9 +89,6 @@ internal sealed partial class CombatPredictionSimulator
             attackCommand.Results.SelectMany(results => results).ToArray());
 
         HookMirrors.AfterAttack(this, attackCommand);
-
-        // TODO: When enemy attacks are simulated, defer an attacking enemy's removal in the death path.
-        // Recheck death and removal eligibility here, or at move completion if the monster is still acting.
     }
 
     /// <summary>
@@ -156,11 +152,12 @@ internal sealed partial class CombatPredictionSimulator
 
     private decimal GetAttackDamageAmount(
         AttackCommand attackCommand,
-        PredictedCard cardSource,
+        PredictedCard? cardSource,
         Creature? singleTarget)
     {
         if (attackCommand._calculatedDamageVar is {} calculatedDamageVar)
         {
+            ArgumentNullException.ThrowIfNull(cardSource);
             return calculatedDamageVar.InvokeCalculate(this, cardSource, singleTarget);
         }
 

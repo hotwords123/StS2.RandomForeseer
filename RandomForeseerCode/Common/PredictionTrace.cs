@@ -14,7 +14,10 @@ internal enum PredictionActionKind
     PotionUse,
 
     /// <summary>A dynamic-variable calculation.</summary>
-    DynamicVariableCalculation
+    DynamicVariableCalculation,
+
+    /// <summary>An attack inferred from the monster's current intent.</summary>
+    MonsterAttack
 }
 
 /// <summary>Identifies either one mirrored model method or one higher-level prediction action.</summary>

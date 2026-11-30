@@ -1,6 +1,10 @@
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using RandomForeseer.Common;
 using RandomForeseer.InCombat.Mirrors;
 using RandomForeseer.InCombat.Mirrors.Cards;
@@ -9,8 +13,11 @@ namespace RandomForeseer.InCombat.Simulation;
 
 internal sealed partial class CombatPredictionSimulator
 {
+    private Creature? _actingEnemy;
+
     /// <summary>
-    /// Mirrors the prediction-relevant parts of the player turn's phase-one and phase-two end flow.
+    /// Mirrors <see cref="CombatManager.EndPlayerTurnPhaseOneInternal()"/> and
+    /// <see cref="CombatManager.EndPlayerTurnPhaseTwoInternal()"/> for the players ending their turn.
     /// </summary>
     public void SimulateEndPlayerTurn()
     {
@@ -28,6 +35,52 @@ internal sealed partial class CombatPredictionSimulator
         }
 
         SimulateEndPlayerTurnPhaseTwo(playersEndingTurn);
+    }
+
+    /// <summary>
+    /// Simulates the transition from the end of the player turn through resolution of the enemies' current attack intents.
+    /// </summary>
+    /// <param name="localPlayer">The player viewing the preview. Teammates are assumed to pass any extra turns.</param>
+    public void SimulateEnemyTurn(Player localPlayer)
+    {
+        // CombatManager.AfterAllPlayersReadyToBeginEnemyTurn checks the active side.
+        // CombatManager.SwitchFromPlayerToEnemySide then checks extra turns.
+        if (!IsInProgress || State.CurrentSide != CombatSide.Player ||
+            HookMirrors.ShouldTakeExtraTurn(this, localPlayer))
+        {
+            return;
+        }
+
+        // CombatManager.SwitchSides switches the active side and resets existing monsters' SpawnedThisTurn.
+        State.CurrentSide = CombatSide.Enemy;
+
+        // CombatManager.StartTurn checks victory after enemy turn-start effects and before ExecuteEnemyTurn.
+        // TODO: Mirror the preceding Creature.BeforeTurnStart, Hook.BeforeSideTurnStart, Creature.AfterTurnStart
+        // (block clearing) and Hook.AfterSideTurnStart (including late listeners), in order.
+        // Hook.AfterBlockCleared runs between the last two; its vanilla listeners only act on player owners.
+        CheckWinCondition();
+        if (!IsInProgress)
+        {
+            return;
+        }
+
+        // CombatManager.ExecuteEnemyTurn snapshots the order, checks membership at each action,
+        // and checks victory after Creature.TakeTurn. The preview ends after the last move, before EndEnemyTurn.
+        foreach (var enemy in State.Enemies.Where(State.ContainsCreature))
+        {
+            if (enemy.Monster is not { } monster)
+            {
+                Entry.Logger.Warn($"Enemy {enemy.LogName} has no monster model; skipping attack simulation.");
+                continue;
+            }
+
+            SimulateMonsterMove(monster);
+            CheckWinCondition();
+            if (!IsInProgress)
+            {
+                return;
+            }
+        }
     }
 
     /// <summary>
@@ -185,6 +238,55 @@ internal sealed partial class CombatPredictionSimulator
             {
                 AddToPile(card, PileType.Discard);
             }
+        }
+    }
+
+    /// <summary>
+    /// Mirrors <see cref="MonsterModel.PerformMove"/> for attack damage and post-move creature removal.
+    /// </summary>
+    private void SimulateMonsterMove(MonsterModel monster)
+    {
+        using var _ = PushActionSource(monster, PredictionActionKind.MonsterAttack);
+
+        var enemy = monster.Creature;
+        _actingEnemy = enemy;
+        try
+        {
+            // MonsterModel.PerformMove calls MoveState.PerformMove. Infer the attack commands from the current
+            // intents here.
+            foreach (var intent in monster.NextMove.Intents.OfType<AttackIntent>())
+            {
+                if (intent.DamageCalc is not { } damageCalc)
+                {
+                    Entry.Logger.Warn($"Enemy {enemy.LogName} has no DamageCalc for intent {intent.IntentTitle}");
+                    History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+                    continue;
+                }
+
+                DamageCmd.Attack(damageCalc())
+                    .WithHitCount(intent.Repeats)
+                    .FromMonster(monster)
+                    .Simulate(this);
+
+                if (intent is DeathBlowIntent && State.GetCreature(enemy).IsAlive)
+                {
+                    Kill(enemy);
+                }
+            }
+        }
+        finally
+        {
+            _actingEnemy = null;
+        }
+
+        if (State.GetCreature(enemy).IsDead)
+        {
+            if (HookMirrors.ShouldCreatureBeRemovedFromCombatAfterDeath(this, enemy))
+            {
+                State.RemoveCreature(enemy);
+            }
+
+            // TODO: Mirror MonsterModel.PerformMove's RemoveAllPowersAfterDeath and subsequent AfterRemoved calls.
         }
     }
 }
