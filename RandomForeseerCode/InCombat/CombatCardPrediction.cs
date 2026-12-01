@@ -73,7 +73,7 @@ internal static class CombatCardPrediction
     public static CombatPredictionProjection? Predict(CardModel card, Creature? target)
     {
         if (!CombatManager.Instance.IsInProgress ||
-            card.Owner.Creature.CombatState is not { } combatState ||
+            card is not { Owner.Creature.CombatState: { } combatState } ||
             !CompatibilityUtils.IsPredictionAllowedForType(card.GetType()) ||
             !TryResolveTarget(card, ref target))
         {
