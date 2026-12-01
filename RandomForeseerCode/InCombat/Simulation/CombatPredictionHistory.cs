@@ -206,6 +206,11 @@ internal sealed class CombatPredictionHistory(CombatPredictionSimulator simulato
         });
     }
 
+    public void HpClamped(Creature creature, int hpLost)
+    {
+        Record(new CombatPredictionHpClampedEntry { Receiver = creature, HpLost = hpLost });
+    }
+
     public void OrbChanneled(OrbModel orb)
     {
         Record(new CombatPredictionOrbChanneledEntry { Orb = orb });

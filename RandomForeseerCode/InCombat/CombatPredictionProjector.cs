@@ -1,3 +1,5 @@
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
@@ -43,7 +45,7 @@ internal sealed class CombatPredictionProjector
 
     private readonly List<IHoverTip> _hoverTips = [];
     private readonly Dictionary<CardModel, List<AbstractModel>> _cardHighlightSources = [];
-    private readonly List<CombatPredictionDamageReceivedEntry> _damageEntries = [];
+    private readonly Dictionary<Creature, List<DamagePredictionLine>> _damageLines = [];
     private readonly List<CombatPredictionHistoryEntry> _relevantEntries = [];
 
     // Once an entry owned by a nested action triggers the chained-prediction gate, no later entry may contribute.
@@ -164,6 +166,10 @@ internal sealed class CombatPredictionProjector
 
         Register<CombatPredictionDamageReceivedEntry>(
             HandleDamage,
+            settings.CombatDamagePredictionEnabled);
+
+        Register<CombatPredictionHpClampedEntry>(
+            HandleHpClamped,
             settings.CombatDamagePredictionEnabled);
     }
 
@@ -340,18 +346,61 @@ internal sealed class CombatPredictionProjector
 
     private CombatPredictionHistoryEntry? HandleDamage(CombatPredictionDamageReceivedEntry entry)
     {
-        if (!DamagePredictionProjector.ShouldIncludeEntry(entry))
+        return AddDamageLine(
+            entry,
+            entry.Receiver,
+            entry.Result.TotalDamage,
+            entry.Result.UnblockedDamage,
+            entry.Result.WasTargetKilled);
+    }
+
+    private CombatPredictionHistoryEntry? HandleHpClamped(CombatPredictionHpClampedEntry entry)
+    {
+        return AddDamageLine(entry, entry.Receiver, entry.HpLost, entry.HpLost, wasTargetKilled: false);
+    }
+
+    private CombatPredictionHistoryEntry? AddDamageLine(
+        CombatPredictionHistoryEntry entry,
+        Creature receiver,
+        int totalDamage,
+        int unblockedDamage,
+        bool wasTargetKilled)
+    {
+        var trace = entry.Trace ?? throw new InvalidOperationException("Damage preview has no source trace.");
+        var settings = ModData.Settings;
+        if (!settings.OrbDamagePredictionEnabled &&
+            trace.Ancestors().Any(static frame => frame.Source is OrbModel))
         {
             return null;
         }
 
-        _damageEntries.Add(entry);
+        if (!settings.RandomTargetAttackPredictionEnabled &&
+            trace.Ancestors().Any(static frame =>
+                frame.Source is CardModel { Type: CardType.Attack, TargetType: TargetType.RandomEnemy }))
+        {
+            return null;
+        }
+
+        if (!_damageLines.TryGetValue(receiver, out var lines))
+        {
+            lines = [];
+            _damageLines.Add(receiver, lines);
+        }
+
+        lines.Add(new DamagePredictionLine(
+            totalDamage,
+            unblockedDamage,
+            wasTargetKilled,
+            entry.CurrentSide,
+            trace.Source));
         return entry;
     }
 
     private CombatPredictionProjection FinalizeProjection()
     {
-        var damagePrediction = DamagePredictionProjector.Project(_damageEntries);
+        var damagePrediction = _damageLines.Count == 0
+            ? DamagePrediction.Empty
+            : new DamagePrediction([.. _damageLines.Select(pair => new DamagePredictionTarget(pair.Key, pair.Value))]);
         var cardHighlights = _cardHighlightSources
             .ToDictionary(pair => pair.Key, pair => new CardHighlight(pair.Value));
         var risk = _history.GetRisk(_relevantEntries);

@@ -358,7 +358,7 @@ internal sealed partial class CombatPredictionSimulator
 
         HookMirrors.BeforeDeath(this, creature);
 
-        if (force || creature.MaxHp <= 0 || HookMirrors.ShouldDie(this, creature, out var preventer))
+        if (force || creatureState.MaxHp <= 0 || HookMirrors.ShouldDie(this, creature, out var preventer))
         {
             var shouldRemoveFromCombat = HookMirrors.ShouldCreatureBeRemovedFromCombatAfterDeath(this, creature);
 

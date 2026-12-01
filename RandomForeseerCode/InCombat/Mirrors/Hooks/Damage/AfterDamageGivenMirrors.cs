@@ -41,7 +41,7 @@ internal static class AfterDamageGivenMirrors
         registry.Register<EnvenomPower>(HandleEnvenomPower);
         registry.Register<ImbalancedPower>(HandleImbalancedPower);
         registry.Register<MonarchsGazePower>(HandleMonarchsGazePower);
-        registry.RegisterIgnored<PaperCutsPower>();
+        registry.Register<PaperCutsPower>(HandlePaperCutsPower);
         registry.Register<ReaperFormPower>(HandleReaperFormPower);
         registry.Register<SicEmPower>(HandleSicEmPower);
         registry.Register<UnderworldPower>(HandleUnderworldPower);
@@ -83,6 +83,15 @@ internal static class AfterDamageGivenMirrors
         if (context.Dealer == power.Owner && context.Props.IsPoweredAttack())
         {
             context.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+        }
+    }
+
+    private static void HandlePaperCutsPower(PaperCutsPower power, AfterDamageGivenMirrorContext context)
+    {
+        if (context.Dealer == power.Owner && context.Target.IsPlayer &&
+            context.Props.IsPoweredAttack() && context.Result.UnblockedDamage > 0)
+        {
+            context.Simulator.LoseMaxHp(context.Target, power.Amount, cardSource: null);
         }
     }
 

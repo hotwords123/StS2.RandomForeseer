@@ -23,7 +23,8 @@ internal static class FairyInABottleMirrors
 
         // Mirrors FairyInABottle.OnUse's heal only. Vanilla reaches it through OnUseWrapper,
         // whose BeforePotionUsed/AfterPotionUsed hooks are not mirrored here.
-        context.Simulator.Heal(context.Creature, Math.Max(1m, context.Creature.MaxHp * 0.3m));
+        var maxHp = context.State.GetCreature(context.Creature).MaxHp;
+        context.Simulator.Heal(context.Creature, Math.Max(1m, maxHp * 0.3m));
     }
 
     private static State GetState(FairyInABottle potion, CombatMirrorContext context)
@@ -53,7 +54,8 @@ internal static class LizardTailMirrors
     {
         GetState(relic, context).WasUsed = true;
 
-        var amount = Math.Max(1m, context.Creature.MaxHp * (relic.DynamicVars.Heal.BaseValue / 100m));
+        var maxHp = context.State.GetCreature(context.Creature).MaxHp;
+        var amount = Math.Max(1m, maxHp * (relic.DynamicVars.Heal.BaseValue / 100m));
         context.Simulator.Heal(context.Creature, amount);
     }
 

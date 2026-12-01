@@ -1,5 +1,7 @@
-using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.ValueProps;
+using RandomForeseer.Common;
 using RandomForeseer.InCombat.Mirrors;
 
 namespace RandomForeseer.InCombat.Simulation;
@@ -21,6 +23,31 @@ internal sealed partial class CombatPredictionSimulator
         if (amount > 0m)
         {
             HookMirrors.AfterCurrentHpChanged(this, creature, amount);
+        }
+    }
+
+    /// <summary>Mirrors <see cref="CreatureCmd.LoseMaxHp"/>.</summary>
+    public void LoseMaxHp(Creature creature, decimal amount, PredictedCard? cardSource)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(amount);
+        var state = State.GetCreature(creature);
+        var newMaxHp = state.MaxHp - amount;
+        if (state.CurrentHp > newMaxHp)
+        {
+            Damage(
+                [creature],
+                state.CurrentHp - newMaxHp,
+                cardSource is null ? DamageProps.nonCardHpLoss : DamageProps.cardHpLoss,
+                cardSource?.Preview.Owner.Creature,
+                cardSource,
+                cardPlay: null);
+        }
+
+        var hpBeforeClamp = state.CurrentHp;
+        state.SetMaxHp(Math.Max(1m, newMaxHp));
+        if (state.CurrentHp < hpBeforeClamp)
+        {
+            History.HpClamped(creature, hpBeforeClamp - state.CurrentHp);
         }
     }
 

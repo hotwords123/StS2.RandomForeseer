@@ -60,7 +60,7 @@ target loop if a nested response kills the dealer. Wuppy and Osty redirection al
 | `MonarchsGazePower` | 王之凝视 | Owner's powered attack applies Strength Down. | Risk only when trigger condition matches. Apply Power unsupported. |
 | `ConcoctPower` | 调制 | Owner's powered unblocked attack applies Poison to the damaged target. | Risk only when trigger condition matches. Apply Power unsupported. StS2 v0.108.0 added this listener. |
 | `ImbalancedPower` | 失衡 | A fully blocked hit from the owner triggers stun or off-balance. | Marks the owner's next move as stunned. Vanilla Bowlbug Rock resolves off-balance after its headbutt. |
-| `PaperCutsPower` | 纸伤难愈 | Owner's powered unblocked attack makes player lose max HP. | Ignored by current prediction scope: max HP mutation is not consumed by current combat hover predictions. |
+| `PaperCutsPower` | 纸伤难愈 | Owner's powered attack deals unblocked damage to a player. | Reduces predicted max HP. Excess current HP goes through damage hooks first. If any excess remains, setting the new maximum removes it and the health bar includes that loss. |
 | `ReaperFormPower` | 死神形态 | Applies Doom on attack. | Risk only when trigger condition matches. Apply Power unsupported. |
 | `SicEmPower` | 紧追不放 | Osty hitting marked target summons/acts. | Risk only when trigger condition matches. Summon unsupported. |
 | `UnderworldPower` | 幽冥之界 | Powered attacks from allied creatures other than owner or owner's own pet apply Doom equal to total damage times amount. | Risk only when trigger condition matches. Apply Power unsupported. StS2 v0.108.0 added this listener; v0.109.0 added the same-side gate. |
@@ -109,13 +109,13 @@ target loop if a nested response kills the dealer. Wuppy and Osty redirection al
 - Damage processing dispatches `AfterBlockBroken` before `AfterCurrentHpChanged` and
   `AfterDamageGiven`, matching `CreatureCmd.Damage`. Its listener details and unguarded iteration
   rule are also recorded in `block-hooks.md`.
-- `AfterDamageGiven` listeners that only affect achievements, later monster behavior, or max HP state not consumed by current hover predictions are registered ignored instead of surfaced as risk.
+- `AfterDamageGiven` listeners that only affect achievements are registered ignored.
 - The remaining post-result mirrors are surfaced as risk only when their trigger conditions can affect the current player-turn prediction surface.
 - `SlipperyPower`, `BufferPower`, and `FlutterPower` share prediction-local power amount state with their
   downstream value-hook adapters, so chained hits consume exactly the live number of stacks without mutating powers.
 - `HardenedShellPower` and `BeatingRemnant` similarly share prediction-local per-turn damage counters between
   `AfterDamageReceived` and their respective HP-loss cap adapters, so later chained hits use the remaining cap.
-- Not implementable without architecture changes: Apply/Remove Power, summon, revive, monster move/state transitions, max HP loss, and combat removal. This includes StS2 v0.108.0 `ConcoctPower` and `UnderworldPower` until prediction owns power application.
+- Some listeners still need broader support for power application/removal, summons, revives, monster move changes, or combat removal. These include `ConcoctPower` and `UnderworldPower`.
 
 ## Mock model list
 

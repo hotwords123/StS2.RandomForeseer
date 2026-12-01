@@ -10,7 +10,7 @@ internal sealed class SimCreatureState(CombatPredictionSimulator simulator, Crea
 
     public int CurrentHp { get; private set; } = creature.CurrentHp;
 
-    public int MaxHp { get; } = creature.MaxHp;
+    public int MaxHp { get; private set; } = creature.MaxHp;
 
     public int Block { get; private set; } = creature.Block;
 
@@ -64,33 +64,32 @@ internal sealed class SimCreatureState(CombatPredictionSimulator simulator, Crea
         };
     }
 
+    /// <summary>Mirrors <see cref="Creature.LoseBlockInternal"/>.</summary>
     public void LoseBlock(decimal amount)
     {
-        if (amount < 0m)
-        {
-            throw new ArgumentException("amount must be positive. Use GainBlock for block gain.", nameof(amount));
-        }
-
+        ArgumentOutOfRangeException.ThrowIfNegative(amount);
         Block = (int)Math.Max(Block - amount, 0m);
     }
 
+    /// <summary>Mirrors <see cref="Creature.GainBlockInternal"/>.</summary>
     public void GainBlock(decimal amount)
     {
-        if (amount < 0m)
-        {
-            throw new ArgumentException("amount must be positive. Use LoseBlock for block loss.", nameof(amount));
-        }
-
+        ArgumentOutOfRangeException.ThrowIfNegative(amount);
         Block = (int)Math.Min(Block + amount, 999999999m);
     }
 
+    /// <summary>Mirrors <see cref="Creature.SetMaxHpInternal"/>.</summary>
+    public void SetMaxHp(decimal amount)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(amount);
+        MaxHp = (int)Math.Min(amount, 999999999m);
+        CurrentHp = Math.Min(CurrentHp, MaxHp);
+    }
+
+    /// <summary>Mirrors <see cref="Creature.HealInternal"/>.</summary>
     public void Heal(decimal amount)
     {
-        if (amount < 0m)
-        {
-            throw new ArgumentException("amount must be positive.", nameof(amount));
-        }
-
+        ArgumentOutOfRangeException.ThrowIfNegative(amount);
         CurrentHp = (int)Math.Min(CurrentHp + amount, MaxHp);
     }
 
