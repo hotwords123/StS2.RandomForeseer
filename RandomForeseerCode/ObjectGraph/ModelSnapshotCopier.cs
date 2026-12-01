@@ -10,8 +10,8 @@ namespace RandomForeseer.ObjectGraph;
 
 /// <summary>Captures a model's current data with shared external combat/run context and no gameplay clone hooks.</summary>
 /// <remarks>
-/// Only the mutable root and its current card attachments are selected for model cloning; other models are shared.
-/// Selection reads attachment identities from the root; keep those links stable until capture returns.
+/// Clones the mutable root, its current card affliction and reachable mutable enchantments bound to the root card.
+/// Keep those attachment and ownership links stable until capture returns.
 /// Model-owned data, collections and callbacks follow the snapshot policy;
 /// getters can still read live state through shared context. Uninitialized fields remain lazy and events are cleared.
 /// Each capture has a new identity scope; cached policies and their plans are for synchronous, single-threaded use.
@@ -58,17 +58,14 @@ internal static class ModelSnapshotCopier
         public GraphReferenceAction Select(GraphReferenceSelection selection)
         {
             var source = selection.GetSource<AbstractModel>();
-            if (!source.IsMutable)
+            return source switch
             {
-                return GraphReferenceAction.Share;
-            }
-
-            if (source == root || root is CardModel card && (source == card.Enchantment || source == card.Affliction))
-            {
-                return GraphReferenceAction.Clone;
-            }
-
-            return GraphReferenceAction.Share;
+                { IsMutable: false } => GraphReferenceAction.Share,
+                _ when source == root => GraphReferenceAction.Clone,
+                EnchantmentModel enchantment when enchantment.Card == root => GraphReferenceAction.Clone,
+                AfflictionModel affliction when affliction.Card == root => GraphReferenceAction.Clone,
+                _ => GraphReferenceAction.Share
+            };
         }
     }
 }

@@ -15,6 +15,9 @@
 - 修复爪击、暴走、魔球、巨镰和金斧的伤害预测未计入预测中先前出牌带来的加伤。<br>
   Fixed damage previews for Claw, Rampage, The Ball, The Scythe, and Gold Axe missing damage increases from earlier predicted plays.
 
+- 修复与部分附魔 Mod 一起使用时，战斗预测的卡牌预览可能无法显示的问题。<br>
+  Fixed combat prediction card previews sometimes failing to display when used with certain enchantment mods.
+
 ## v0.17.1
 
 ### feat
