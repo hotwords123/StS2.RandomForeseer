@@ -39,7 +39,7 @@ internal static class AfterDamageGivenMirrors
         registry.RegisterIgnored<SkillIronclad2Achievement>();
         registry.Register<ConcoctPower>(HandleConcoctPower);
         registry.Register<EnvenomPower>(HandleEnvenomPower);
-        registry.RegisterIgnored<ImbalancedPower>();
+        registry.Register<ImbalancedPower>(HandleImbalancedPower);
         registry.Register<MonarchsGazePower>(HandleMonarchsGazePower);
         registry.RegisterIgnored<PaperCutsPower>();
         registry.Register<ReaperFormPower>(HandleReaperFormPower);
@@ -67,6 +67,14 @@ internal static class AfterDamageGivenMirrors
             context.Result.UnblockedDamage > 0)
         {
             context.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+        }
+    }
+
+    private static void HandleImbalancedPower(ImbalancedPower power, AfterDamageGivenMirrorContext context)
+    {
+        if (context.Dealer == power.Owner && context.Result.WasFullyBlocked)
+        {
+            context.Simulator.Stun(power.Owner);
         }
     }
 

@@ -262,8 +262,7 @@ shadow amount read by its late value hook. The BeforeOsty callbacks only flash i
   filtering. Their bonus amounts retain the original live reads.
 - `SlipperyPower`, `BufferPower`, `FlutterPower`, `VigorPower`, and `GigantificationPower` use the same shared
   shadow-amount state from their side-effect and value-hook mirrors. This models gameplay-relevant power removal
-  without mutating the live power collection; `FlutterPower`'s resulting monster stun remains outside the current
-  player-turn prediction scope.
+  without mutating the live power collection. Depleting Flutter also stuns its owner in the prediction.
 - `HardenedShellPower` and `BeatingRemnant` use shared shadow per-turn damage counters initialized from their live
   state. Their value adapters therefore apply the remaining HP-loss cap across chained damage without mutating model
   fields; Hardened Shell's HP display update is visual-only.

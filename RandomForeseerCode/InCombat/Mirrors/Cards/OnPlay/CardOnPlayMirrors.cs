@@ -137,6 +137,7 @@ internal static class CardOnPlayMirrors
         registry.Register<WahBlast>(SpecialAttackCardMirrors.WahBlastOnPlay);
         registry.Register<WahHammer>(GeneralCardMirrors.GeneralAttackOnPlay);
         registry.Register<WahSymphony>(SpecialAttackCardMirrors.WahSymphonyOnPlay);
+        registry.Register<Whistle>(SpecialAttackCardMirrors.WhistleOnPlay);
 
         registry.Register<BallLightning>(OrbCardMirrors.BallLightningOnPlay);
         registry.Register<Chaos>(OrbCardMirrors.ChaosOnPlay);

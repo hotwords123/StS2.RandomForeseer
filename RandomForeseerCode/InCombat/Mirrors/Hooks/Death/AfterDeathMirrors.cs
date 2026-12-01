@@ -48,15 +48,18 @@ internal static class AfterDeathMirrors
         registry.RegisterIgnored<Vantom>();
         registry.RegisterIgnored<WaterfallGiant>();
 
+        registry.Register<Melancholy>(HandleMelancholy);
+
+        registry.Register<CompostPower>(HandleCompostPower);
+        registry.Register<ConstrictPower>(HandleApplierDeath);
         registry.Register<CrabRagePower>(HandleCrabRagePower);
         registry.Register<ExplosivePower>(HandleExplosivePower);
         registry.Register<GuardedPower>(HandleApplierDeath);
-        registry.Register<ShrinkPower>(HandleShrinkPower);
-        registry.Register<ConstrictPower>(HandleApplierDeath);
         registry.Register<MagicBombPower>(HandleApplierDeath);
-        registry.Register<CompostPower>(HandleCompostPower);
+        registry.Register<RavenousPower>(HandleRavenousPower);
+        registry.Register<ShrinkPower>(HandleShrinkPower);
+
         registry.Register<GremlinHorn>(HandleGremlinHorn);
-        registry.Register<Melancholy>(HandleMelancholy);
 
         return registry;
     }
@@ -139,6 +142,18 @@ internal static class AfterDeathMirrors
         {
             var previewCard = context.State.FindCard(card)?.MutablePreview;
             previewCard?.EnergyCost.AddThisCombat(-previewCard.DynamicVars.Energy.IntValue);
+        }
+    }
+
+    private static void HandleRavenousPower(RavenousPower power, AfterDeathMirrorContext context)
+    {
+        if (!context.WasRemovalPrevented &&
+            context.Creature != power.Owner &&
+            context.Creature.Side == power.Owner.Side &&
+            context.State.GetCreature(power.Owner).IsAlive)
+        {
+            context.Simulator.Stun(power.Owner);
+            context.Simulator.ApplyPower<StrengthPower>(power.Owner, power.Amount, power.Owner, null);
         }
     }
 }

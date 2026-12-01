@@ -93,4 +93,15 @@ internal sealed class SimCreatureState(CombatPredictionSimulator simulator, Crea
 
         CurrentHp = (int)Math.Min(CurrentHp + amount, MaxHp);
     }
+
+    /// <summary>Mirrors <see cref="Creature.StunInternal"/>.</summary>
+    public void Stun()
+    {
+        if (IsDead)
+        {
+            return;
+        }
+
+        NextMoveIsStunned = true;
+    }
 }

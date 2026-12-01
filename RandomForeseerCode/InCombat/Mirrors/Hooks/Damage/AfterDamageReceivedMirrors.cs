@@ -72,11 +72,11 @@ internal static class AfterDamageReceivedMirrors
         registry.RegisterIgnored<LavaLamp>();
         registry.Register<InfernoPower>(HandleInfernoPower);
         registry.Register<PersonalHivePower>(HandlePersonalHivePower);
-        registry.RegisterIgnored<PlowPower>();
+        registry.Register<PlowPower>(HandlePlowPower);
         registry.Register<ReflectPower>(HandleReflectPower);
         registry.Register<RupturePower>(HandleRupturePower);
         registry.Register<SelfFormingClay>(HandleSelfFormingClay);
-        registry.RegisterIgnored<ShriekPower>();
+        registry.Register<ShriekPower>(HandleShriekPower);
         registry.Register<SlipperyPower>(HandleSlipperyPower);
         registry.RegisterIgnored<SlumberPower>();
         registry.Register<TheGambitPower>(HandleTheGambitPower);
@@ -147,11 +147,15 @@ internal static class AfterDamageReceivedMirrors
 
     private static void HandleFlutterPower(FlutterPower power, AfterDamageReceivedMirrorContext context)
     {
-        if (context.Target == power.Owner &&
-            context.Result.UnblockedDamage != 0 &&
-            context.Props.IsPoweredAttack())
+        if (context.Target == power.Owner && context.Result.UnblockedDamage != 0 && context.Props.IsPoweredAttack())
         {
-            context.StateStore.GetPowerAmount(power).Decrement();
+            var state = context.StateStore.GetPowerAmount(power);
+            state.Decrement();
+
+            if (state.Amount == 0)
+            {
+                context.Simulator.Stun(power.Owner);
+            }
         }
     }
 
@@ -201,6 +205,25 @@ internal static class AfterDamageReceivedMirrors
         }
     }
 
+    private static void HandlePlowPower(PlowPower power, AfterDamageReceivedMirrorContext context)
+    {
+        if (!context.StateStore.GetPowerAmount(power).IsActive ||
+            context.Target != power.Owner || context.Result.UnblockedDamage <= 0 ||
+            context.State.GetCreature(power.Owner).CurrentHp > power.Amount)
+        {
+            return;
+        }
+
+        foreach (var temporaryStrength in power.Owner.GetPowerInstances<TemporaryStrengthPower>().ToArray())
+        {
+            context.Simulator.RemovePower(temporaryStrength);
+        }
+
+        context.Simulator.RemovePower<StrengthPower>(power.Owner);
+        context.Simulator.Stun(power.Owner);
+        context.Simulator.RemovePower(power);
+    }
+
     private static void HandleReflectPower(ReflectPower power, AfterDamageReceivedMirrorContext context)
     {
         if (context.Target == power.Owner &&
@@ -227,6 +250,17 @@ internal static class AfterDamageReceivedMirrors
         if (context.Target == relic.Owner.Creature && context.Result.UnblockedDamage > 0)
         {
             // Vanilla applies next-turn block here, outside the current prediction scope.
+        }
+    }
+
+    private static void HandleShriekPower(ShriekPower power, AfterDamageReceivedMirrorContext context)
+    {
+        if (context.StateStore.GetPowerAmount(power).IsActive &&
+            context.Target == power.Owner && context.Result.UnblockedDamage > 0 &&
+            context.State.GetCreature(power.Owner).CurrentHp <= power.Amount)
+        {
+            context.Simulator.Stun(power.Owner);
+            context.Simulator.RemovePower(power);
         }
     }
 

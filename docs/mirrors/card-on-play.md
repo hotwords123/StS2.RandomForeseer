@@ -235,6 +235,7 @@ that would change those states in vanilla may therefore diverge; missing side-ef
 `Rampage`, `TheBall` and `TheScythe` increase the damage of the played preview only.
 A replay therefore uses the damage gained from the preceding play. The Scythe's permanent deck copy stays untouched.
 `GoldAxe` counts completed card plays from both the live combat history and the current prediction.
+`Whistle` attacks first, then stuns the target so its next move contributes no attack damage.
 
 `EchoingSlash` and `Omnislice` are explicitly registered because their `OnPlay` bodies group multiple damage calls
 inside vanilla `AttackContext`, which the general attack inference cannot represent. Their handlers use

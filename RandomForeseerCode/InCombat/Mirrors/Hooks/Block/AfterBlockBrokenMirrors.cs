@@ -43,12 +43,7 @@ internal static class AfterBlockBrokenMirrors
             return;
         }
 
-        var target = context.State.GetCreature(context.Target);
-        if (target.IsAlive)
-        {
-            target.NextMoveIsStunned = true;
-        }
-
+        context.Simulator.Stun(context.Target);
         context.Simulator.RemovePower(power);
     }
 

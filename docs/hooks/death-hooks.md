@@ -70,7 +70,7 @@ callbacks and player hook deactivation remain outside this simulation.
 | `HexPower` | 恶咒 | Death-triggered power/card effect. | Deferred: removal clears Hexed and its global Ethereal contribution; needs coherent removal, keyword sources and card restoration. Retains unsupported risk. |
 | `MagicBombPower` | 魔法炸弹 | Removes bomb if applier dies. | Existing-listener amount is consumed on non-prevented applier death; its side-end damage adapter reads the same state. Full collection/removal lifecycle is not simulated. |
 | `ReattachPower` | 接续 | Revives/reattaches segment state. | Deferred: requires coherent segment revive/transition, combat-ending and hittability state. Retains unsupported risk. |
-| `RavenousPower` | 饥饿 | Ally death causes devour/stun/strength behavior. | Missing; Apply Power/stun unsupported. |
+| `RavenousPower` | 饥饿 | Triggers when another ally dies and its removal proceeds. | Stuns the surviving owner and applies Strength equal to the power amount. |
 | `PossessStrengthPower` | 抢夺力量 | Restores stolen Strength on owner death. | Deferred: restoring Strength needs power application/collection state shared with later value consumers. Retains unsupported risk. |
 | `PossessSpeedPower` | 抢夺速度 | Restores stolen Dexterity on owner death. | Deferred: restoring Dexterity needs power application/collection state shared with later value consumers. Retains unsupported risk. |
 | `ShrinkPower` | 缩小 | Removes this power when applier dies. | Existing-listener amount is consumed only on non-prevented non-player applier death; its damage multiplier shares that state. Side-end preserves negative infinite duration. Removed visuals are omitted; generic removal events remain deferred. |
