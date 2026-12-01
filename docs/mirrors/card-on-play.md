@@ -231,6 +231,11 @@ These arrow-related handlers intentionally freeze arrow and impaled-power state 
 not shoot, dislodge or return arrows, update hit counters, or introduce arrow lifecycle callbacks. A chain
 that would change those states in vanilla may therefore diverge; missing side-effect hooks retain existing risk.
 
+`Claw` attacks before increasing the damage of all the owner's Claws in the shadow piles, including the copy in play.
+`Rampage`, `TheBall` and `TheScythe` increase the damage of the played preview only.
+A replay therefore uses the damage gained from the preceding play. The Scythe's permanent deck copy stays untouched.
+`GoldAxe` counts completed card plays from both the live combat history and the current prediction.
+
 `EchoingSlash` and `Omnislice` are explicitly registered because their `OnPlay` bodies group multiple damage calls
 inside vanilla `AttackContext`, which the general attack inference cannot represent. Their handlers use
 `SimAttackContext` to dispatch the shared attack hooks and mirror each card's conditional or chained hit logic.

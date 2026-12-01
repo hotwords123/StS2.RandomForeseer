@@ -126,8 +126,13 @@ internal static class CardOnPlayMirrors
         registry.Register<TearAsunder>(MultiHitAttackCardMirrors.TearAsunderOnPlay);
         registry.Register<TwinStrike>(GeneralCardMirrors.GeneralAttackOnPlay);
 
+        registry.Register<Claw>(SpecialAttackCardMirrors.ClawOnPlay);
+        registry.Register<GoldAxe>(SpecialAttackCardMirrors.GoldAxeOnPlay);
         registry.Register<EchoingSlash>(SpecialAttackCardMirrors.EchoingSlashOnPlay);
         registry.Register<Omnislice>(SpecialAttackCardMirrors.OmnisliceOnPlay);
+        registry.Register<Rampage>(SpecialAttackCardMirrors.RampageOnPlay);
+        registry.Register<TheBall>(SpecialAttackCardMirrors.TheBallOnPlay);
+        registry.Register<TheScythe>(SpecialAttackCardMirrors.TheScytheOnPlay);
         registry.Register<Timber>(SpecialAttackCardMirrors.TimberOnPlay);
         registry.Register<WahBlast>(SpecialAttackCardMirrors.WahBlastOnPlay);
         registry.Register<WahHammer>(GeneralCardMirrors.GeneralAttackOnPlay);

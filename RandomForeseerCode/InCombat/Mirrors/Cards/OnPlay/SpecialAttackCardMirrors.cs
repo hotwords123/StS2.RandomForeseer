@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Hooks;
@@ -10,6 +11,55 @@ namespace RandomForeseer.InCombat.Mirrors.Cards.OnPlay;
 
 internal static class SpecialAttackCardMirrors
 {
+    public static void ClawOnPlay(Claw card, CardOnPlayMirrorContext context)
+    {
+        context.AttackSingle();
+
+        var increase = card.DynamicVars["Increase"].BaseValue;
+        foreach (var claw in context.OwnerState.AllCards.Where(predicted => predicted.Preview is Claw))
+        {
+            var preview = (Claw)claw.MutablePreview;
+            preview.BuffFromClawPlay(increase);
+        }
+    }
+
+    public static void GoldAxeOnPlay(GoldAxe card, CardOnPlayMirrorContext context)
+    {
+        var finishedPlays = CombatManager.Instance.History.CardPlaysFinished.Count();
+        finishedPlays += context.History.OfType<CombatPredictionCardPlayFinishedEntry>().Count();
+        var damage = card.DynamicVars.CalculationBase.BaseValue +
+                     card.DynamicVars.ExtraDamage.BaseValue * finishedPlays;
+
+        DamageCmd.Attack(damage)
+            .FromCard(card, context.CardPlay)
+            .Targeting(context.Target)
+            .Simulate(context.Simulator);
+    }
+
+    public static void RampageOnPlay(Rampage card, CardOnPlayMirrorContext context)
+    {
+        context.AttackSingle();
+
+        var increase = card.DynamicVars["Increase"].BaseValue;
+        card.DynamicVars.Damage.BaseValue += increase;
+        card.ExtraDamageFromPlays += increase;
+    }
+
+    public static void TheBallOnPlay(TheBall card, CardOnPlayMirrorContext context)
+    {
+        context.AttackSingle();
+
+        var increase = card.DynamicVars["Increase"].BaseValue;
+        card.DynamicVars.Damage.BaseValue += increase;
+        card.ExtraDamageFromPlays += increase;
+    }
+
+    public static void TheScytheOnPlay(TheScythe card, CardOnPlayMirrorContext context)
+    {
+        context.AttackSingle();
+        card.BuffFromPlay(card.DynamicVars["Increase"].IntValue);
+    }
+
     public static void TimberOnPlay(Timber card, CardOnPlayMirrorContext context)
     {
         using var attackContext = context.Simulator.CreateAttackContext(context.CardPlay);
@@ -37,7 +87,7 @@ internal static class SpecialAttackCardMirrors
     public static void WahBlastOnPlay(WahBlast card, CardOnPlayMirrorContext context)
     {
         var hitsTwice = MelodyMirrors.PlayedThisTurn(context.Simulator, card.Owner, CardTag.Cho) ||
-            MelodyMirrors.PlayedThisTurn(context.Simulator, card.Owner, CardTag.Ki);
+                        MelodyMirrors.PlayedThisTurn(context.Simulator, card.Owner, CardTag.Ki);
         context.AttackAllOpponents(hitsTwice ? 2 : 1);
     }
 

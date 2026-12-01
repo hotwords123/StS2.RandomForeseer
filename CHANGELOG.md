@@ -10,6 +10,11 @@
 - 事件选项预测现在可以按事件单独开关。<br>
   Event option predictions can now be toggled individually.
 
+### fix
+
+- 修复爪击、暴走、魔球、巨镰和金斧的伤害预测未计入预测中先前出牌带来的加伤。<br>
+  Fixed damage previews for Claw, Rampage, The Ball, The Scythe, and Gold Axe missing damage increases from earlier predicted plays.
+
 ## v0.17.1
 
 ### feat
