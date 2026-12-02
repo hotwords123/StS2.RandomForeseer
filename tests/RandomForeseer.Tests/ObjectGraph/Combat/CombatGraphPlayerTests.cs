@@ -83,6 +83,7 @@ public sealed class CombatGraphPlayerTests() : GameTestBase(isolateGraphSourceSe
             AddCard(pile, ModelDb.Card<DefendIronclad>());
         }
 
+        CombatGraphFixture.InitializePlayPhaseCardCosts(combat);
         var policy = CombatGraphFixturePolicy.Create();
         var before = GraphSourceSnapshot.Capture(combat, policy);
         using var scope = new PredictionObjectScope();

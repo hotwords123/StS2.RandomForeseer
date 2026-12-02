@@ -333,12 +333,12 @@ public sealed class CombatGraphRunTests() : GameTestBase(isolateGraphSourceServi
             var deckCard = canonical.ToMutable();
             run.AddCard(deckCard, player);
             player.Deck.AddInternal(deckCard, silent: true);
-            var card = canonical.ToMutable();
-            combat.AddCard(card, player);
+            var card = combat.CloneCard(deckCard);
             card.DeckVersion = deckCard;
             pile.AddInternal(card, silent: true);
         }
 
+        CombatGraphFixture.InitializePlayPhaseCardCosts(combat);
         run.Rng.CombatTargets.NextUnsignedLong();
         player.PlayerRng.Rewards.NextUnsignedLong();
         return (run, combat, player, relic);
