@@ -101,6 +101,7 @@ internal static class GraphExecutionCompiler
         {
             var field = plan.Field;
             var value = il.DeclareLocal(field.FieldType);
+            var nextField = il.DefineLabel();
 
             // C# represents volatile with a required modifier; IL uses a prefix on each field access.
             var isVolatile = field.GetRequiredCustomModifiers().Contains(typeof(IsVolatile));
@@ -121,6 +122,13 @@ internal static class GraphExecutionCompiler
 
                 il.Emit(OpCodes.Ldfld, field);
                 il.Emit(OpCodes.Stloc, value);
+
+                // The shallow copy already contains null. Preserve both accesses for volatile fields.
+                if (!field.FieldType.IsValueType && !isVolatile)
+                {
+                    il.Emit(OpCodes.Ldloc, value);
+                    il.Emit(OpCodes.Brfalse, nextField);
+                }
             }
 
             // Keep the destination below the value-producing instructions for the final stfld.
@@ -145,6 +153,7 @@ internal static class GraphExecutionCompiler
 
             // Direct IL with skipVisibility also fills private inherited and readonly instance fields.
             il.Emit(OpCodes.Stfld, field);
+            il.MarkLabel(nextField);
         }
     }
 }
