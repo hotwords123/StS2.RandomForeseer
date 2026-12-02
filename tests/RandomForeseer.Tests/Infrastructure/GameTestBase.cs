@@ -9,7 +9,6 @@ using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Saves;
 using RandomForeseer.Common;
 using RandomForeseer.InCombat.Mirrors;
-using RandomForeseer.InCombat.Mirrors.Hooks;
 using RandomForeseer.InCombat.Simulation;
 
 namespace RandomForeseer.Tests.Infrastructure;
@@ -131,7 +130,7 @@ public abstract class GameTestBase : IDisposable
     private static void BeforePower(PowerModel __1, Creature __3) =>
         _active!.Calls.Add($"{__1.GetType().Name}:{__3.CombatId}");
     private static void AfterPower(CombatPredictionSimulator __0, PowerModel __1, Creature __3) =>
-        _active!.PowerChanges.Add((__1.GetType().Name, __3, __0.StateStore.GetPowerAmount(__1).Amount));
+        _active!.PowerChanges.Add((__1.GetType().Name, __3, __0.State.GetPowerAmount(__1)));
     private static void BlockBroken()
     {
         _active!.BlockBreaks++;

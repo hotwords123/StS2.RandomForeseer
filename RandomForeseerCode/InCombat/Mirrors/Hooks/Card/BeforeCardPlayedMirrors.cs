@@ -91,7 +91,7 @@ internal static class BeforeCardPlayedMirrors
         if (state.Play is null)
         {
             state.Play = context.CardPlay;
-            state.StartingAmount = context.StateStore.GetPowerAmount(power).Amount;
+            state.StartingAmount = context.State.GetPowerAmount(power);
         }
     }
 

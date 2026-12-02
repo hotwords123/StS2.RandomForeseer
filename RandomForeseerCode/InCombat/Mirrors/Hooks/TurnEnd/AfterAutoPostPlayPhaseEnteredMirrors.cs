@@ -95,7 +95,7 @@ internal static class AfterAutoPostPlayPhaseEnteredMirrors
         }
 
         var hand = context.State.GetPlayerCombatState(context.Player).Hand;
-        for (var i = 0; i < context.StateStore.GetPowerAmount(power).Amount; i++)
+        for (var i = 0; i < context.State.GetPowerAmount(power); i++)
         {
             var cheapest = hand.Cards
                 .Where(card => !card.GetKeywords(context.Simulator).Contains(CardKeyword.Unplayable))

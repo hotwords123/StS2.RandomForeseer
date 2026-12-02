@@ -80,14 +80,17 @@ internal static class AfterSideTurnStartMirrors
             return;
         }
 
-        var state = context.StateStore.GetPowerAmount(power);
         var extraTriggers = context.State.GetOpponentsOf(power.Owner)
             .Where(creature => context.State.GetCreature(creature).IsAlive)
             .Sum(creature => context.State.GetPowerAmount<AccelerantPower>(creature));
-        var hits = Math.Min(state.Amount, 1 + extraTriggers);
+        var hits = Math.Min(context.State.GetPowerAmount(power), 1 + extraTriggers);
         for (var i = 0; i < hits; i++)
         {
-            context.Simulator.Damage(power.Owner, state.Amount, ValueProp.Unblockable | ValueProp.Unpowered, null);
+            context.Simulator.Damage(
+                power.Owner,
+                context.State.GetPowerAmount(power),
+                ValueProp.Unblockable | ValueProp.Unpowered,
+                null);
             if (context.State.GetCreature(power.Owner).IsDead)
             {
                 break;

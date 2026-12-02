@@ -75,13 +75,12 @@ internal static class PowerAmountChangedMirrors
 
     private static void HandleVicious(ViciousPower vicious, PowerAmountChangedMirrorContext context)
     {
-        var state = context.StateStore.GetPowerAmount(vicious);
         if (context.Amount > 0m &&
             context.Applier == vicious.Owner &&
             context.Power is VulnerablePower &&
             vicious.Owner.Player is { } player)
         {
-            context.Simulator.Draw(player, state.Amount);
+            context.Simulator.Draw(player, context.State.GetPowerAmount(vicious));
         }
     }
 

@@ -100,7 +100,7 @@ internal static class ModifyBlockMirrors
 
         if (context.CardPlay is null)
         {
-            return StretchPower.GainsBlock(source.Preview) ? context.StateStore.GetPowerAmount(power).Amount : 0;
+            return StretchPower.GainsBlock(source.Preview) ? context.State.GetPowerAmount(power) : 0;
         }
 
         if (state.Play is null || state.Play.Player != source.Preview.Owner)
@@ -132,7 +132,7 @@ internal static class ModifyBlockMirrors
                             entry.Props.IsCardOrMonsterMove() && play != context.CardPlay)
             .Select(entry => entry.CardPlay);
         var count = originalPlays.Concat(predictedPlays).Distinct().Count();
-        return count < context.StateStore.GetPowerAmount(power).Amount ? 2 : 1;
+        return count < context.State.GetPowerAmount(power) ? 2 : 1;
     }
 
     private static decimal HandlePaelsLegion(

@@ -5,7 +5,6 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using RandomForeseer.Common;
 using RandomForeseer.InCombat.Mirrors;
-using RandomForeseer.InCombat.Mirrors.Hooks;
 using RandomForeseer.InCombat.Mirrors.Hooks.Power;
 
 namespace RandomForeseer.InCombat.Simulation;
@@ -110,7 +109,7 @@ internal sealed partial class CombatPredictionSimulator
         // Keep only the shadow amount; collection membership, history and duration remain unmodeled.
         if (modifiedAmount != 0m)
         {
-            StateStore.GetPowerAmount(power).Amount = Math.Clamp((int)modifiedAmount, -999999999, 999999999);
+            State.SetPowerAmount(power, (int)modifiedAmount);
             History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
         }
 
@@ -150,11 +149,9 @@ internal sealed partial class CombatPredictionSimulator
         var modifiedOffset = ResolvePowerAmountChange(
             power, owner, offset, applier, cardSource, out var givenModifiers, out var receivedModifiers);
 
-        // Mirror PowerModel.SetAmount in shadow state without firing live model events.
         // PowerReceived history and value hooks that read live amounts remain unmodeled.
-        var powerState = StateStore.GetPowerAmount(power);
-        var newAmount = powerState.Amount + (int)modifiedOffset;
-        powerState.Amount = Math.Clamp(newAmount, -999999999, 999999999);
+        var newAmount = State.GetPowerAmount(power) + (int)modifiedOffset;
+        State.SetPowerAmount(power, newAmount);
         if ((int)modifiedOffset != 0)
         {
             History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
@@ -167,7 +164,8 @@ internal sealed partial class CombatPredictionSimulator
         }
 
         // PowerModel.ShouldRemoveDueToAmount reads the amount after the hooks have run.
-        if (power.AllowNegative ? powerState.Amount == 0 : powerState.Amount <= 0)
+        var amountAfterHooks = State.GetPowerAmount(power);
+        if (power.AllowNegative ? amountAfterHooks == 0 : amountAfterHooks <= 0)
         {
             RemovePower(power);
         }

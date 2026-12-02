@@ -10,7 +10,6 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Characters;
 using RandomForeseer.Common;
 using RandomForeseer.InCombat;
-using RandomForeseer.InCombat.Mirrors.Hooks;
 using RandomForeseer.InCombat.Simulation;
 
 namespace RandomForeseer.Tests.Infrastructure;
@@ -196,7 +195,7 @@ internal sealed class TestCombat : IDisposable
         IsAutoPlay = false, PlayIndex = 0, PlayCount = 1
     };
 
-    public int Amount(PowerModel power) => Simulator.StateStore.GetPowerAmount(power).Amount;
+    public int Amount(PowerModel power) => Simulator.State.GetPowerAmount(power);
 
     public static void SetBackingField(object instance, string property, object value) =>
         // Compiler-generated fields are deliberately excluded from Publicizer in both projects.

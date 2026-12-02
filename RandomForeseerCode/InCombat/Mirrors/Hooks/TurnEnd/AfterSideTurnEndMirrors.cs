@@ -91,7 +91,7 @@ internal static class AfterSideTurnEndMirrors
         {
             context.Simulator.Damage(
                 power.Owner,
-                context.StateStore.GetPowerAmount(power).Amount,
+                context.State.GetPowerAmount(power),
                 ValueProp.Unpowered,
                 power.Owner);
         }
@@ -168,7 +168,6 @@ internal static class AfterSideTurnEndMirrors
 
     private static void HandleMagicBombPower(MagicBombPower power, SideTurnEndMirrorContext context)
     {
-        var state = context.StateStore.GetPowerAmount(power);
         if (!context.Participants.Contains(power.Owner) ||
             power.Applier is not { } applier ||
             !context.State.GetCreature(applier).IsAlive)
@@ -176,7 +175,7 @@ internal static class AfterSideTurnEndMirrors
             return;
         }
 
-        context.Simulator.Damage(power.Owner, state.Amount, ValueProp.Unpowered, power.Owner);
+        context.Simulator.Damage(power.Owner, context.State.GetPowerAmount(power), ValueProp.Unpowered, power.Owner);
         context.Simulator.RemovePower(power);
     }
 
@@ -191,7 +190,7 @@ internal static class AfterSideTurnEndMirrors
 
     private static void HandleShrinkPower(ShrinkPower power, SideTurnEndMirrorContext context)
     {
-        if (context.StateStore.GetPowerAmount(power).Amount >= 0)
+        if (context.State.GetPowerAmount(power) >= 0)
         {
             DecrementPowerIfParticipant(power, context);
         }

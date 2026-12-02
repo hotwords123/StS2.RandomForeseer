@@ -4,7 +4,6 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
 using RandomForeseer.Common;
-using RandomForeseer.InCombat.Mirrors.Hooks;
 
 namespace RandomForeseer.InCombat.Simulation;
 
@@ -17,6 +16,8 @@ internal sealed class CombatPredictionState(CombatPredictionSimulator simulator,
     private readonly Dictionary<Creature, SimCreatureState> _creatures = [];
 
     private readonly HashSet<Creature> _removedCreatures = [];
+
+    private readonly Dictionary<PowerModel, int> _powerAmounts = [];
 
     private ImmutableHashSet<PowerModel> _removedPowers = ImmutableHashSet<PowerModel>.Empty;
 
@@ -72,7 +73,25 @@ internal sealed class CombatPredictionState(CombatPredictionSimulator simulator,
 
     /// <summary>Mirrors <see cref="Creature.GetPowerAmount{T}()"/>.</summary>
     public int GetPowerAmount<T>(Creature owner) where T : PowerModel =>
-        GetPower<T>(owner) is { } power ? simulator.StateStore.GetPowerAmount(power).Amount : 0;
+        GetPower<T>(owner) is { } power ? GetPowerAmount(power) : 0;
+
+    /// <summary>Mirrors <see cref="PowerModel.Amount"/>.</summary>
+    public int GetPowerAmount(PowerModel power)
+    {
+        if (!_powerAmounts.TryGetValue(power, out var amount))
+        {
+            amount = power.Amount;
+            _powerAmounts.Add(power, amount);
+        }
+
+        return amount;
+    }
+
+    /// <summary>Mirrors <see cref="PowerModel.SetAmount(int, bool)"/>.</summary>
+    public void SetPowerAmount(PowerModel power, int amount)
+    {
+        _powerAmounts[power] = Math.Clamp(amount, -999_999_999, 999_999_999);
+    }
 
     public bool MarkPowerRemoved(PowerModel power)
     {

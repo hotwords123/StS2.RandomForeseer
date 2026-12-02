@@ -206,7 +206,7 @@ internal static class AfterCardPlayedMirrors
     private static void HandleTunePower(TunePower power, AfterCardPlayedMirrorContext context)
     {
         var owner = context.PreviewCard.Owner;
-        var amount = context.StateStore.GetPowerAmount(power).Amount;
+        var amount = context.State.GetPowerAmount(power);
         if (amount <= 0 || owner != power.Owner.Player ||
             !context.PreviewCard.Tags.Contains(CardTag.Ki) ||
             !MelodyMirrors.IsFirstPlayThisTurn(context.Simulator, context.CardPlay, CardTag.Ki))
@@ -253,7 +253,7 @@ internal static class AfterCardPlayedMirrors
         var count = CountFirstMelodies(power, context);
         if (count > 0)
         {
-            context.Simulator.Draw(context.PreviewCard.Owner, count * context.StateStore.GetPowerAmount(power).Amount);
+            context.Simulator.Draw(context.PreviewCard.Owner, count * context.State.GetPowerAmount(power));
         }
     }
 
@@ -264,7 +264,7 @@ internal static class AfterCardPlayedMirrors
         {
             context.Simulator.AutoPlayFromDrawPile(
                 context.PreviewCard.Owner,
-                count * context.StateStore.GetPowerAmount(power).Amount,
+                count * context.State.GetPowerAmount(power),
                 CardPilePosition.Top);
         }
     }
@@ -583,7 +583,7 @@ internal static class AfterCardPlayedMirrors
         }
 
         state.PlayedCard = null;
-        var block = context.StateStore.GetPowerAmount(power).Amount;
+        var block = context.State.GetPowerAmount(power);
         context.Simulator.GainBlock(power.Owner, block, ValueProp.Unpowered);
         // LouseProgenitor.Curled only controls the uncurl animation and sound on its next attack.
         context.Simulator.RemovePower(power);

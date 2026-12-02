@@ -3,7 +3,6 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Powers;
 using RandomForeseer.Common;
-using RandomForeseer.InCombat.Mirrors.Hooks;
 using RandomForeseer.InCombat.Simulation;
 
 namespace RandomForeseer.InCombat.Mirrors.Cards.OnPlay;
@@ -33,7 +32,7 @@ internal static class VulnerableCardMirrors
         vulnerable ??= context.State.GetPower<VulnerablePower>(context.Target);
 
         var amount = vulnerable is not null
-            ? Math.Max(0, context.StateStore.GetPowerAmount(vulnerable).Amount)
+            ? Math.Max(0, context.State.GetPowerAmount(vulnerable))
             : 0;
         context.ApplyPower<StrengthPower>(card.Owner.Creature, amount);
     }
@@ -62,7 +61,7 @@ internal static class VulnerableCardMirrors
             return;
         }
 
-        var amount = context.StateStore.GetPowerAmount(vulnerable).Amount;
+        var amount = context.State.GetPowerAmount(vulnerable);
         if (amount > 0)
         {
             context.ApplyPower<VulnerablePower>(context.Target, amount);

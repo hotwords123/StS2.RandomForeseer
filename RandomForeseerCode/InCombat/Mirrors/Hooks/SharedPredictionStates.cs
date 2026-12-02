@@ -14,12 +14,6 @@ internal sealed class CounterPredictionState(int value)
     public int Value { get; set; } = value;
 }
 
-// Shadow amount shared by hook mirrors that consume an existing live power without mutating it.
-internal sealed class PowerAmountPredictionState(int amount)
-{
-    public int Amount { get; set; } = amount;
-}
-
 internal sealed class CardPlayAmountPredictionState
 {
     public Dictionary<CardPlay, int> Amounts { get; } = new(ReferenceEqualityComparer.Instance);
@@ -29,11 +23,6 @@ internal static class PredictionStateStoreExtensions
 {
     extension(PredictionStateStore store)
     {
-        public PowerAmountPredictionState GetPowerAmount(PowerModel power)
-        {
-            return store.Get(power, () => new PowerAmountPredictionState(power.Amount));
-        }
-
         public void RecordCardPlayAmount(AbstractModel model, CardPlay cardPlay, int amount)
         {
             store.Get<CardPlayAmountPredictionState>(model).Amounts.Add(cardPlay, amount);

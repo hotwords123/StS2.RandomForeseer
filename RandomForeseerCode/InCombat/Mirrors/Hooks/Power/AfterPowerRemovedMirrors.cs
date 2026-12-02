@@ -129,7 +129,7 @@ internal static class AfterPowerRemovedMirrors
             return;
         }
 
-        var amount = context.StateStore.GetPowerAmount(power).Amount;
+        var amount = context.State.GetPowerAmount(power);
         foreach (var card in context.State.GetPlayerCombatState(context.OldOwner.Player).AllCards)
         {
             if (card.Preview is SovereignBlade)

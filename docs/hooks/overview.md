@@ -13,8 +13,8 @@
 - Treat state changes as unsupported until the simulator owns the required domain and lifecycle. Partial support
   must retain risk for unmodeled collection changes, callbacks, history, or other prediction-relevant effects.
 - Use `PredictionStateStore` for model-local counters and flags instead of mutating live model fields. Share state
-  between the action that changes it and the value/predicate hooks that consume it. Use `PowerAmountPredictionState`
-  for the existing power consumers that need simulated stack consumption.
+  between the action that changes it and the value/predicate hooks that consume it. Read predicted power stacks
+  through `CombatPredictionState.GetPowerAmount`. Power commands update the amount for each instance.
 - Use prediction-aware helpers for state derived from detached preview models. Combine existing live history with
   simulated events only where needed, preserving the original event timing, ownership and turn filters.
 - Preserve vanilla listener order, phases, guards, short-circuiting and result chaining. Read-only does not imply

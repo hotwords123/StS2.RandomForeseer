@@ -16,7 +16,7 @@ internal static class VigorPowerMirrors
             if (state.CommandToModify is null)
             {
                 state.CommandToModify = context.Command;
-                state.AmountWhenAttackStarted = context.StateStore.GetPowerAmount(power).Amount;
+                state.AmountWhenAttackStarted = context.State.GetPowerAmount(power);
             }
         }
     }
@@ -52,7 +52,7 @@ internal static class VigorPowerMirrors
             return 0;
         }
 
-        return context.StateStore.GetPowerAmount(power).Amount;
+        return context.State.GetPowerAmount(power);
     }
 
     private static State GetState(VigorPower power, CombatMirrorContext context)

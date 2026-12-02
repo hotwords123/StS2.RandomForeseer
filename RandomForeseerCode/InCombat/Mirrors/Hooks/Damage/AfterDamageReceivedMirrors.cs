@@ -151,7 +151,7 @@ internal static class AfterDamageReceivedMirrors
         {
             context.Simulator.DecrementPower(power);
 
-            if (context.StateStore.GetPowerAmount(power).Amount <= 0)
+            if (context.State.GetPowerAmount(power) <= 0)
             {
                 context.Simulator.Stun(power.Owner);
             }
