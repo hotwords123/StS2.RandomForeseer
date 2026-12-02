@@ -10,6 +10,11 @@ namespace RandomForeseer.InCombat.Mirrors.Cards.OnPlay;
 
 internal static class MultiHitAttackCardMirrors
 {
+    public static void MadScienceViolenceOnPlay(MadScience card, CardOnPlayMirrorContext context)
+    {
+        context.AttackSingle(card.DynamicVars[MadScience.violenceHitsKey].IntValue);
+    }
+
     public static void AstralPulseOnPlay(AstralPulse card, CardOnPlayMirrorContext context)
     {
         context.AttackAllOpponents(hitCount: 2);

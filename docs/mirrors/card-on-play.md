@@ -89,7 +89,7 @@ These v0.111.0 cards need command ordering, conditions or dependent amounts beyo
 | `Dominate` / 主宰 | Apply Vulnerable, then grant Strength using the resulting shadow amount, including a newly returned instance. |
 | `HighFive` / 击掌 | Skip the entire effect without living Osty; otherwise attack from Osty and apply Vulnerable to all enemies. |
 | `MoltenFist` / 熔融之拳 | Attack, then double existing shadow Vulnerable only if the target survives and has positive stacks. |
-| `MadScience` / 疯狂科学 | Attack + Sapping variant uses its custom Weak/Vulnerable variables after attacking. The existing Skill + Chaos variant remains supported; other variants retain incomplete risk. |
+| `MadScience` / 疯狂科学 | Attack + Sapping variant uses its custom Weak/Vulnerable variables after attacking. Attack + Violence, Skill + Wisdom and Skill + Chaos are described below. |
 
 Exact card coverage does not eliminate the [power command limitations](power-apply.md). Newly applied powers remain
 absent from later collection lookups: for example, Molten Fist cannot find Vulnerable first created by an earlier
@@ -116,7 +116,9 @@ preserving the existing history and hook order.
 ## Miscellaneous exact mirrors
 
 `MiscCardMirrors` groups the `Alchemize`, `MadScience` and `SecondWind` entry points. Mad Science dispatches its
-supported variants by rider: Attack + Sapping to `VulnerableCardMirrors`, and Skill + Chaos to
+supported variants by type and rider. Attack + Sapping uses `VulnerableCardMirrors`. Attack + Violence uses
+`MultiHitAttackCardMirrors` to attack the selected enemy `ViolenceHits.IntValue` times. Skill + Wisdom uses
+`CardDrawCardMirrors` to gain block before drawing `WisdomCards.IntValue` cards. Skill + Chaos uses
 `CardGenerationCardMirrors`. Other variants retain incomplete risk.
 
 `SecondWind` snapshots every non-Attack card in the shadow hand, then exhausts and grants Block for each card in

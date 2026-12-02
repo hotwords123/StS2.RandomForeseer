@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### feat
+
+- 补充疯狂科学“智慧”变种的抽牌预测，以及“暴力”变种的多段攻击预测。<br>
+  Added draw predictions for Mad Science's Wisdom variant and multi-hit attack predictions for its Violence variant.
+
+### fix
+
+- 修复与 PengoTarot 一起使用时，预测提示可能无法正常显示的问题。<br>
+  Fixed prediction tooltips potentially failing to display correctly when used with PengoTarot.
+
+- 修复与部分角色 Mod 一起使用时，卡牌预览可能无法正常显示的问题。<br>
+  Fixed card previews potentially failing to display correctly when used with certain character mods.
+
 ## v0.13.21
 
 ### feat
