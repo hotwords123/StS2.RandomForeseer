@@ -19,11 +19,9 @@ Coverage is based on StS2 v0.111.0. Command-level differences and limitations ar
 
 ## Known limitations
 
-Shadow amount writes are visible only to prediction-aware listeners. Original value-hook fallbacks still read live
-state, and newly applied or removed powers are not reflected in listener enumeration. Artifact consumption also
-bypasses the full `PowerCmd.Decrement` lifecycle. Additional listener mirrors and power collection support are
-required to close these gaps.
+Prediction-aware listeners read the current shadow amount. Original value-hook fallbacks can still read live
+state. Newly applied powers are missing from listener enumeration. Artifact consumption only decrements its
+shadow amount and bypasses the full `PowerCmd.Decrement` lifecycle.
 
-`Expose` uses `RemovePower` to clear the existing Artifact instance's shadow amount before applying
-Vulnerable. This disables the prediction-aware Artifact listener, but does not simulate removal hooks or remove the
-live instance.
+`Expose` removes the existing Artifact from the predicted collection before applying Vulnerable. The subsequent
+hook pass skips that Artifact. The detached instance retains its last predicted amount.

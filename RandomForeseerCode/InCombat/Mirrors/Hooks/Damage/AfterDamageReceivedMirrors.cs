@@ -214,7 +214,8 @@ internal static class AfterDamageReceivedMirrors
             return;
         }
 
-        foreach (var temporaryStrength in power.Owner.GetPowerInstances<TemporaryStrengthPower>().ToArray())
+        var temporaryPowers = context.State.GetPowerInstances<TemporaryStrengthPower>(power.Owner).ToArray();
+        foreach (var temporaryStrength in temporaryPowers)
         {
             context.Simulator.RemovePower(temporaryStrength);
         }

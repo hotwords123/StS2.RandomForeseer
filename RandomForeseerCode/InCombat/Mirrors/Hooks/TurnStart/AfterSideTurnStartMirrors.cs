@@ -84,9 +84,7 @@ internal static class AfterSideTurnStartMirrors
         var state = context.StateStore.GetPowerAmount(power);
         var extraTriggers = context.State.GetOpponentsOf(power.Owner)
             .Where(creature => context.State.GetCreature(creature).IsAlive)
-            .Sum(creature => creature.GetPower<AccelerantPower>() is { } accelerant
-                ? context.StateStore.GetPowerAmount(accelerant).Amount
-                : 0);
+            .Sum(creature => context.State.GetPowerAmount<AccelerantPower>(creature));
         var hits = Math.Min(state.Amount, 1 + extraTriggers);
         for (var i = 0; i < hits; i++)
         {

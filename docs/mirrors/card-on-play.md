@@ -85,7 +85,7 @@ These v0.111.0 cards need command ordering, conditions or dependent amounts beyo
 | Cards / 中文名 | Exact coverage |
 | --- | --- |
 | `Shockwave` / 震荡波 | Weak then Vulnerable for each enemy. |
-| `Expose` / 暴露 | Lose shadow block, clear existing Artifact's shadow amount, then apply Vulnerable. |
+| `Expose` / 暴露 | Lose shadow block, remove Artifact from the target's predicted powers, then apply Vulnerable. |
 | `Dominate` / 主宰 | Apply Vulnerable, then grant Strength using the resulting shadow amount, including a newly returned instance. |
 | `HighFive` / 击掌 | Skip the entire effect without living Osty; otherwise attack from Osty and apply Vulnerable to all enemies. |
 | `MoltenFist` / 熔融之拳 | Attack, then double existing shadow Vulnerable only if the target survives and has positive stacks. |

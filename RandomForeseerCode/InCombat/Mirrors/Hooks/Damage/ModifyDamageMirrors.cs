@@ -112,7 +112,8 @@ internal static class ModifyDamageMirrors
 
     private static decimal HandleWahHammer(WahHammer card, ModifyDamageMirrorContext context)
     {
-        return context.CardSource?.References(card) == true && context.Target?.HasPower<ImpaledPower>() == true
+        return context.CardSource?.References(card) == true && context.Target is { } target &&
+               context.State.HasPower<ImpaledPower>(target)
             ? 2m
             : 1m;
     }
@@ -203,8 +204,10 @@ internal static class ModifyDamageMirrors
         var facing = context.StateStore.Get(power, () => new SurroundedPredictionState(power)).Facing;
         return facing switch
         {
-            SurroundedPower.Direction.Right when context.Dealer.HasPower<BackAttackLeftPower>() => 1.5m,
-            SurroundedPower.Direction.Left when context.Dealer.HasPower<BackAttackRightPower>() => 1.5m,
+            SurroundedPower.Direction.Right
+                when context.State.HasPower<BackAttackLeftPower>(context.Dealer) => 1.5m,
+            SurroundedPower.Direction.Left
+                when context.State.HasPower<BackAttackRightPower>(context.Dealer) => 1.5m,
             _ => 1
         };
     }

@@ -22,7 +22,10 @@ internal static class MultiHitAttackCardMirrors
 
     public static void DismantleOnPlay(Dismantle card, CardOnPlayMirrorContext context)
     {
-        context.AttackSingle(context.Target.HasPower<VulnerablePower>() ? card.DynamicVars.HitCount.IntValue : 1);
+        var hitCount = context.State.HasPower<VulnerablePower>(context.Target)
+            ? card.DynamicVars.HitCount.IntValue
+            : 1;
+        context.AttackSingle(hitCount);
     }
 
     public static void FiendFireOnPlay(FiendFire card, CardOnPlayMirrorContext context)
@@ -174,7 +177,7 @@ internal static class MultiHitAttackCardMirrors
             context.AttackSingle(hitCount);
         }
 
-        var parryAmount = card.Owner.Creature.GetPowerAmount<ParryPower>();
+        var parryAmount = context.State.GetPowerAmount<ParryPower>(card.Owner.Creature);
         if (parryAmount > 0)
         {
             context.GainBlock(card.Owner.Creature, parryAmount, card.DynamicVars.CalculatedBlock.Props);

@@ -29,7 +29,7 @@ internal static class FrostOrbMirrors
     {
         context.Simulator.GainBlock(orb.Owner.Creature, value, ValueProp.Unpowered);
 
-        if (!orb.Owner.Creature.HasPower<HibernatePower>())
+        if (!context.State.HasPower<HibernatePower>(orb.Owner.Creature))
         {
             return [orb.Owner.Creature];
         }

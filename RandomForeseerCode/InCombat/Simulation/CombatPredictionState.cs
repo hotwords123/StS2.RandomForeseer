@@ -1,8 +1,10 @@
+using System.Collections.Immutable;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
 using RandomForeseer.Common;
+using RandomForeseer.InCombat.Mirrors.Hooks;
 
 namespace RandomForeseer.InCombat.Simulation;
 
@@ -15,6 +17,8 @@ internal sealed class CombatPredictionState(CombatPredictionSimulator simulator,
     private readonly Dictionary<Creature, SimCreatureState> _creatures = [];
 
     private readonly HashSet<Creature> _removedCreatures = [];
+
+    private ImmutableHashSet<PowerModel> _removedPowers = ImmutableHashSet<PowerModel>.Empty;
 
     private readonly Dictionary<Player, SimPlayerCombatState> _playerCombatStates = [];
 
@@ -51,7 +55,41 @@ internal sealed class CombatPredictionState(CombatPredictionSimulator simulator,
     public IReadOnlyList<Creature> GetCreaturesOnSide(CombatSide side) =>
         [.. ExcludeRemoved(CombatState.GetCreaturesOnSide(side))];
 
-    public IEnumerable<AbstractModel> IterateHookListeners() => CombatState.IterateHookListeners();
+    /// <summary>Mirrors <see cref="Creature.Powers"/>.</summary>
+    public IEnumerable<PowerModel> GetPowers(Creature owner) =>
+        owner.Powers.Where(power => !_removedPowers.Contains(power));
+
+    /// <summary>Mirrors <see cref="Creature.GetPowerInstances{T}()"/>.</summary>
+    public IEnumerable<T> GetPowerInstances<T>(Creature owner) where T : PowerModel =>
+        GetPowers(owner).OfType<T>();
+
+    /// <summary>Mirrors <see cref="Creature.GetPower{T}()"/>.</summary>
+    public T? GetPower<T>(Creature owner) where T : PowerModel =>
+        GetPowerInstances<T>(owner).FirstOrDefault();
+
+    /// <summary>Mirrors <see cref="Creature.HasPower{T}()"/>.</summary>
+    public bool HasPower<T>(Creature owner) where T : PowerModel => GetPower<T>(owner) is not null;
+
+    /// <summary>Mirrors <see cref="Creature.GetPowerAmount{T}()"/>.</summary>
+    public int GetPowerAmount<T>(Creature owner) where T : PowerModel =>
+        GetPower<T>(owner) is { } power ? simulator.StateStore.GetPowerAmount(power).Amount : 0;
+
+    public bool MarkPowerRemoved(PowerModel power)
+    {
+        if (_removedPowers.Contains(power))
+        {
+            return false;
+        }
+
+        _removedPowers = _removedPowers.Add(power);
+        return true;
+    }
+
+    public IEnumerable<AbstractModel> IterateHookListeners() =>
+        FilterHookListeners(CombatState.IterateHookListeners());
+
+    public IEnumerable<AbstractModel> IterateRunHookListeners() =>
+        FilterHookListeners(CombatState.RunState.IterateHookListeners(CombatState));
 
     public SimPlayerCombatState GetPlayerCombatState(Player player)
     {
@@ -87,5 +125,17 @@ internal sealed class CombatPredictionState(CombatPredictionSimulator simulator,
     private IEnumerable<Creature> ExcludeRemoved(IEnumerable<Creature> creatures)
     {
         return creatures.Where(creature => !_removedCreatures.Contains(creature));
+    }
+
+    private IEnumerable<AbstractModel> FilterHookListeners(IEnumerable<AbstractModel> listeners)
+    {
+        // CombatState snapshots the power list per pass, then checks owner membership before each callback.
+        var removedBeforePass = _removedPowers;
+        return listeners.Where(listener => listener switch
+        {
+            PowerModel power => !removedBeforePass.Contains(power) && !_removedCreatures.Contains(power.Owner),
+            MonsterModel monster => !_removedCreatures.Contains(monster.Creature),
+            _ => true
+        });
     }
 }

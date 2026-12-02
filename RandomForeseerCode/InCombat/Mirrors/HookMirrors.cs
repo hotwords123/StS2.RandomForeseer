@@ -1557,8 +1557,7 @@ internal static class HookMirrors
         CombatPredictionSimulator simulator,
         bool applyCompatibilityFilter = true)
     {
-        var combatState = simulator.State.CombatState;
-        var listeners = combatState.RunState.IterateHookListeners(combatState);
+        var listeners = simulator.State.IterateRunHookListeners();
 
         return applyCompatibilityFilter
             ? CompatibilityUtils.FilterHookListeners(listeners)

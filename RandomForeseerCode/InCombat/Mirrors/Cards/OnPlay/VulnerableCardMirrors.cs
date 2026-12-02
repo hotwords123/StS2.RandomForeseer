@@ -30,7 +30,7 @@ internal static class VulnerableCardMirrors
     public static void DominateOnPlay(Dominate card, CardOnPlayMirrorContext context)
     {
         var vulnerable = context.ApplyPower<VulnerablePower>(context.Target);
-        vulnerable ??= context.Target.GetPower<VulnerablePower>();
+        vulnerable ??= context.State.GetPower<VulnerablePower>(context.Target);
 
         var amount = vulnerable is not null
             ? Math.Max(0, context.StateStore.GetPowerAmount(vulnerable).Amount)
@@ -57,7 +57,7 @@ internal static class VulnerableCardMirrors
     {
         context.AttackSingle();
         if (!context.State.GetCreature(context.Target).IsAlive ||
-            context.Target.GetPower<VulnerablePower>() is not { } vulnerable)
+            context.State.GetPower<VulnerablePower>(context.Target) is not { } vulnerable)
         {
             return;
         }

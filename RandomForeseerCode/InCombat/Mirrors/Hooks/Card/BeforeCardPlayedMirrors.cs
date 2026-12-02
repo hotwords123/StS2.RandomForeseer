@@ -274,11 +274,11 @@ internal static class BeforeCardPlayedMirrors
         }
 
         var state = context.StateStore.Get(power, () => new SurroundedPredictionState(power));
-        if (target.HasPower<BackAttackLeftPower>())
+        if (context.State.HasPower<BackAttackLeftPower>(target))
         {
             state.Facing = SurroundedPower.Direction.Left;
         }
-        else if (target.HasPower<BackAttackRightPower>())
+        else if (context.State.HasPower<BackAttackRightPower>(target))
         {
             state.Facing = SurroundedPower.Direction.Right;
         }

@@ -45,6 +45,8 @@
 - `HookMirrors` facades own context construction, listener enumeration, phase refresh, short-circuiting, result
   chaining, and selected-modifier dispatch. The registry dispatches one listener at a time. Whether a later phase
   starts a fresh pass or directly iterates a returned modifier list follows the original facade.
+- Each listener pass excludes powers removed earlier in the prediction. New passes see removals immediately.
+  During an ongoing combat pass, removing a creature also excludes its remaining power and monster callbacks.
 - `Common/CompatibilityUtils.FilterHookListeners` provides the shared compatibility filter. When enabled, it preserves
   ordering while excluding listeners outside the base-game assembly. Facades retain their own enumeration rules;
   deliberate filtering exceptions are documented on the relevant hook page.

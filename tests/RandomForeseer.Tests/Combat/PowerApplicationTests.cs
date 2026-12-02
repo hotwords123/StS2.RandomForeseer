@@ -102,7 +102,8 @@ public sealed class PowerApplicationTests() : GameTestBase(observePowerCommands:
         Assert.Equal(0, combat.Simulator.State.GetCreature(combat.Enemy).Block);
         Assert.Equal(12, combat.Enemy.Block);
         Assert.Equal(1, BlockBreaks);
-        Assert.Equal(0, combat.Amount(artifact));
+        Assert.Null(combat.Simulator.State.GetPower<ArtifactPower>(combat.Enemy));
+        Assert.Equal(2, combat.Amount(artifact));
         Assert.Contains(PowerChanges, change => change.Name == nameof(VulnerablePower) && change.Amount == 2);
     }
 

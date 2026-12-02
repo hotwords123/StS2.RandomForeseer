@@ -61,7 +61,7 @@ internal static class DoomPowerMirrors
     private static IEnumerable<Creature> GetDoomedCreatures(CombatPredictionState state, CombatSide side)
     {
         return state.GetCreaturesOnSide(side)
-            .Where(creature => creature.GetPower<DoomPower>() is { } power && IsOwnerDoomed(state, power));
+            .Where(creature => state.GetPower<DoomPower>(creature) is { } power && IsOwnerDoomed(state, power));
     }
 
     private static bool IsOwnerDoomed(CombatPredictionState state, DoomPower power)

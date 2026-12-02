@@ -1,5 +1,6 @@
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using RandomForeseer.Common;
@@ -46,7 +47,7 @@ internal sealed partial class CombatPredictionSimulator
         }
 
         var canonicalPower = ModelDb.Power<T>();
-        var power = PowerCmd.FindExistingInstanceForStacking(canonicalPower, target, applier);
+        var power = FindExistingInstanceForStacking(canonicalPower, target, applier);
         if (power is null)
         {
             power = canonicalPower.ToMutable();
@@ -76,7 +77,7 @@ internal sealed partial class CombatPredictionSimulator
             return;
         }
 
-        var existingPower = PowerCmd.FindExistingInstanceForStacking(power, target, applier);
+        var existingPower = FindExistingInstanceForStacking(power, target, applier);
         if (existingPower is not null)
         {
             ModifyPowerAmount(existingPower, amount, applier, cardSource);
@@ -169,11 +170,11 @@ internal sealed partial class CombatPredictionSimulator
     }
 
     /// <summary>
-    /// Partially mirrors <see cref="PowerCmd.Remove{T}(Creature)"/> using the live collection lookup.
+    /// Mirrors <see cref="PowerCmd.Remove{T}(Creature)"/>.
     /// </summary>
     public void RemovePower<T>(Creature creature) where T : PowerModel
     {
-        RemovePower(creature.GetPower<T>());
+        RemovePower(State.GetPower<T>(creature));
     }
 
     /// <summary>
@@ -181,15 +182,27 @@ internal sealed partial class CombatPredictionSimulator
     /// </summary>
     public void RemovePower(PowerModel? power)
     {
-        if (power is null)
+        if (power is null || !State.MarkPowerRemoved(power))
         {
             return;
         }
 
-        // RemoveInternal's collection change and model events remain unmodeled.
-        StateStore.GetPowerAmount(power).Consume();
         History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
         AfterPowerRemovedMirrors.Invoke(this, power, power.Owner);
+    }
+
+    /// <summary>Mirrors <see cref="PowerCmd.FindExistingInstanceForStacking"/>.</summary>
+    private PowerModel? FindExistingInstanceForStacking(PowerModel power, Creature target, Creature? applier)
+    {
+        var powers = State.GetPowers(target);
+        return power.InstanceType switch
+        {
+            PowerInstanceType.Instanced => null,
+            PowerInstanceType.InstancedPerApplier =>
+                powers.FirstOrDefault(p => p.Id == power.Id && p.Applier == applier),
+            PowerInstanceType.None => powers.FirstOrDefault(p => p.Id == power.Id),
+            _ => throw new ArgumentOutOfRangeException(nameof(power.InstanceType))
+        };
     }
 
     private decimal ResolvePowerAmountChange(
