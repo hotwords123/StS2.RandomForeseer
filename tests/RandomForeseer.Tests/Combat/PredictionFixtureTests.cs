@@ -33,7 +33,7 @@ public sealed class PredictionFixtureTests : GameTestBase
 
         Assert.Throws<InvalidOperationException>(combat.BeginPrediction);
         Assert.Throws<InvalidOperationException>(() => combat.ArrangeCard<Shiv>());
-        Assert.Throws<InvalidOperationException>(() => combat.ArrangePower<ArtifactPower>(combat.Enemy, 1, true));
+        Assert.Throws<InvalidOperationException>(() => combat.ArrangePower<ArtifactPower>(combat.Enemy, 1));
         Assert.Throws<InvalidOperationException>(() => combat.ArrangeRelic<MummifiedHand>(combat.Player));
         Assert.Throws<InvalidOperationException>(() => combat.ArrangeHistory(source));
         Assert.Throws<InvalidOperationException>(() => combat.Proxy.Listeners = []);
@@ -53,7 +53,7 @@ public sealed class PredictionFixtureTests : GameTestBase
         var draw = combat.ArrangeCard<Shiv>(pile: PileType.Draw);
         var secondDraw = combat.ArrangeCard<DefendIronclad>(pile: PileType.Draw);
         var other = combat.ArrangeCard<Burn>(combat.OtherPlayer, PileType.Discard);
-        var artifact = combat.ArrangePower<ArtifactPower>(combat.Enemy, 2, true);
+        var artifact = combat.ArrangePower<ArtifactPower>(combat.Enemy, 2);
         combat.Player.PlayerCombatState!._energy = 3;
         combat.Player.PlayerCombatState._stars = 4;
         combat.Enemy._block = 12;

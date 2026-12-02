@@ -26,7 +26,7 @@ public sealed class CrabRageTests : GameTestBase
     public void AllyDeathGrantsBlockForFollowingDamageOnlyOnce(bool wasRemovalPrevented)
     {
         using var combat = new TestCombat(enemyCount: 3);
-        var power = combat.ArrangePower<CrabRagePower>(combat.Enemy, 1, addToLiveCollection: true);
+        var power = combat.ArrangePower<CrabRagePower>(combat.Enemy, 1);
         combat.BeginPrediction();
         var simulator = combat.Simulator;
         var owner = simulator.State.GetCreature(combat.Enemy);
@@ -60,7 +60,7 @@ public sealed class CrabRageTests : GameTestBase
     public void OwnOrOpposingDeathDoesNotConsumeTheTrigger(bool ownDeath)
     {
         using var combat = new TestCombat(enemyCount: 2);
-        var power = combat.ArrangePower<CrabRagePower>(combat.Enemy, 1, addToLiveCollection: true);
+        var power = combat.ArrangePower<CrabRagePower>(combat.Enemy, 1);
         // Read the configured BlockVar instead of hardcoding the amount in the mirror.
         power.DynamicVars.Block.BaseValue = 37m;
 

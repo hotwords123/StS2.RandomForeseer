@@ -130,19 +130,18 @@ internal sealed class TestCombat : IDisposable
         return original;
     }
 
-    /// <summary>Creates a local Power mirror receiver during source arrangement.</summary>
+    /// <summary>Adds a power to its owner's starting power collection.</summary>
     /// <param name="owner">Source owner of the Power.</param>
     /// <param name="amount">Initial source amount.</param>
-    /// <param name="addToLiveCollection">Whether to register the Power in the owner's source collection for dispatch tests.</param>
     /// <remarks>Requires an undisposed fixture before <see cref="BeginPrediction"/>; otherwise throws.</remarks>
-    public T ArrangePower<T>(Creature owner, int amount, bool addToLiveCollection = false) where T : PowerModel
+    public T ArrangePower<T>(Creature owner, int amount) where T : PowerModel
     {
         EnsureArrange();
         ModelDb.Inject(typeof(T));
         var power = (T)ModelDb.Power<T>().ToMutable();
         power._owner = owner;
         power._amount = amount;
-        if (addToLiveCollection) owner._powers.Add(power);
+        owner._powers.Add(power);
         return power;
     }
 

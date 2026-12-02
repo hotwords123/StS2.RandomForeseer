@@ -68,7 +68,7 @@ public sealed class PowerApplicationTests() : GameTestBase(observePowerCommands:
     public void ArtifactConsumesWeakBeforeUpgradedVulnerableWithoutMutatingLiveModels()
     {
         using var combat = new TestCombat();
-        var artifact = combat.ArrangePower<ArtifactPower>(combat.Enemy, 1, true);
+        var artifact = combat.ArrangePower<ArtifactPower>(combat.Enemy, 1);
         var sourceCard = ArrangePlay(combat, typeof(Putrefy), upgraded: true);
         combat.BeginPrediction();
         Play(combat, sourceCard, inferred: true);
@@ -95,7 +95,7 @@ public sealed class PowerApplicationTests() : GameTestBase(observePowerCommands:
     public void ExposeBreaksShadowBlockAndRemovesArtifactBeforeApplyingVulnerable()
     {
         using var combat = new TestCombat();
-        var artifact = combat.ArrangePower<ArtifactPower>(combat.Enemy, 2, true);
+        var artifact = combat.ArrangePower<ArtifactPower>(combat.Enemy, 2);
         combat.Enemy._block = 12;
         var sourceCard = ArrangePlay(combat, typeof(Expose));
         combat.BeginPrediction();
@@ -115,8 +115,8 @@ public sealed class PowerApplicationTests() : GameTestBase(observePowerCommands:
     public void DominateUsesResultingShadowVulnerableForStrength(int initial, bool artifact, bool upgraded, int strength)
     {
         using var combat = new TestCombat();
-        var power = initial > 0 ? combat.ArrangePower<VulnerablePower>(combat.Enemy, initial, true) : null;
-        if (artifact) combat.ArrangePower<ArtifactPower>(combat.Enemy, 1, true);
+        var power = initial > 0 ? combat.ArrangePower<VulnerablePower>(combat.Enemy, initial) : null;
+        if (artifact) combat.ArrangePower<ArtifactPower>(combat.Enemy, 1);
         var sourceCard = ArrangePlay(combat, typeof(Dominate), upgraded: upgraded);
         combat.BeginPrediction();
         Play(combat, sourceCard);
@@ -128,7 +128,7 @@ public sealed class PowerApplicationTests() : GameTestBase(observePowerCommands:
     public void RepeatedMoltenFistDoublesShadowVulnerable()
     {
         using var combat = new TestCombat();
-        var power = combat.ArrangePower<VulnerablePower>(combat.Enemy, 3, true);
+        var power = combat.ArrangePower<VulnerablePower>(combat.Enemy, 3);
         var sourceCard = ArrangePlay(combat, typeof(MoltenFist));
         combat.BeginPrediction();
         Play(combat, sourceCard);
@@ -145,7 +145,7 @@ public sealed class PowerApplicationTests() : GameTestBase(observePowerCommands:
         using var combat = new TestCombat(2);
         if (killTarget)
         {
-            combat.ArrangePower<VulnerablePower>(combat.Enemy, 3, true);
+            combat.ArrangePower<VulnerablePower>(combat.Enemy, 3);
             AfterAttack = simulator => simulator.State.GetCreature(combat.Enemy).LoseHp(100);
         }
         var sourceCard = ArrangePlay(combat, typeof(MoltenFist));
@@ -168,7 +168,7 @@ public sealed class PowerApplicationTests() : GameTestBase(observePowerCommands:
     public void MadScienceSappingUsesCustomAmountsAfterItsAttack()
     {
         using var combat = new TestCombat();
-        combat.ArrangePower<ArtifactPower>(combat.Enemy, 1, true);
+        combat.ArrangePower<ArtifactPower>(combat.Enemy, 1);
         var sourceCard = ArrangePlay(combat, typeof(MadScience));
         combat.BeginPrediction();
         Play(combat, sourceCard);
@@ -232,8 +232,8 @@ public sealed class PowerApplicationTests() : GameTestBase(observePowerCommands:
         bool removed, int expectedDraws)
     {
         using var combat = new TestCombat(enemies);
-        var vicious = combat.ArrangePower<ViciousPower>(combat.Player.Creature, 2, true);
-        if (artifactAmount > 0) combat.ArrangePower<ArtifactPower>(combat.Enemy, artifactAmount, true);
+        var vicious = combat.ArrangePower<ViciousPower>(combat.Player.Creature, 2);
+        if (artifactAmount > 0) combat.ArrangePower<ArtifactPower>(combat.Enemy, artifactAmount);
         var sourceCard = ArrangePlay(combat, enemies > 1 ? typeof(MeteorShower) : typeof(Putrefy));
         combat.BeginPrediction();
         if (removed) combat.Simulator.RemovePower(vicious);
@@ -249,7 +249,7 @@ public sealed class PowerApplicationTests() : GameTestBase(observePowerCommands:
     public void MalaiseAtZeroXShouldNotConsumeArtifact()
     {
         using var combat = new TestCombat();
-        var artifact = combat.ArrangePower<ArtifactPower>(combat.Enemy, 1, true);
+        var artifact = combat.ArrangePower<ArtifactPower>(combat.Enemy, 1);
         var sourceCard = ArrangePlay(combat, typeof(Malaise));
         combat.BeginPrediction();
         Play(combat, sourceCard, inferred: true);
@@ -263,7 +263,7 @@ public sealed class PowerApplicationTests() : GameTestBase(observePowerCommands:
     public void HazeShouldApplyBothDebuffsThroughArtifact()
     {
         using var combat = new TestCombat();
-        var artifact = combat.ArrangePower<ArtifactPower>(combat.Enemy, 2, true);
+        var artifact = combat.ArrangePower<ArtifactPower>(combat.Enemy, 2);
         var sourceCard = ArrangePlay(combat, typeof(Haze));
         combat.BeginPrediction();
         Play(combat, sourceCard, inferred: true);
