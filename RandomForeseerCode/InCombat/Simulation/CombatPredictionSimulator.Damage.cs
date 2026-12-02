@@ -348,6 +348,11 @@ internal sealed partial class CombatPredictionSimulator
     // Mirrors CreatureCmd.KillWithoutCheckingWinCondition, without recursion checks.
     private void KillWithoutCheckingWinCondition(Creature creature, bool force, PredictedCard? cardSource)
     {
+        if (!creature.IsPlayer && !State.ContainsCreature(creature))
+        {
+            return;
+        }
+
         var creatureState = State.GetCreature(creature);
         var currentHp = creatureState.CurrentHp;
         if (currentHp > 0)
@@ -368,7 +373,8 @@ internal sealed partial class CombatPredictionSimulator
                 .Where(c => State.GetCreature(c).IsAlive)
                 .ToArray();
 
-            if (shouldRemoveFromCombat && creature != _actingEnemy &&
+            var deferCleanup = creature == _actingEnemy || creatureState.IsAttacking;
+            if (shouldRemoveFromCombat && !deferCleanup &&
                 creature.Side == CombatSide.Enemy && State.Enemies.Contains(creature))
             {
                 State.RemoveCreature(creature);
@@ -376,8 +382,10 @@ internal sealed partial class CombatPredictionSimulator
 
             var isPrimaryEnemy = creature.IsPrimaryEnemy;
 
-            // TODO: Mirror CreatureCmd.KillWithoutCheckingWinCondition's power cleanup for creatures
-            // outside an attack or monster move. MonsterModel.PerformMove handles its own deferred cleanup.
+            if (!deferCleanup)
+            {
+                RemoveAllPowersAfterDeath(creature);
+            }
 
             if (creature.Side == CombatSide.Enemy)
             {

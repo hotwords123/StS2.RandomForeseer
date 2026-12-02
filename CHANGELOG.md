@@ -12,6 +12,9 @@
 
 ### fix
 
+- 修复能力移除或生物死亡后，后续攻击和卡牌仍可能按已移除的效果预测的问题。<br>
+  Fixed previews of subsequent attacks and cards still including effects removed during combat or on death.
+
 - 修复爪击、暴走、魔球、巨镰和金斧的伤害预测未计入预测中先前出牌带来的加伤。<br>
   Fixed damage previews for Claw, Rampage, The Ball, The Scythe, and Gold Axe missing damage increases from earlier predicted plays.
 

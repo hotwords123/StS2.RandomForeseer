@@ -18,6 +18,9 @@ internal sealed class SimCreatureState(CombatPredictionSimulator simulator, Crea
 
     public bool NextMoveIsStunned { get; set; }
 
+    // Tracks attack commands executing within this prediction.
+    public bool IsAttacking { get; set; }
+
     public bool IsAlive => CurrentHp > 0;
 
     public bool IsDead => !IsAlive;

@@ -18,21 +18,24 @@ Mirror files:
 - `AbstractModel.ShouldDieLate(Creature)`
 - `AbstractModel.AfterPreventingDeath(Creature)`
 - `AbstractModel.ShouldCreatureBeRemovedFromCombatAfterDeath(Creature)`
+- `AbstractModel.ShouldPowerBeRemovedOnDeath(PowerModel)`
 - `AbstractModel.ShouldStopCombatFromEnding()`
 
 Death dispatch carries the nullable source card. Damage-induced kills forward the prediction-owned source through
 batch kills and secondary-enemy cleanup into `AfterDeathMirrorContext.Source`; explicit non-card kills keep a null
 source. Existing handled listeners do not depend on this argument.
 
-Wuppy's pre-block damage result uses this same death dispatch. The original `WuppysLoyaltyPower` removal predicate
-retains the dead pet in combat, and its loyalty power remains present. Shadow HP disables subsequent redirection
-and hittability; no additional pet removal or power-collection mutation is needed for this case.
+After an unprevented death, cleanup follows `CreatureCmd.KillWithoutCheckingWinCondition`: it runs after
+`AfterDeath` and any creature removal, before secondary enemies or the player's pet are killed. If the
+creature dies during its own attack, cleanup runs at the end of `AttackCommand.Execute`. A monster
+performing its move waits until `MonsterModel.PerformMove` finishes.
 
-Vanilla defers creature removal, power cleanup and player hook deactivation when death occurs inside an attack,
-and defers a monster's creature and power cleanup until its move finishes. During a predicted monster move,
-the death path leaves the acting monster in the combat list. At move completion the simulator checks its
-predicted HP and asks the removal hook again, as in `MonsterModel.PerformMove`. Power removal, removal
-callbacks and player hook deactivation remain outside this simulation.
+The simulator selects the owner's remaining source-backed powers using `ShouldPowerBeRemovedAfterOwnerDeath`
+and `ShouldPowerBeRemovedOnDeath`. It detaches the whole batch in prediction state before invoking
+`AfterRemoved` in power order with the former owner. Removed instances retain their predicted amounts. For example,
+`WuppysLoyaltyPower` keeps Wuppy in combat and survives its death, while ordinary powers on the pet are removed.
+For an owner still in combat, `IllusionPower` can veto removal of buffs and temporary debuffs. Once the owner
+has left combat, vanilla skips this listener pass and only the power's own retention rule applies.
 
 ## BeforeDeath listeners
 
@@ -100,7 +103,7 @@ callbacks and player hook deactivation remain outside this simulation.
 - `ShouldStopCombatFromEnding` and `ShouldCreatureBeRemovedFromCombatAfterDeath` preserve vanilla's direct unguarded
   enumeration and short-circuit rules through `HookMirrors`; compatibility filtering removes Mod listeners only when
   explicitly enabled.
-- The simulator does not model power cleanup/removal, full creature revive, monster move/state transitions, hook deactivation, or full combat-loss side effects. Most missing death listeners need those capabilities.
+- New powers applied during prediction still lack collection membership. Full creature revival, monster move transitions, player hook deactivation and combat-loss teardown also remain partial.
 - New model-specific death listeners require a separate content audit and use the registry's normal risk fallback.
 - `HeistPower` and `SwipePower` are intentionally ignored because they only affect combat rewards/deck return, which is outside the current prediction scope.
 

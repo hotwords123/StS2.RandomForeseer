@@ -187,7 +187,6 @@ internal sealed partial class CombatPredictionSimulator
             return;
         }
 
-        History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
         AfterPowerRemovedMirrors.Invoke(this, power, power.Owner);
     }
 
@@ -239,5 +238,26 @@ internal sealed partial class CombatPredictionSimulator
         }
 
         HookMirrors.AfterModifyingPowerAmountReceived(this, receivedModifiers, power);
+    }
+
+    /// <summary>Mirrors <see cref="Creature.RemoveAllPowersAfterDeath"/> and its callers' removal callbacks.</summary>
+    private void RemoveAllPowersAfterDeath(Creature creature)
+    {
+        var removed = State.GetPowers(creature)
+            .Where(power =>
+                power.ShouldPowerBeRemovedAfterOwnerDeath() &&
+                HookMirrors.ShouldPowerBeRemovedOnDeath(this, power))
+            .ToArray();
+
+        // Vanilla detaches the entire batch before invoking any AfterRemoved callbacks.
+        foreach (var power in removed)
+        {
+            State.MarkPowerRemoved(power);
+        }
+
+        foreach (var power in removed)
+        {
+            AfterPowerRemovedMirrors.Invoke(this, power, creature);
+        }
     }
 }

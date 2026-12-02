@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -47,6 +48,34 @@ internal sealed partial class CombatPredictionSimulator
             return;
         }
 
+        var wasAttacking = attackerState.IsAttacking;
+        attackerState.IsAttacking = true;
+        try
+        {
+            ExecuteAttackInternal(attackCommand, attackerState, card);
+        }
+        finally
+        {
+            attackerState.IsAttacking = wasAttacking;
+        }
+
+        if (attackerState.IsDead && attacker != _actingEnemy)
+        {
+            if (State.ContainsCreature(attacker) &&
+                HookMirrors.ShouldCreatureBeRemovedFromCombatAfterDeath(this, attacker) &&
+                attacker.Side == CombatSide.Enemy)
+            {
+                State.RemoveCreature(attacker);
+            }
+
+            RemoveAllPowersAfterDeath(attacker);
+        }
+    }
+
+    /// <summary>Mirrors the hit loop and attack hooks in <see cref="AttackCommand.ExecuteInternal"/>.</summary>
+    private void ExecuteAttackInternal(AttackCommand attackCommand, SimCreatureState attackerState, CardModel? card)
+    {
+        var attacker = attackerState.Creature;
         HookMirrors.BeforeAttack(this, attackCommand);
 
         var hitCount = HookMirrors.ModifyAttackHitCount(this, attackCommand, attackCommand._hitCount);

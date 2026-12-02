@@ -305,7 +305,7 @@ internal sealed partial class CombatPredictionSimulator
                 State.RemoveCreature(enemy);
             }
 
-            // TODO: Mirror MonsterModel.PerformMove's RemoveAllPowersAfterDeath and subsequent AfterRemoved calls.
+            RemoveAllPowersAfterDeath(enemy);
         }
     }
 }

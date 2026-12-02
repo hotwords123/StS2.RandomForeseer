@@ -370,6 +370,14 @@ internal static class HookMirrors
             .All(listener => listener.ShouldCreatureBeRemovedFromCombatAfterDeath(creature));
     }
 
+    /// <summary>Mirrors <see cref="Hook.ShouldPowerBeRemovedOnDeath"/>.</summary>
+    public static bool ShouldPowerBeRemovedOnDeath(CombatPredictionSimulator simulator, PowerModel power)
+    {
+        return !simulator.State.ContainsCreature(power.Owner) ||
+            IterateCombatHookListeners(simulator, allowWhenCombatEnding: true)
+                .All(listener => listener.ShouldPowerBeRemovedOnDeath(power));
+    }
+
     /// <summary>
     /// Mirrors <see cref="Hook.ShouldAllowHitting"/>.
     /// </summary>

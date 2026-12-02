@@ -19,7 +19,7 @@ Hook coverage is documented in [Power amount hooks](../hooks/power-amount-hooks.
   `PhantomBladesPower.AfterApplied` is explicitly ignored because it only notifies existing Shivs to flash changed
   keywords. Retain comes from the original read-only `TryModifyKeywordsInCombat` hook; no local keyword is written.
   `RemovePower` detaches the instance in the prediction before dispatching `AfterRemoved` with its old owner. The removed instance retains its last predicted amount.
-  Direct removal records incomplete risk because original model events and live collection reads remain outside this path.
+  The `AfterRemoved` registry records risk for unsupported overrides.
   BurrowedPower clears the old owner's remaining block. SandpitPower force-kills its target if both the old owner and target are alive.
 - **Combat membership:** eligibility uses prediction-side membership because shadow removal leaves the live
   `Creature.CombatState` intact. This represents vanilla's default removal behavior, not removal with
