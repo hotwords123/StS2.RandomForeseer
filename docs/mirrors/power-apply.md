@@ -1,6 +1,6 @@
 # Power command mirrors
 
-`CombatPredictionSimulator.ApplyPower`, `ModifyPowerAmount` and `RemovePower` mirror the prediction-relevant parts of `PowerCmd`.
+`CombatPredictionSimulator.ApplyPower`, `ModifyPowerAmount`, `DecrementPower` and `RemovePower` mirror the prediction-relevant parts of `PowerCmd`.
 Power amounts use shared prediction state; the full power domain is not yet simulated.
 Hook coverage is documented in [Power amount hooks](../hooks/power-amount-hooks.md).
 
@@ -29,3 +29,17 @@ Hook coverage is documented in [Power amount hooks](../hooks/power-amount-hooks.
 Successful power applications and nonzero integer amount changes retain `MethodMirrorIncomplete` risk because
 collection changes and live-state consumers remain unsupported. Updating a shadow amount alone does not
 make subsequent predictions fully reliable.
+
+## AfterRemoved
+
+| Removed power | Prediction effect |
+| --- | --- |
+| Burrowed, Sandpit | Burrowed clears the owner's block. Sandpit force-kills the target if both it and the old owner are alive. |
+| Hex, Ringing, Tangled | Clear Hexed, Ringing or Entangled respectively from the old owner's combat cards. |
+| Vital Spark | While the old owner is still in combat, clear Tainted from all players' combat cards. |
+| Dampen | Restore the upgrade levels the live power saved for cards still present in the shadow piles. |
+| Sword Sage | Subtract the removed stacks from each of the owner's Sovereign Blades' base replay counts. |
+| Covered, Intercept, Tank | Removing the last Covered instance from the same applier drops the creature from its Intercept list. An empty list removes Intercept. Removing Intercept or Tank clears that owner's Covered or Guarded instances on teammates still in combat. |
+
+Demon Form, Echo Form, Phantom Blades, Reaper Form, Serpent Form, Shrink, Slumber, and Void Form only update
+visuals, sound or keyword-change notifications on removal. Their callbacks are explicitly ignored.

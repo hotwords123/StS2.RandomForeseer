@@ -35,7 +35,7 @@ internal static class AfterModifyingHpLostAfterOstyMirrors
 
     private static void HandleBufferPower(BufferPower power, AfterModifyingHpLostMirrorContext context)
     {
-        context.StateStore.GetPowerAmount(power).Decrement();
+        context.Simulator.DecrementPower(power);
     }
 }
 

@@ -10,6 +10,7 @@ using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
 using RandomForeseer.InCombat.Mirrors.Hooks.Attack;
 using RandomForeseer.InCombat.Mirrors.Hooks.Card;
+using RandomForeseer.InCombat.Mirrors.Hooks.Power;
 using RandomForeseer.InCombat.Simulation;
 
 namespace RandomForeseer.InCombat.Mirrors.Hooks.Damage;
@@ -95,14 +96,11 @@ internal static class ModifyDamageMirrors
     {
         var registry = new Registry(ModifyDamageMultiplicative);
 
-        registry.Register<FlutterPower>(HandleActivePowerMultiplicative);
         registry.Register<GigantificationPower>(GigantificationPowerMirrors.ModifyDamageMultiplicative);
+        registry.Register<InterceptPower>(HandleInterceptPower);
         registry.Register<LethalityPower>(HandleLethalityPower);
         registry.Register<SlowPower>(HandleSlowPower);
         registry.Register<SurroundedPower>(HandleSurroundedPower);
-        registry.Register<GuardedPower>(HandleActivePowerMultiplicative);
-        registry.Register<ShrinkPower>(HandleActivePowerMultiplicative);
-        registry.Register<DoubleDamagePower>(HandleActivePowerMultiplicative);
         registry.Register<WahHammer>(HandleWahHammer);
 
         registry.Register<PenNib>(HandlePenNib);
@@ -151,6 +149,17 @@ internal static class ModifyDamageMirrors
         return shivFinished ? 0 : power.Amount;
     }
 
+    private static decimal HandleInterceptPower(InterceptPower power, ModifyDamageMirrorContext context)
+    {
+        if (context.Target != power.Owner || !context.Props.IsPoweredAttack())
+        {
+            return 1;
+        }
+
+        var state = context.StateStore.Get(power, () => new InterceptPredictionState(power));
+        return state.CoveredCreatures.Count + 1;
+    }
+
     private static decimal HandleLethalityPower(LethalityPower power, ModifyDamageMirrorContext context)
     {
         var card = context.CardSource;
@@ -173,13 +182,6 @@ internal static class ModifyDamageMirrors
         return attacksStarted > (isInPlay && context.CardPlay is not null ? 1 : 0)
             ? 1
             : 1 + power.Amount / 100m;
-    }
-
-    private static decimal HandleActivePowerMultiplicative(PowerModel power, ModifyDamageMirrorContext context)
-    {
-        return context.StateStore.GetPowerAmount(power).IsActive
-            ? InvokeOriginalMultiplicative(power, context)
-            : 1;
     }
 
     private static decimal HandleSlowPower(SlowPower power, ModifyDamageMirrorContext context)

@@ -128,7 +128,7 @@ public sealed class DamageModifierTests : GameTestBase
         combat.BeginPrediction();
         var card = combat.Predicted(sourceCard);
         Assert.Equal(5m, Damage(combat, power, card, additive: true));
-        combat.Simulator.StateStore.GetPowerAmount(free).Consume();
+        combat.Simulator.DecrementPower(free);
         Assert.Equal(0m, Damage(combat, power, card, additive: true));
         Assert.Equal(1, free.Amount);
     }

@@ -58,7 +58,6 @@ internal static class ModifyCardPlayResultLocationMirrors
 
         registry.Register<FeralPower>(HandleFeralPower);
         registry.Register<NostalgiaPower>(HandleNostalgiaPower);
-        registry.Register<ReboundPower>(HandleReboundPower);
 
         return registry;
     }
@@ -127,15 +126,6 @@ internal static class ModifyCardPlayResultLocationMirrors
         return location;
     }
 
-    private static CardLocation HandleReboundPower(
-        ReboundPower power,
-        ModifyCardPlayResultLocationMirrorContext context)
-    {
-        return context.StateStore.GetPowerAmount(power).IsActive
-            ? InvokeOriginal(power, context)
-            : context.Location;
-    }
-
     private static void HandleFeralPowerAfter(
         FeralPower power,
         AfterModifyingCardPlayResultLocationMirrorContext context)
@@ -148,7 +138,7 @@ internal static class ModifyCardPlayResultLocationMirrors
         ReboundPower power,
         AfterModifyingCardPlayResultLocationMirrorContext context)
     {
-        context.StateStore.GetPowerAmount(power).Decrement();
+        context.Simulator.DecrementPower(power);
     }
 }
 

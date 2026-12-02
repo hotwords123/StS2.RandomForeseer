@@ -72,7 +72,7 @@ public sealed class PowerApplicationTests() : GameTestBase(observePowerCommands:
         var sourceCard = ArrangePlay(combat, typeof(Putrefy), upgraded: true);
         combat.BeginPrediction();
         Play(combat, sourceCard, inferred: true);
-        Assert.Equal(0, combat.Amount(artifact));
+        Assert.Null(combat.Simulator.State.GetPower<ArtifactPower>(combat.Enemy));
         Assert.Equal(1, artifact.Amount);
         Assert.Contains(PowerChanges, change => change.Name == nameof(VulnerablePower) && change.Amount == 3);
         Assert.Null(combat.Enemy.GetPower<VulnerablePower>());
@@ -172,7 +172,7 @@ public sealed class PowerApplicationTests() : GameTestBase(observePowerCommands:
         var sourceCard = ArrangePlay(combat, typeof(MadScience));
         combat.BeginPrediction();
         Play(combat, sourceCard);
-        Assert.Equal(["Attack", "WeakPower:1", "VulnerablePower:1"], Calls);
+        Assert.Equal(["Attack", "WeakPower:1", "ArtifactPower:1", "VulnerablePower:1"], Calls);
         Assert.Contains(PowerChanges, change => change.Name == nameof(VulnerablePower) && change.Amount == 2);
     }
 

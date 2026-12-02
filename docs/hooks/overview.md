@@ -7,8 +7,8 @@
   a shadow state store alone does not require adapters for every possible consumer.
 - Mirror only side effects that can change prediction output: draw order, card piles, preview card costs/dynamic vars,
   block, damage, death/liveness, orb counts, current-turn resources, and RNG consumption.
-- Combat predictions are scoped to outcomes that can affect the current player turn. Later-turn, room-end and reward
-  changes need no mirror or risk marker unless they feed back into that scope. Enemy attacks are outside this scope.
+- Card and potion previews cover the action and its chained effects. End-turn previews can also cover the enemy
+  turn through the last monster's action. Mirror effects that change outcomes within the relevant preview.
 - Do not simulate VFX, SFX, waits, achievement unlocks, or unreachable effects.
 - Treat state changes as unsupported until the simulator owns the required domain and lifecycle. Partial support
   must retain risk for unmodeled collection changes, callbacks, history, or other prediction-relevant effects.

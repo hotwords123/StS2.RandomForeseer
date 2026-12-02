@@ -37,8 +37,7 @@ internal static class AfterBlockBrokenMirrors
 
     private static void HandleBurrowedPower(BurrowedPower power, AfterBlockBrokenMirrorContext context)
     {
-        if (power.Owner != context.Target || context.Target.Monster is not Tunneler ||
-            !context.StateStore.GetPowerAmount(power).IsActive)
+        if (power.Owner != context.Target || context.Target.Monster is not Tunneler)
         {
             return;
         }

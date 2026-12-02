@@ -108,7 +108,7 @@ The labels remain useful for architecture, while each row now records its implem
 | `CalamityPower` | 劫难 | Snapshots the amount when owner plays an Attack; the matching after hook generates that many random Attacks. | **Local feasible.** Pair state locally; existing combat card-generation helpers and cloned `CombatCardGeneration` cover the result. |
 | `ChainsOfBindingPower` | 魂缚锁链 | Marks that owner has played a non-dupe Bound card; `ShouldPlay` then prevents another Bound card this turn. | **Implemented cross-hook.** Auto-play gating reads the shadow flag. |
 | `DanseMacabrePower` | 死亡之舞 | If owner spends at least the configured energy, grants block before the card effect. | **Local feasible.** `CardPlay.Resources` and simulator `GainBlock` are sufficient. |
-| `FreeAttackPower` | 免费攻击 | Consumes one stack when owner plays an Attack from hand/play. | **Implemented cross-hook.** Shadow amount feeds the late energy-cost pass. |
+| `FreeAttackPower` | 免费攻击 | Consumes one stack when owner plays an Attack from hand/play. | **Implemented cross-hook.** Consuming the last stack removes the power from subsequent cost checks. |
 | `FreePowerPower` | 免费能力 | Consumes one stack when owner plays a Power from hand/play. | **Implemented cross-hook.** Same targeted shadow-cost path as `FreeAttackPower`. |
 | `FreeSkillPower` | 免费技能 | Consumes one stack when owner plays a Skill from hand/play. | **Implemented cross-hook.** Same targeted shadow-cost path as `FreeAttackPower`. |
 | `GravityPower` | 引力 | Snapshots the power amount for each owner card so the matching after hook damages all hittable enemies. | **Local feasible.** Pair state plus simulator `Damage`. |
@@ -125,7 +125,7 @@ The labels remain useful for architecture, while each row now records its implem
 | `SubroutinePower` | 子程序 | Snapshots amount when owner plays a Power; the after hook grants that much energy. | **Local feasible.** Pair state plus simulator `GainEnergy`. |
 | `SurroundedPower` | 遭到包围 | Before owner's targeted card resolves, turns the power owner and pets toward that target, changing subsequent back-attack damage against the owner. | **Implemented cross-hook.** Retaliation/reaction damage reads shadow facing; visual flipping/music are ignored. |
 | `TheSealedThronePower` | 封印王座 | Grants owner stars before every owner card effect. | **Implemented.** Uses simulator `GainStars`; `AfterStarsGained` remains outside current mirror coverage. |
-| `VeilpiercerPower` | 刺破帷幕 | Consumes one stack when owner plays an Ethereal card from hand/play. | **Implemented cross-hook.** Shadow amount feeds its zero-cost modifier. |
+| `VeilpiercerPower` | 刺破帷幕 | Consumes one stack when owner plays an Ethereal card from hand/play. | **Implemented cross-hook.** Consuming the last stack removes the power from subsequent cost checks. |
 | `ChemicalX` | 化学物X | Flashes when owner plays an energy-X or star-X card. | **Ignorable.** The actual X increase is the separate read-only `ModifyXValue` hook. |
 | `IntimidatingHelmet` | 骇人头盔 | If owner spends at least the configured energy, grants block before the card effect. | **Local feasible.** `CardPlay.Resources` and simulator `GainBlock` are sufficient. |
 | `MusicBox` | 音乐盒 | Remembers the first owner Attack this turn so the matching after hook can clone it with Ethereal. | **Local feasible.** Pair state, preview cloning, keyword mutation, and `Contextual` generated-card flow are available. |
@@ -173,14 +173,14 @@ The labels remain useful for architecture, while each row now records its implem
 | `AfterimagePower` | 余像 | Consumes the paired snapshot and grants owner block. | **Local feasible.** Complete the before/after pair with simulator `GainBlock`. |
 | `BlackHolePower` | 黑洞 | On the last play in a series, a card that spent stars damages all enemies. | **Local feasible.** `CardPlay.Resources`, series metadata, and simulator `Damage` are available. |
 | `CalamityPower` | 劫难 | Consumes the paired snapshot and generates random Attack cards into hand. | **Local feasible.** Existing safe `GetForCombat` prediction helpers reproduce the pool and cloned RNG without adding cards to live state. |
-| `CurlUpPower` | 蜷身 | After the damaging card finishes, grants block, marks the louse curled, and removes this power. | **Implemented for current scope.** Tracks the exact damaging card, grants block in after-play order, and consumes the shadow listener; curled state is read only by later monster moves. |
+| `CurlUpPower` | 蜷身 | After the damaging card finishes, grants block, marks the louse curled, and removes this power. | Tracks the exact damaging card, grants predicted block, and removes the power. The curled flag controls the uncurl animation and sound on the next attack. |
 | `DevourLifePower` | 吞噬生命 | Playing an owner Soul summons Osty. | **Risk on trigger.** Matching Soul plays record incomplete summon risk. |
 | `EchoFormPower` | 回响形态 | Updates VFX after card-play-started history reaches the replay limit. | **Ignorable.** Replay count is handled by separate play-count hooks; this body is visual only. |
 | `EnragePower` | 激怒 | Whenever a Skill is played, applies Strength to the power owner. | **Ignorable for current scope.** Vanilla applies it to Test Subject, so it only changes later enemy-turn attacks. |
 | `GalvanicPower` | 流电 | A Galvanized card deals move damage to its owner after play. | **Local feasible.** Read predicted affliction and use simulator `Damage`. |
 | `GravityPower` | 引力 | Consumes the paired snapshot and damages all hittable enemies. | **Local feasible.** Use simulator `Damage`. |
 | `HauntPower` | 纠缠 | An owner Soul damages one random hittable enemy. | **Local feasible.** Cloned `CombatTargets` plus simulator `Damage`. |
-| `ImitationLearningPower` | 模仿学习 | Attempts to auto-play the paired ally Power clone; decrements only when `ShouldPlay` allows it. | **Implemented.** Checks the shadow predicate before local amount consumption, then attempts normal AutoPlay in vanilla order; the cloned card's mirror independently reports support or risk. |
+| `ImitationLearningPower` | 模仿学习 | Attempts to auto-play the paired ally Power clone; decrements only when `ShouldPlay` allows it. | **Implemented.** Checks the shadow predicate, decrements through the simulated power command when allowed, then attempts normal AutoPlay; the cloned card's mirror independently reports support or risk. |
 | `JugglingPower` | 杂耍 | After its remembered third Attack resolves, clears the pending card and adds `Amount` clones to hand. | **Implemented.** Clones the source card's current prediction state through normal contextual generation, including nested action ordering. |
 | `LostLutePower` | 失落鲁特琴 | On the first started play of each Wah/Cho/Ki tag, auto-plays cards from draw-pile top after the card finishes. | **Implemented for existing listeners.** `MelodyMirrors` combines live/shadow started history and retains the original count-equals-one check per tag, distinct from IsFirstPlayThisTurn identity; uses shared batch-selection/autoplay. No separate melody counter; newly applied powers remain absent from listener enumeration. |
 | `MotifPower` | 曲中意 | On the first started play of each Wah/Cho/Ki tag, draws cards after the card finishes. | **Implemented for existing listeners.** `MelodyMirrors` combines live/shadow started history and draws the qualifying tag total using shadow power amount. Retains the original count-equals-one rule, distinct from identity-based first-play checks; newly applied powers remain absent from listener enumeration. |
@@ -203,10 +203,10 @@ The labels remain useful for architecture, while each row now records its implem
 | `VoidFormPower` | 虚空形态 | Counts non-auto owner cards on the last play in a series; later cards stop being free at the power amount. | **Implemented cross-hook.** Shadow count feeds both energy- and star-cost helpers. |
 | `WitheringPresencePower` | 凋萎存在 | Counts target-player cards and adds a Wither to hand every six. | **Local feasible.** State-store counter plus fixed generated-card flow. |
 | `EncorePower` | 安可 | Removes a pending owner card and increments the finished-play counter. | **Implemented cross-hook.** Updates the copied pending list and finished counter used by ShouldPlay. Owner side-end deactivates the local limit. |
-| `EnsemblePower` | 大合唱 | Consumes one stack when another player's last `CardPlay` in a replay series finishes. | **Implemented cross-hook.** The shared shadow amount feeds the late energy-cost pass. |
+| `EnsemblePower` | 大合唱 | Consumes one stack when another player's last `CardPlay` in a replay series finishes. | **Implemented cross-hook.** Consuming the last stack removes the power from subsequent cost checks. |
 | `LullabyPower` | 摇篮曲 | Once per turn, grants block after all three melodies finish. | **Implemented.** Combines live/shadow finished history and shadow in-progress state; a local flag initialized from the live listener prevents repeat grants. |
 | `SongPathPower` | 歌之道 | Grants block after the first Cho play this turn. | **Implemented.** Uses first-started CardPlay identity, so nested plays started before the outer after hook do not steal its trigger. |
-| `StretchPower` | 拉伸 | Clears the selected `CardPlay` and consumes its starting amount if it granted bonus block. | **Implemented cross-hook.** The additive hook and consumption use the same starting amount and selected play. |
+| `StretchPower` | 拉伸 | Clears the selected `CardPlay` and consumes its starting amount if it granted bonus block. | **Implemented cross-hook.** The additive hook uses the starting amount. After the selected play, the simulated power command subtracts that amount. |
 | `TunePower` | 调音 | The first Ki play each turn randomly upgrades eligible cards in the owner's hand. | Uses the first started play's identity and selects from the shadow hand with cloned `CombatCardSelection`. Upgraded cards are shown as selection results. The listener must already be present in the source combat. |
 | `ViolentChordPower` | 暴力和弦 | Deals unpowered damage to all hittable enemies after the first Wah play this turn. | **Implemented.** Uses first-started CardPlay identity across live/shadow history and simulator Damage, preserving the outer trigger during nested plays. |
 
@@ -268,11 +268,11 @@ affects manual playability; it does not restrict nested auto-play.
 
 | Model | 中文名 | Original effect | Prediction status |
 | --- | --- | --- | --- |
-| `FreeAttackPower` | 免费攻击 | Makes the owner's next qualifying Attacks free. | Exact adapter reads shadow Hand/Play membership and remaining amount shared with BeforeCardPlayed. |
-| `FreePowerPower` | 免费能力 | Makes the owner's next qualifying Powers free. | Exact adapter reads shadow Hand/Play membership and remaining amount shared with BeforeCardPlayed. |
-| `FreeSkillPower` | 免费技能 | Makes the owner's next qualifying Skills free. | Exact adapter reads shadow Hand/Play membership and remaining amount shared with BeforeCardPlayed. |
-| `EnsemblePower` | 大合唱 | Makes other players' Hand/Play cards free while stacks remain. | Exact adapter reads shadow pile and amount shared with AfterCardPlayed instead of original Preview.Pile. |
-| `VeilpiercerPower` | 刺破帷幕 | Makes the owner's qualifying Ethereal cards free. | Exact adapter reads prediction-aware keywords, Hand/Play membership and remaining amount. |
+| `FreeAttackPower` | 免费攻击 | Makes the owner's next qualifying Attacks free. | Checks predicted Hand/Play membership. |
+| `FreePowerPower` | 免费能力 | Makes the owner's next qualifying Powers free. | Checks predicted Hand/Play membership. |
+| `FreeSkillPower` | 免费技能 | Makes the owner's next qualifying Skills free. | Checks predicted Hand/Play membership. |
+| `EnsemblePower` | 大合唱 | Makes other players' Hand/Play cards free while stacks remain. | Checks the other player's predicted Hand/Play membership. |
+| `VeilpiercerPower` | 刺破帷幕 | Makes the owner's qualifying Ethereal cards free. | Checks predicted keywords and Hand/Play membership. |
 | `VoidFormPower` | 虚空形态 | Makes the owner's cards free until its play-count limit is reached. | Exact adapter reads the shadow non-auto-play counter shared with AfterCardPlayed. |
 | `BrilliantScarf` | 艳丽围巾 | Makes the owner's configured sixth manual card free. | Exact adapter reads the shadow manual-play counter; the same counter feeds star-cost modification. |
 

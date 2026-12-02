@@ -189,11 +189,8 @@ internal static class BeforeCardPlayedMirrors
             return;
         }
 
-        var state = context.StateStore.Get(power, () => new ImitationLearningPredictionState(power));
-        if (state.Amount > 0)
-        {
-            state.CardAndClones.Add((context.Card, context.Card.CreateCloneForPlayer(owner, context.State)));
-        }
+        var state = context.StateStore.Get<ImitationLearningPredictionState>(power);
+        state.CardAndClones.Add((context.Card, context.Card.CreateCloneForPlayer(owner, context.State)));
     }
 
     private static void HandleMonologuePower(MonologuePower power, BeforeCardPlayedMirrorContext context)
@@ -290,7 +287,7 @@ internal static class BeforeCardPlayedMirrors
             context.Card.GetKeywords(context.Simulator).Contains(CardKeyword.Ethereal) &&
             context.Card.GetPile(context.State)?.Type is PileType.Hand or PileType.Play)
         {
-            context.StateStore.GetPowerAmount(power).Decrement();
+            context.Simulator.DecrementPower(power);
         }
     }
 
@@ -341,7 +338,7 @@ internal static class BeforeCardPlayedMirrors
             context.PreviewCard.Type == type &&
             context.Card.GetPile(context.State)?.Type is PileType.Hand or PileType.Play)
         {
-            context.StateStore.GetPowerAmount(power).Decrement();
+            context.Simulator.DecrementPower(power);
         }
     }
 
@@ -388,9 +385,7 @@ internal sealed class MusicBoxPredictionState(MusicBox relic)
     public CardModel? CardBeingPlayed { get; set; }
 }
 
-internal sealed class ImitationLearningPredictionState(ImitationLearningPower power)
+internal sealed class ImitationLearningPredictionState
 {
     public List<(PredictedCard Card, PredictedCard Clone)> CardAndClones = [];
-
-    public int Amount { get; set; } = power.Amount;
 }

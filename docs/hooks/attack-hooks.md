@@ -89,7 +89,7 @@ between `BeforeAttack` and the per-hit target loop.
 - The simulator records shadow `CreatureAttacked` entries in `CombatPredictionHistory`, but original value hooks and card model methods still read live `CombatManager.Instance.History`, not this shadow history.
 - `CalculatedDamageVar.Calculate(target)` may read live combat state. The simulator calculates the value for parity, but marks the attack source risky.
 - Reviewed vanilla `_beforeDamage` and `_afterAttackerAnim` callbacks are command-local cosmetic effects only: VFX/SFX, waits, screen shake, radial blur, hit stop, and audio-only strength fields. The simulator does not execute them and does not mark risk solely because a vanilla attack command contains these callbacks.
-- `VigorPower` and `GigantificationPower` share their prediction-local attack selection with exact damage-modifier adapters and shadow amount consumption. The shadow decrement does not run the full vanilla power amount/removal lifecycle documented in `damage-modifier-hooks.md`.
+- `VigorPower` and `GigantificationPower` keep the bonus for every hit of the selected attack. After that attack, the predicted power command consumes the starting Vigor amount or one Gigantification stack.
 - `EchoingSlash` and `Omnislice` use `SimAttackContext`, which mirrors the vanilla `AttackContext` lifecycle while leaving their card-specific hit generation in `SpecialAttackCardMirrors`. Their grouped hits therefore participate in the shared `BeforeAttack`/`AfterAttack` listeners without going through `AttackCommand.Execute`.
 - If retaliation kills the acting monster, its removal from the simulated enemy list is deferred until its move completes. Power removal and listener membership retain the limitations described in `death-hooks.md`.
 

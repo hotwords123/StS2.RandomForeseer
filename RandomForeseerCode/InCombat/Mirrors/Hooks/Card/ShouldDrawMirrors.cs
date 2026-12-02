@@ -34,13 +34,7 @@ internal static class ShouldDrawMirrors
 
     private static bool HandleNoDrawPower(NoDrawPower power, ShouldDrawMirrorContext context)
     {
-        if (!context.FromHandDraw && context.Player == power.Owner.Player &&
-            context.StateStore.GetPowerAmount(power).IsActive)
-        {
-            return false;
-        }
-
-        return true;
+        return context.FromHandDraw || context.Player != power.Owner.Player;
     }
 
     private static bool HandleFiddle(Fiddle relic, ShouldDrawMirrorContext context)

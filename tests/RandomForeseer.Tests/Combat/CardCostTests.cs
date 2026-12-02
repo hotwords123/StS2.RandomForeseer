@@ -75,7 +75,7 @@ public sealed class CardCostTests : GameTestBase
         var card = combat.Predicted(sourceCard);
         card.MutablePreview.EnergyCost.SetThisTurn(2);
         Assert.Equal(0, card.GetEnergyCostWithModifiers(combat.Simulator));
-        combat.Simulator.StateStore.GetPowerAmount(free).Consume();
+        combat.Simulator.DecrementPower(free);
         Assert.Equal(2, card.GetEnergyCostWithModifiers(combat.Simulator));
         Assert.Equal(2, card.GetEnergyAmountToSpend(combat.Simulator));
         Assert.Equal(1, free.Amount);

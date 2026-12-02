@@ -52,8 +52,6 @@ internal sealed class EncorePredictionState(EncorePower power)
 
     public int CardsPlayed { get; set; } =
         power.GetInternalData<EncorePower.Data>().numberOfCardsPlayedSinceApplied;
-
-    public bool Removed { get; set; }
 }
 
 internal sealed class StretchPredictionState(StretchPower power)

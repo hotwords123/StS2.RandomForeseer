@@ -11,7 +11,7 @@ internal static class GigantificationPowerMirrors
 {
     public static void BeforeAttack(GigantificationPower power, BeforeAttackMirrorContext context)
     {
-        if (context.StateStore.GetPowerAmount(power).IsActive && ShouldTrigger(power, context.Command))
+        if (ShouldTrigger(power, context.Command))
         {
             GetState(power, context).CommandToModify ??= context.Command;
         }
@@ -23,7 +23,7 @@ internal static class GigantificationPowerMirrors
         if (context.Command == state.CommandToModify)
         {
             state.CommandToModify = null;
-            context.StateStore.GetPowerAmount(power).Decrement();
+            context.Simulator.DecrementPower(power);
         }
     }
 
@@ -31,8 +31,7 @@ internal static class GigantificationPowerMirrors
         GigantificationPower power,
         ModifyDamageMirrorContext context)
     {
-        if (!context.StateStore.GetPowerAmount(power).IsActive ||
-            context.CardSource is null ||
+        if (context.CardSource is null ||
             context.CardSource.Preview.Owner.Creature != power.Owner ||
             !context.Props.IsPoweredAttack())
         {

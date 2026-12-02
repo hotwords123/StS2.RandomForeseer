@@ -54,7 +54,6 @@ internal static class ShouldPlayMirrors
     {
         var state = context.StateStore.Get(power, () => new EncorePredictionState(power));
         return context.Card.Preview.Owner.Creature != power.Owner ||
-               state.Removed ||
                state.CardsPlayed + state.CardsBeingPlayed.Count < power.Amount;
     }
 

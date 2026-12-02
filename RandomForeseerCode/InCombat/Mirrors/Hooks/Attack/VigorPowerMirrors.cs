@@ -10,14 +10,13 @@ internal static class VigorPowerMirrors
 {
     public static void BeforeAttack(VigorPower power, BeforeAttackMirrorContext context)
     {
-        var amountState = context.StateStore.GetPowerAmount(power);
-        if (amountState.IsActive && ShouldTrigger(power, context.Command))
+        if (ShouldTrigger(power, context.Command))
         {
             var state = GetState(power, context);
             if (state.CommandToModify is null)
             {
                 state.CommandToModify = context.Command;
-                state.AmountWhenAttackStarted = amountState.Amount;
+                state.AmountWhenAttackStarted = context.StateStore.GetPowerAmount(power).Amount;
             }
         }
     }
@@ -27,7 +26,7 @@ internal static class VigorPowerMirrors
         var state = GetState(power, context);
         if (context.Command == state.CommandToModify)
         {
-            context.StateStore.GetPowerAmount(power).Decrease(state.AmountWhenAttackStarted);
+            context.Simulator.ModifyPowerAmount(power, -state.AmountWhenAttackStarted, null, null);
             state.CommandToModify = null;
             state.AmountWhenAttackStarted = 0;
         }
@@ -35,8 +34,7 @@ internal static class VigorPowerMirrors
 
     public static decimal ModifyDamageAdditive(VigorPower power, ModifyDamageMirrorContext context)
     {
-        var amountState = context.StateStore.GetPowerAmount(power);
-        if (!amountState.IsActive || context.Dealer != power.Owner || !context.Props.IsPoweredAttack())
+        if (context.Dealer != power.Owner || !context.Props.IsPoweredAttack())
         {
             return 0;
         }
@@ -54,7 +52,7 @@ internal static class VigorPowerMirrors
             return 0;
         }
 
-        return amountState.Amount;
+        return context.StateStore.GetPowerAmount(power).Amount;
     }
 
     private static State GetState(VigorPower power, CombatMirrorContext context)

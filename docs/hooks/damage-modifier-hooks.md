@@ -107,17 +107,17 @@ consumers documented below.
 | `ColossusPower` | 巨像 | Powered attacks from Vulnerable dealers against owner are reduced. | Implemented by original hook. |
 | `ConquerorPower` | 征服者 | `SovereignBlade` powered attacks against owner are doubled. | Implemented by original hook. |
 | `CoveredPower` | 掩护 | Powered attacks against owner are reduced to zero. | Implemented by original hook. |
-| `DoubleDamagePower` | 双倍伤害 | Owner or pet powered card attacks are doubled. | Exact multiplier reads the shadow amount decremented at owner side-end; active semantics delegate to the original hook. Expired listeners return 1; collection membership and generic removal callbacks remain deferred. |
+| `DoubleDamagePower` | 双倍伤害 | Owner or pet powered card attacks are doubled. | Uses the original multiplier until the power expires at owner side-end. |
 | `FlankingPower` | 夹击 | Powered attacks against owner are multiplied unless dealt by applier. | Implemented by original hook. |
-| `FlutterPower` | 振翅 | Powered attacks against owner are reduced by configured percentage. | Implemented by a prediction-aware multiplier that reads the shadow stack amount consumed by `AfterDamageReceived`; post-hit stun scope is covered in `damage-hooks.md`. |
-| `GigantificationPower` | 超巨化 | Owner's powered attack card is tripled, usually scoped by `BeforeAttack`/`AfterAttack`. | Implemented by a prediction-aware multiplier using the selected attack and shadow amount shared with the attack hooks. |
-| `GuardedPower` | 护卫 | Powered attacks against owner are halved. | Exact multiplier shares the shadow amount consumed on applier death; active semantics delegate to the original hook. Expired listeners return 1; collection membership and generic removal callbacks remain deferred. |
+| `FlutterPower` | 振翅 | Powered attacks against owner are reduced by configured percentage. | Uses the original multiplier until an unblocked powered hit consumes the last stack. |
+| `GigantificationPower` | 超巨化 | Owner's powered attack card is tripled, usually scoped by `BeforeAttack`/`AfterAttack`. | The multiplier uses the attack selected by the prediction's attack hooks. |
+| `GuardedPower` | 护卫 | Powered attacks against owner are halved. | Uses the original multiplier until predicted removal on applier death. |
 | `HangPower` | 吊杀 | `Hang` damage against owner is multiplied by amount. | Implemented by original hook. |
-| `InterceptPower` | 拦截 | Powered attacks against owner are increased by covered-creature count. | Implemented by original hook. |
+| `InterceptPower` | 拦截 | Powered attacks against owner are multiplied by one plus the covered-creature count. | Uses the power's covered-creature list with predicted Covered removals applied. |
 | `KnockdownPower` | 击倒 | Powered attacks against owner are multiplied unless dealt by applier. | Implemented by original hook. |
 | `LethalityPower` | 致死性 | Owner's first Attack card this turn deals bonus powered damage. | Exact multiplier combines live current-turn and predicted started-card history, filtered by player and Attack type. Excludes the current Play-pile card from that count only for a non-null CardPlay; replay exclusion still uses its shadow pile and preview play index. |
 | `PenNib` | 钢笔尖 | Owner's every tenth Attack card is doubled. | Prediction-aware multiplier uses the shadow counter and original card identity shared with the before/after card hooks, matching vanilla's card-identity selection. |
-| `ShrinkPower` | 缩小 | Owner's powered attacks are reduced. | Exact multiplier reads shadow expiration, including negative infinite duration, shared with death and side-end hooks. Expired listeners return 1; collection membership and generic removal callbacks remain deferred. |
+| `ShrinkPower` | 缩小 | Owner's powered attacks are reduced. | Uses the original multiplier until expiry or removal by its death hook. Negative duration is indefinite. |
 | `SlowPower` | 缓慢 | Powered attacks against owner scale up with cards played this turn. | Implemented by a prediction-aware multiplier reading the shadow card-play count. |
 | `SoarPower` | 翱翔 | Powered attacks against owner are reduced by configured percentage. | Implemented by original hook. |
 | `SurroundedPower` | 遭到包围 | Back attacks against owner are multiplied. | Implemented by a prediction-aware multiplier reading the facing updated by the simulated targeted card. |
@@ -163,14 +163,14 @@ enum names rather than their numeric bit values.
 | --- | --- | --- | --- |
 | `BeatingRemnant` | 律动残余 | Caps owner's per-turn HP loss while combat is in progress. | Prediction-aware adapter uses shadow `IsInProgress` and the per-turn damage counter shared with `AfterDamageReceived`. |
 | `IntangiblePower` | 无实体 | Caps owner's HP loss to 1 while combat is in progress. | Exact AfterOsty adapter uses shadow `IsInProgress`; its unconditional damage-cap hook still uses the original method. |
-| `SlipperyPower` | 滑溜 | Caps owner's HP loss to 1. | Implemented by a prediction-aware adapter that stops applying the cap after the shadow amount reaches zero. |
+| `SlipperyPower` | 滑溜 | Caps owner's HP loss to 1. | Uses the original cap while the power is present. |
 | `TungstenRod` | 钨合金棍 | Reduces owner's HP loss by configured amount. | Implemented by original hook. |
 
 ### ModifyHpLostAfterOstyLate listeners
 
 | Model | 中文名 | Original effect | Current mirror status |
 | --- | --- | --- | --- |
-| `BufferPower` | 缓冲 | Sets owner's HP loss to 0, except damage sourced by BrightestFlame. | Implemented by a prediction-aware late adapter that stops applying after the shadow amount reaches zero; the original method supplies the source-card exception. |
+| `BufferPower` | 缓冲 | Sets owner's HP loss to 0, except damage sourced by BrightestFlame. | Uses the original late modifier while the power is present. |
 | `TheBoot` | 发条靴 | Raises owner's powered unblocked attack damage below threshold to minimum damage. | Implemented by original hook. |
 
 ## ModifyPreBlockDamageTarget listeners
@@ -260,14 +260,11 @@ shadow amount read by its late value hook. The BeforeOsty callbacks only flash i
   local; live history supplies only the pre-existing current-turn plays. Lethality uses started entries; Phantom Blades
   uses finished entries. Simulated history is already scoped to the current turn; only live entries need turn
   filtering. Their bonus amounts retain the original live reads.
-- `SlipperyPower`, `BufferPower`, `FlutterPower`, `VigorPower`, and `GigantificationPower` use the same shared
-  shadow-amount state from their side-effect and value-hook mirrors. This models gameplay-relevant power removal
-  without mutating the live power collection. Depleting Flutter also stuns its owner in the prediction.
+- Consuming the final stack removes the power from subsequent listener passes. For example, when Buffer
+  prevents HP loss on the first hit, a second hit sees only the remaining Buffer stacks.
 - `HardenedShellPower` and `BeatingRemnant` use shared shadow per-turn damage counters initialized from their live
   state. Their value adapters therefore apply the remaining HP-loss cap across chained damage without mutating model
   fields; Hardened Shell's HP display update is visual-only.
-- The shadow decrement does not yet mirror the full vanilla `PowerCmd.ModifyAmount` lifecycle, including power-amount
-  hooks and removal callbacks.
 
 ## Scope and remaining boundaries (v0.111.0)
 
@@ -279,13 +276,9 @@ shadow amount read by its late value hook. The BeforeOsty callbacks only flash i
   original amount reads; partial power commands continue to record incomplete risk.
 - Remaining original value methods read card type/tags/upgrades/enchantment from the preview, fixed dynamic vars,
   ownership/side relationships, or existing powers/relics. These reads do not require an extra adapter while those
-  domains stay unchanged. In particular, `InterceptPower` counts its stored covered-creature list, not living allies;
-  filtering that list by shadow liveness would differ from vanilla.
-- Power creation/removal and full listener membership are still outside the simulator's state ownership.
-  `CoveredPower`, `GuardedPower`, and `ShrinkPower` can therefore retain stale effects after their applier dies;
-  their unmirrored `AfterDeath` callbacks already record risk. `SurroundedPower` death-time facing/back-attack changes
-  have the same upstream limitation. These cannot be fixed accurately by checking the applier's HP alone, because
-  death prevention and callback timing determine actual removal.
+  domains stay unchanged. `InterceptPower` counts its prediction-local covered-creature list at the point of damage.
+- `CoveredPower`, `GuardedPower`, and `ShrinkPower` stop contributing after their death listeners remove them.
+  `SurroundedPower` death-time facing/back-attack changes still require additional death-hook support.
 - Likewise, newly applying powers and changing their collection membership still needs full power/listener support.
   Weak/Vulnerable/Colossus/Tracking and delegated relic/power lookups can still see removed powers. Original value
   hooks also retain live amount reads outside the targeted adapters. The corresponding unsupported commands/hooks

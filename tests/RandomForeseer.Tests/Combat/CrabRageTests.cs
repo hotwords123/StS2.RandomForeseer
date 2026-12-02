@@ -15,7 +15,7 @@ namespace RandomForeseer.Tests.Combat;
 /// <remarks>
 /// Death notifications are dispatched explicitly through <see cref="HookMirrors.AfterDeath"/>;
 /// full creature removal, death prevention and encounter animation lifecycles are outside this fixture.
-/// Strength application and power removal remain unsupported and must retain prediction risk.
+/// The pending Strength application still contributes prediction risk.
 /// </remarks>
 [Collection(GameTestCollection.Name)]
 public sealed class CrabRageTests : GameTestBase

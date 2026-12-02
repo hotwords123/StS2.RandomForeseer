@@ -67,8 +67,7 @@ internal static class AfterSideTurnStartMirrors
 
     private static void HandlePlatingPower(PlatingPower power, SideTurnStartMirrorContext context)
     {
-        if (context.Participants.Contains(power.Owner) && context.CombatState.RoundNumber > 1 &&
-            context.StateStore.GetPowerAmount(power).IsActive)
+        if (context.Participants.Contains(power.Owner) && context.CombatState.RoundNumber > 1)
         {
             context.Simulator.ModifyPowerAmount(power, -power.DynamicVars["Decrement"].BaseValue, null, null);
         }
@@ -94,19 +93,18 @@ internal static class AfterSideTurnStartMirrors
                 break;
             }
 
-            context.Simulator.ModifyPowerAmount(power, -1, null, null);
+            context.Simulator.DecrementPower(power);
         }
     }
 
     private static void HandleSandpitPower(SandpitPower power, SideTurnStartMirrorContext context)
     {
-        var state = context.StateStore.GetPowerAmount(power);
-        if (!state.IsActive || context.State.GetCreature(power.Owner).IsDead)
+        if (context.State.GetCreature(power.Owner).IsDead)
         {
             return;
         }
 
-        context.Simulator.ModifyPowerAmount(power, -1, null, null);
+        context.Simulator.DecrementPower(power);
     }
 }
 

@@ -52,9 +52,12 @@ internal static class AfterDeathMirrors
 
         registry.Register<CompostPower>(HandleCompostPower);
         registry.Register<ConstrictPower>(HandleApplierDeath);
+        registry.Register<CoveredPower>(HandleApplierDeath);
         registry.Register<CrabRagePower>(HandleCrabRagePower);
+        registry.Register<DampenPower>(HandleDampenPower);
         registry.Register<ExplosivePower>(HandleExplosivePower);
         registry.Register<GuardedPower>(HandleApplierDeath);
+        registry.Register<HexPower>(HandleApplierDeath);
         registry.Register<MagicBombPower>(HandleApplierDeath);
         registry.Register<RavenousPower>(HandleRavenousPower);
         registry.Register<ShrinkPower>(HandleShrinkPower);
@@ -68,7 +71,23 @@ internal static class AfterDeathMirrors
     {
         if (!context.WasRemovalPrevented && context.Creature == power.Applier)
         {
-            context.StateStore.GetPowerAmount(power).Consume();
+            context.Simulator.RemovePower(power);
+        }
+    }
+
+    private static void HandleDampenPower(DampenPower power, AfterDeathMirrorContext context)
+    {
+        if (context.WasRemovalPrevented)
+        {
+            return;
+        }
+
+        var casters = context.StateStore.Get(
+            power,
+            () => new HashSet<Creature>(power.GetInternalData<DampenPower.Data>().casters));
+        if (casters.Remove(context.Creature) && casters.Count == 0)
+        {
+            context.Simulator.RemovePower(power);
         }
     }
 
@@ -98,17 +117,11 @@ internal static class AfterDeathMirrors
             return;
         }
 
-        var state = context.StateStore.GetPowerAmount(power);
-        if (!state.IsActive)
-        {
-            return;
-        }
-
-        // Strength application and power removal callbacks/listener membership remain unmodeled.
+        // Strength application remains unmodeled.
         // Vanilla does not check WasRemovalPrevented before granting block.
         context.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
         context.Simulator.GainBlock(power.Owner, power.DynamicVars.Block);
-        state.Consume();
+        context.Simulator.RemovePower(power);
     }
 
     private static void HandleGremlinHorn(GremlinHorn relic, AfterDeathMirrorContext context)

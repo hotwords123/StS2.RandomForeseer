@@ -47,24 +47,26 @@ internal static class AfterSideTurnEndMirrors
     {
         var registry = new Registry(AfterSideTurnEnd);
 
-        registry.Register<BurstPower>(ConsumePowerIfParticipant);
+        registry.Register<BurstPower>(RemovePowerIfParticipant);
         registry.Register<ConstrictPower>(HandleConstrictPower);
         registry.Register<ConsumingShadowPower>(HandleConsumingShadowPower);
         registry.Register<DarkEmbracePower>(HandleDarkEmbracePower);
         registry.Register<DemisePower>(HandleDemisePower);
         registry.Register<DoomPower>(DoomPowerMirrors.AfterSideTurnEnd);
         registry.Register<DoubleDamagePower>(DecrementPowerIfParticipant);
-        registry.Register<DuplicationPower>(ConsumePowerIfParticipant);
-        registry.Register<EncorePower>(HandleEncorePower);
+        registry.Register<DuplicationPower>(RemovePowerIfParticipant);
+        registry.Register<EncorePower>(RemovePowerIfParticipant);
         registry.Register<HellraiserPower>(HandleHellraiserPower);
         registry.Register<JugglingPower>(HandleJugglingPower);
-        registry.Register<KiVersePower>(ConsumePowerIfParticipant);
+        registry.Register<KiVersePower>(RemovePowerIfParticipant);
         registry.Register<MagicBombPower>(HandleMagicBombPower);
-        registry.Register<NoDrawPower>(ConsumePowerIfParticipant);
-        registry.Register<OneTwoPunchPower>(ConsumePowerIfParticipant);
+        registry.Register<NoDrawPower>(RemovePowerIfParticipant);
+        registry.Register<OneTwoPunchPower>(RemovePowerIfParticipant);
         registry.Register<PanachePower>(HandlePanachePower);
+        registry.Register<RingingPower>(RemovePowerIfParticipant);
         registry.Register<ShrinkPower>(HandleShrinkPower);
         registry.Register<SmoggyPower>(HandleSmoggyPower);
+        registry.Register<TangledPower>(RemovePowerIfParticipant);
         registry.Register<JossPaper>(JossPaperMirrors.AfterSideTurnEnd);
 
         registry.Register<Kusarigama>(HandleKusarigama);
@@ -85,11 +87,11 @@ internal static class AfterSideTurnEndMirrors
 
     private static void HandleConstrictPower(ConstrictPower power, SideTurnEndMirrorContext context)
     {
-        if (context.Participants.Contains(power.Owner) && context.StateStore.GetPowerAmount(power).IsActive)
+        if (context.Participants.Contains(power.Owner))
         {
             context.Simulator.Damage(
                 power.Owner,
-                power.Amount,
+                context.StateStore.GetPowerAmount(power).Amount,
                 ValueProp.Unpowered,
                 power.Owner);
         }
@@ -138,14 +140,6 @@ internal static class AfterSideTurnEndMirrors
         }
     }
 
-    private static void HandleEncorePower(EncorePower power, SideTurnEndMirrorContext context)
-    {
-        if (context.Participants.Contains(power.Owner))
-        {
-            context.StateStore.Get(power, () => new EncorePredictionState(power)).Removed = true;
-        }
-    }
-
     private static void HandleHellraiserPower(HellraiserPower power, SideTurnEndMirrorContext context)
     {
         if (context.Participants.Contains(power.Owner))
@@ -176,7 +170,6 @@ internal static class AfterSideTurnEndMirrors
     {
         var state = context.StateStore.GetPowerAmount(power);
         if (!context.Participants.Contains(power.Owner) ||
-            !state.IsActive ||
             power.Applier is not { } applier ||
             !context.State.GetCreature(applier).IsAlive)
         {
@@ -184,7 +177,7 @@ internal static class AfterSideTurnEndMirrors
         }
 
         context.Simulator.Damage(power.Owner, state.Amount, ValueProp.Unpowered, power.Owner);
-        state.Consume();
+        context.Simulator.RemovePower(power);
     }
 
     private static void HandlePanachePower(PanachePower power, SideTurnEndMirrorContext context)
@@ -248,15 +241,15 @@ internal static class AfterSideTurnEndMirrors
     {
         if (context.Participants.Contains(power.Owner))
         {
-            context.StateStore.GetPowerAmount(power).Decrement();
+            context.Simulator.DecrementPower(power);
         }
     }
 
-    private static void ConsumePowerIfParticipant(PowerModel power, SideTurnEndMirrorContext context)
+    private static void RemovePowerIfParticipant(PowerModel power, SideTurnEndMirrorContext context)
     {
         if (context.Participants.Contains(power.Owner))
         {
-            context.StateStore.GetPowerAmount(power).Consume();
+            context.Simulator.RemovePower(power);
         }
     }
 }

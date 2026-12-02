@@ -76,8 +76,7 @@ internal static class PowerAmountChangedMirrors
     private static void HandleVicious(ViciousPower vicious, PowerAmountChangedMirrorContext context)
     {
         var state = context.StateStore.GetPowerAmount(vicious);
-        if (state.IsActive &&
-            context.Amount > 0m &&
+        if (context.Amount > 0m &&
             context.Applier == vicious.Owner &&
             context.Power is VulnerablePower &&
             vicious.Owner.Player is { } player)
@@ -90,7 +89,7 @@ internal static class PowerAmountChangedMirrors
         ArtifactPower artifact,
         AfterModifyingPowerAmountMirrorContext context)
     {
-        context.StateStore.GetPowerAmount(artifact).Decrement();
+        context.Simulator.DecrementPower(artifact);
     }
 }
 

@@ -32,7 +32,7 @@ internal static class ShouldClearBlockMirrors
 
     private static bool HandleOwnerPower(PowerModel power, ShouldClearBlockMirrorContext context)
     {
-        return power.Owner != context.Creature || !context.StateStore.GetPowerAmount(power).IsActive;
+        return power.Owner != context.Creature;
     }
 
     private static bool HandleSturdyClamp(SturdyClamp relic, ShouldClearBlockMirrorContext context)

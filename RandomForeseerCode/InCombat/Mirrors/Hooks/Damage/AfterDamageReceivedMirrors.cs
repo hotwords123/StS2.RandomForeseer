@@ -116,7 +116,7 @@ internal static class AfterDamageReceivedMirrors
         }
 
         var state = context.StateStore.Get<CurlUpPredictionState>(power);
-        if (state is { Consumed: false, PlayedCard: null })
+        if (state.PlayedCard is null)
         {
             state.PlayedCard = context.Source.Original;
         }
@@ -149,10 +149,9 @@ internal static class AfterDamageReceivedMirrors
     {
         if (context.Target == power.Owner && context.Result.UnblockedDamage != 0 && context.Props.IsPoweredAttack())
         {
-            var state = context.StateStore.GetPowerAmount(power);
-            state.Decrement();
+            context.Simulator.DecrementPower(power);
 
-            if (state.Amount == 0)
+            if (context.StateStore.GetPowerAmount(power).Amount <= 0)
             {
                 context.Simulator.Stun(power.Owner);
             }
@@ -207,8 +206,7 @@ internal static class AfterDamageReceivedMirrors
 
     private static void HandlePlowPower(PlowPower power, AfterDamageReceivedMirrorContext context)
     {
-        if (!context.StateStore.GetPowerAmount(power).IsActive ||
-            context.Target != power.Owner || context.Result.UnblockedDamage <= 0 ||
+        if (context.Target != power.Owner || context.Result.UnblockedDamage <= 0 ||
             context.State.GetCreature(power.Owner).CurrentHp > power.Amount)
         {
             return;
@@ -256,8 +254,7 @@ internal static class AfterDamageReceivedMirrors
 
     private static void HandleShriekPower(ShriekPower power, AfterDamageReceivedMirrorContext context)
     {
-        if (context.StateStore.GetPowerAmount(power).IsActive &&
-            context.Target == power.Owner && context.Result.UnblockedDamage > 0 &&
+        if (context.Target == power.Owner && context.Result.UnblockedDamage > 0 &&
             context.State.GetCreature(power.Owner).CurrentHp <= power.Amount)
         {
             context.Simulator.Stun(power.Owner);
@@ -269,7 +266,7 @@ internal static class AfterDamageReceivedMirrors
     {
         if (context.Target == power.Owner && context.Result.UnblockedDamage >= 1)
         {
-            context.StateStore.GetPowerAmount(power).Decrement();
+            context.Simulator.DecrementPower(power);
         }
     }
 

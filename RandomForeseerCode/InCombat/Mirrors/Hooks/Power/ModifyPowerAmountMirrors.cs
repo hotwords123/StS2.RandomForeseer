@@ -1,6 +1,5 @@
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Models.Powers;
 using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
 
@@ -28,7 +27,7 @@ internal static class ModifyPowerAmountMirrors
 
     private static readonly DecimalRegistry AdditiveRegistry = new(ModifyGivenAdditive);
     private static readonly DecimalRegistry MultiplicativeRegistry = new(ModifyGivenMultiplicative);
-    private static readonly ReceivedRegistry ReceivedRegistry = CreateReceivedRegistry();
+    private static readonly ReceivedRegistry ReceivedRegistry = new(TryModifyReceived);
 
     public static decimal InvokeGivenAdditive(AbstractModel listener, ModifyPowerAmountMirrorContext context)
     {
@@ -88,25 +87,6 @@ internal static class ModifyPowerAmountMirrors
             context.Applier,
             out var modifiedAmount);
         return new PowerAmountModification(wasModified, modifiedAmount);
-    }
-
-    private static ReceivedRegistry CreateReceivedRegistry()
-    {
-        var registry = new ReceivedRegistry(TryModifyReceived);
-        registry.Register<ArtifactPower>(HandleArtifact);
-        return registry;
-    }
-
-    private static PowerAmountModification HandleArtifact(
-        ArtifactPower artifact,
-        ModifyPowerAmountMirrorContext context)
-    {
-        if (!context.StateStore.GetPowerAmount(artifact).IsActive)
-        {
-            return new PowerAmountModification(false, context.Amount);
-        }
-
-        return InvokeOriginalReceived(artifact, context);
     }
 }
 

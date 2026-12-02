@@ -28,15 +28,13 @@ listeners record unsupported risk rather than mutating live model state.
 | `CorruptionPower` | 腐化 | Owner Skills move to exhaust. | Value method uses the original read-only path; selected after hook is visual-only and registered ignored. |
 | `FeralPower` | 野性 | The first configured number of non-dupe, zero-energy owner Attacks each turn return to hand. | Implemented with prediction-local used count initialized from the live power and committed only when this listener changes the result location. |
 | `NostalgiaPower` | 怀旧 | The first configured number of owner Attacks or Skills each turn move to the top of the draw pile. | Implemented by combining live and shadow card-play-started history. Its selected after hook is visual-only. |
-| `ReboundPower` | 弹回 | The next configured number of owner cards that would discard instead move to the top of the draw pile. | Implemented with shared shadow power amount; each selected result-location change consumes one stack. |
+| `ReboundPower` | 弹回 | The next configured number of owner cards that would discard instead move to the top of the draw pile. | Uses the original modifier. Each selected result-location change consumes one stack through the simulated power command. |
 
 ## Parity notes
 
 - The selected-modifier check compares the complete `CardLocation`, including player, pile, and position, like vanilla.
 - `FeralPower` does not advance when an earlier modifier already produced the same hand location, because vanilla only
   selects a modifier whose own return value changes the chained result.
-- `ReboundPower` shadows only prediction-relevant stack consumption and does not run the full vanilla power
-  amount/removal lifecycle.
 
 ## Mock model list
 

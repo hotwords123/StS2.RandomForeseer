@@ -162,7 +162,7 @@ internal static class AfterCardPlayedMirrors
     {
         if (context.CardPlay.Player.Creature != power.Owner && context.CardPlay.IsLastInSeries)
         {
-            context.StateStore.GetPowerAmount(power).Decrement();
+            context.Simulator.DecrementPower(power);
         }
     }
 
@@ -244,7 +244,7 @@ internal static class AfterCardPlayedMirrors
         if (state.GaveBonus)
         {
             state.GaveBonus = false;
-            context.StateStore.GetPowerAmount(power).Decrease(state.StartingAmount);
+            context.Simulator.ModifyPowerAmount(power, -state.StartingAmount, null, null);
         }
     }
 
@@ -577,16 +577,16 @@ internal static class AfterCardPlayedMirrors
     private static void HandleCurlUpPower(CurlUpPower power, AfterCardPlayedMirrorContext context)
     {
         var state = context.StateStore.Get<CurlUpPredictionState>(power);
-        if (state.Consumed || state.PlayedCard != context.Card.Original)
+        if (state.PlayedCard != context.Card.Original)
         {
             return;
         }
 
         state.PlayedCard = null;
-        context.Simulator.GainBlock(power.Owner, power.Amount, ValueProp.Unpowered);
-        state.Consumed = true;
-        // Shadow consumption replaces prediction-relevant power removal. LouseProgenitor.Curled
-        // is read only by later monster moves, outside the current-player-turn prediction scope.
+        var block = context.StateStore.GetPowerAmount(power).Amount;
+        context.Simulator.GainBlock(power.Owner, block, ValueProp.Unpowered);
+        // LouseProgenitor.Curled only controls the uncurl animation and sound on its next attack.
+        context.Simulator.RemovePower(power);
     }
 
     private static void HandleDevourLifePower(DevourLifePower power, AfterCardPlayedMirrorContext context)
@@ -641,12 +641,7 @@ internal static class AfterCardPlayedMirrors
         ImitationLearningPower power,
         AfterCardPlayedMirrorContext context)
     {
-        var state = context.StateStore.Get(power, () => new ImitationLearningPredictionState(power));
-        if (state.Amount <= 0)
-        {
-            return;
-        }
-
+        var state = context.StateStore.Get<ImitationLearningPredictionState>(power);
         var index = state.CardAndClones.FindIndex(pair => pair.Card == context.Card);
         if (index < 0)
         {
@@ -658,7 +653,7 @@ internal static class AfterCardPlayedMirrors
 
         if (HookMirrors.ShouldPlay(context.Simulator, clone, out _, AutoPlayType.Default))
         {
-            state.Amount--;
+            context.Simulator.DecrementPower(power);
         }
 
         context.Simulator.AutoPlay(clone);
@@ -982,6 +977,4 @@ internal sealed class RainbowRingPredictionState(RainbowRing relic)
 internal sealed class CurlUpPredictionState
 {
     public CardModel? PlayedCard { get; set; }
-
-    public bool Consumed { get; set; }
 }

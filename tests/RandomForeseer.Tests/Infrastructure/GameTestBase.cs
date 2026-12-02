@@ -125,7 +125,7 @@ public abstract class GameTestBase : IDisposable
     }
     private static bool RunListeners(CombatPredictionSimulator simulator, ref IEnumerable<AbstractModel> __result)
     {
-        __result = simulator.State.CombatState.IterateHookListeners();
+        __result = simulator.State.IterateHookListeners();
         return false;
     }
     private static void BeforePower(PowerModel __1, Creature __3) =>

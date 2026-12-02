@@ -44,7 +44,7 @@ internal static class ModifyHpLostMirrors
     private static readonly Registry BeforeOstyRegistry = new(ModifyHpLostBeforeOsty);
     private static readonly Registry BeforeOstyLateRegistry = CreateBeforeOstyLateRegistry();
     private static readonly Registry AfterOstyRegistry = CreateAfterOstyRegistry();
-    private static readonly Registry AfterOstyLateRegistry = CreateAfterOstyLateRegistry();
+    private static readonly Registry AfterOstyLateRegistry = new(ModifyHpLostAfterOstyLate);
 
     public static decimal InvokeBeforeOsty(AbstractModel listener, ModifyHpLostMirrorContext context)
     {
@@ -137,16 +137,6 @@ internal static class ModifyHpLostMirrors
 
         registry.Register<BeatingRemnant>(HandleBeatingRemnant);
         registry.Register<IntangiblePower>(HandleIntangiblePower);
-        registry.Register<SlipperyPower>(HandleSlipperyPower);
-
-        return registry;
-    }
-
-    private static Registry CreateAfterOstyLateRegistry()
-    {
-        var registry = new Registry(ModifyHpLostAfterOstyLate);
-
-        registry.Register<BufferPower>(HandleBufferPower);
 
         return registry;
     }
@@ -182,24 +172,6 @@ internal static class ModifyHpLostMirrors
     {
         return context.Simulator.IsInProgress && context.Target == power.Owner
             ? Math.Min(context.Amount, 1m)
-            : context.Amount;
-    }
-
-    private static decimal HandleSlipperyPower(
-        SlipperyPower power,
-        ModifyHpLostMirrorContext context)
-    {
-        return context.StateStore.GetPowerAmount(power).IsActive
-            ? InvokeOriginalAfterOsty(power, context)
-            : context.Amount;
-    }
-
-    private static decimal HandleBufferPower(
-        BufferPower power,
-        ModifyHpLostMirrorContext context)
-    {
-        return context.StateStore.GetPowerAmount(power).IsActive
-            ? InvokeOriginalAfterOstyLate(power, context)
             : context.Amount;
     }
 }

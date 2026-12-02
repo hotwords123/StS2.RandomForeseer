@@ -95,8 +95,7 @@ internal static class ModifyEnergyCostInCombatMirrors
     private static decimal HandleEnsemblePower(EnsemblePower power, ModifyEnergyCostInCombatMirrorContext context)
     {
         return context.Card.Preview.Owner.Creature != power.Owner &&
-               IsInPlayablePile(context) &&
-               context.StateStore.GetPowerAmount(power).IsActive
+               IsInPlayablePile(context)
             ? 0
             : context.Cost;
     }
@@ -122,8 +121,7 @@ internal static class ModifyEnergyCostInCombatMirrors
     {
         return context.Card.Preview.Owner.Creature == power.Owner &&
                context.Card.GetKeywords(context.Simulator).Contains(CardKeyword.Ethereal) &&
-               IsInPlayablePile(context) &&
-               context.StateStore.GetPowerAmount(power).IsActive
+               IsInPlayablePile(context)
             ? 0
             : context.Cost;
     }
@@ -159,8 +157,7 @@ internal static class ModifyEnergyCostInCombatMirrors
     {
         return context.Card.Preview.Owner.Creature == power.Owner &&
                context.Card.Preview.Type == type &&
-               IsInPlayablePile(context) &&
-               context.StateStore.GetPowerAmount(power).IsActive
+               IsInPlayablePile(context)
             ? 0
             : context.Cost;
     }

@@ -106,26 +106,27 @@ effects that can contribute to the current damage/health projection or to damage
 | Model | 中文名 | Original effect | Current mirror status |
 | --- | --- | --- | --- |
 | `ConsumingShadowPower` | 吞噬暗影 | For a participating owner with orbs, evokes the current last orb once per stack, removing it each time. | Implemented with one simulator `OrbEvokeLast` call per iteration. Each call re-reads the shadow queue and dequeues before evoke/hooks; an empty queue does nothing. |
-| `ConstrictPower` | 紧缠 | Deals `Amount` unpowered damage to its participating owner. | Implemented through simulator Damage with owner as dealer; reads the shadow amount consumed by the applier-death handler, so removed listeners no longer deal damage. |
+| `ConstrictPower` | 紧缠 | Deals `Amount` unpowered damage to its participating owner. | Deals its predicted amount while present. Applier death removes the listener. |
 | `DarkEmbracePower` | 黑暗之拥 | Draws `Amount ×` the number of Ethereal cards exhausted this turn after the hand flush. | Implemented with a prediction-state Ethereal count collected by `AfterCardExhausted` and simulator `Draw` after flush. |
 | `DemisePower` | 消亡 | Deals `Amount` unblockable, unpowered damage to its participating owner. | Implemented through simulator `Damage` with `Unblockable \| Unpowered`. |
 | `DoomPower` | 灾厄 | On a non-enemy side end, a participating, living owner triggers only when it is first in the side's doomed-creature list; Doom then kills that list. | Batch kill is simulated when vanilla's trigger conditions are met. Records `MethodMirrorIncomplete` before killing, only on that trigger, because the subsequent `AfterDiedToDoom` pass and some recursive death behavior are not mirrored. |
 | `JossPaper` | 金纸 | Adds the Ethereal exhaust count to its counter and draws for each completed threshold after the hand flush. | Implemented with prediction-state counters and simulator `Draw`; threshold and remainder use the vanilla dynamic-var values. |
-| `MagicBombPower` | 魔法炸弹 | If the owner is a participant and its applier is alive, deals `Amount` unpowered damage to the owner, then removes itself. | Implemented with the living-applier guard and simulator `Damage`. The trailing removal consumes the prediction-local amount without generic removal callbacks. |
+| `MagicBombPower` | 魔法炸弹 | If the owner is a participant and its applier is alive, deals `Amount` unpowered damage to the owner, then removes itself. | Implemented with the living-applier guard and simulator `Damage`. Removes the power after damage resolves. |
 | `ParryingShield` | 招架盾 | If its player owner is participating and has at least the relic's block threshold, chooses a random hittable enemy and deals its damage value. | Implemented using shadow block, cloned `CombatTargets` RNG, and simulator `Damage`. |
-| `NoDrawPower` | 不可抽牌 | Removes the power when its owner participates in side-end. | Consumes the existing shadow amount in listener order; corresponding predicates/value hooks stop applying before later deferred draws/autoplay. Collection membership and generic removal callbacks are not simulated. |
-| `BurstPower` | 爆发 | Removes the power when its owner participates in side-end. | Consumes the existing shadow amount in listener order; corresponding predicates/value hooks stop applying before later deferred draws/autoplay. Collection membership and generic removal callbacks are not simulated. |
-| `DuplicationPower` | 复制 | Removes the power when its owner participates in side-end. | Consumes the existing shadow amount in listener order; corresponding predicates/value hooks stop applying before later deferred draws/autoplay. Collection membership and generic removal callbacks are not simulated. |
-| `OneTwoPunchPower` | 连环拳 | Removes the power when its owner participates in side-end. | Consumes the existing shadow amount in listener order; corresponding predicates/value hooks stop applying before later deferred draws/autoplay. Collection membership and generic removal callbacks are not simulated. |
-| `KiVersePower` | 叽 诗句 | Removes the power when its owner participates in side-end. | Consumes the existing shadow amount in listener order; corresponding predicates/value hooks stop applying before later deferred draws/autoplay. Collection membership and generic removal callbacks are not simulated. |
-| `EncorePower` | 安可 | Removes the play-limit power at owner side-end. | Deactivates its prediction-local ShouldPlay limit before later deferred autoplay; generic removal callbacks remain deferred. |
-| `DoubleDamagePower` | 双倍伤害 | Decrements one stack at participating owner side-end. | Updates the shadow amount shared with its damage multiplier; expired listeners return neutral. |
-| `ShrinkPower` | 缩小 | Decrements one stack at participating owner side-end unless duration is negative/infinite. | Updates the shadow amount shared with its damage multiplier and death hook; preserves negative infinite duration. |
+| `NoDrawPower` | 不可抽牌 | Removes the power when its owner participates in side-end. | Removes the instance before later deferred draws and autoplay. |
+| `BurstPower` | 爆发 | Removes the power when its owner participates in side-end. | Removes the instance before later deferred draws and autoplay. |
+| `DuplicationPower` | 复制 | Removes the power when its owner participates in side-end. | Removes the instance before later deferred draws and autoplay. |
+| `OneTwoPunchPower` | 连环拳 | Removes the power when its owner participates in side-end. | Removes the instance before later deferred draws and autoplay. |
+| `KiVersePower` | 叽 诗句 | Removes the power when its owner participates in side-end. | Removes the instance before later deferred draws and autoplay. |
+| `EncorePower` | 安可 | Removes the play-limit power at owner side-end. | Removes the power before later deferred autoplay. |
+| `DoubleDamagePower` | 双倍伤害 | Decrements one stack at participating owner side-end. | Uses the predicted power command, which removes the listener on expiry. |
+| `ShrinkPower` | 缩小 | Decrements one stack at participating owner side-end unless duration is negative/infinite. | Uses the same predicted decrement for finite durations. |
 | `HellraiserPower` | 地狱狂徒 | Resets the infinite-autoplay counter at participating owner side-end. | Resets the same prediction-local counter consumed by its draw/autoplay hook, in listener order. |
 | `JugglingPower` | 杂耍 | Resets the attack counter at participating owner side-end. | Resets the same prediction-local counter used by the before/after card hooks. |
 | `PanachePower` | 神气制胜 | Resets CardsLeft to five at participating owner side-end. | Resets the existing prediction-local counter used by subsequent deferred autoplay. |
 | `Kusarigama` | 锁镰 | Resets AttacksPlayedThisTurn at participating owner side-end. | Resets the existing prediction-local attack counter; display Status is omitted. |
 | `SmoggyPower` | 烟雾弥漫 | Clears Smog from the participating owner's combat cards. | Uses the prediction-safe ClearAffliction helper on shadow cards so later autoplay observes the cleared affliction. |
+| `RingingPower`, `TangledPower` | 昏眩、缠结 | Remove themselves at their owner's side end. | Removal clears the corresponding afflictions on preview cards before subsequent callbacks. |
 | `PaleBlueDotPower` | 暗淡蓝点 | Resets the once-per-turn flag for next-turn draw. | Intentionally not registered: its only gameplay consequence is next-turn draw, outside the current-turn scope. |
 
 ## AfterSideTurnEndLate listeners
@@ -150,7 +151,7 @@ above deliberately skips them without risk, accepting the uncommon accuracy limi
 - Removal-only cleanup: `BorrowedTimePower`, `ConcoctPower`, `CorrosiveWavePower`, `CoveredPower`,
   `FlameBarrierPower`, `FlankingPower`, `GravityPower`, `InterceptPower`, `KnockdownPower`,
   `NoEnergyGainPower`, `OblivionPower`, `RagePower`, `ReboundPower`,
-  `RingingPower`, `ShadowmeldPower`, `SicEmPower`, `StranglePower`, `TaintedPower`, `TangledPower`, and
+  `ShadowmeldPower`, `SicEmPower`, `StranglePower`, `TaintedPower`, and
   `UnderworldPower`.
 - Turn counters, durations, reset flags, and presentation: `AsleepPower`, `ColossusPower`, `ConquerorPower`,
   `DebilitatePower`, `EscapeArtistPower`, `FrailPower`, `HatchPower`, `IntangiblePower`, `NoBlockPower`, `RetainHandPower`,

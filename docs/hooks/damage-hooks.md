@@ -71,7 +71,7 @@ target loop if a nested response kills the dealer. Wuppy and Osty redirection al
 | --- | --- | --- | --- |
 | `LagavulinMatriarch` | 乐加维林族母 | Wakes/stops sleep visuals on damage. | Ignorable for current predictions except monster state; not currently modeled. |
 | `AsleepPower` | 沉睡 | On HP loss, removes Plating, stuns/wakes monster, removes self. | Ignored by current-turn scope: wake/stun changes affect enemy behavior later; Plating removal affects later block generation, not current player-turn damage predictions. |
-| `CurlUpPower` | 蜷身 | Records the powered attack card, then grants block/removes self later in `AfterCardPlayed`. | Records the exact shadow source here; the card-play hook later grants block and consumes the shadow listener in vanilla order. Curled state only affects later monster moves. |
+| `CurlUpPower` | 蜷身 | Records the powered attack card, then grants block/removes self later in `AfterCardPlayed`. | The card-play hook grants block and removes the power when the recorded card finishes. The monster's curled flag controls visuals and audio on later moves. |
 | `SelfFormingClay` | 自成型黏土 | On owner HP loss, applies next-turn block power. | Ignored by current-turn scope: the block is gained next turn. |
 | `FlameBarrierPower` | 火焰屏障 | When owner is attacked, damages dealer. | Implemented with simulator `Damage`. |
 | `FlutterPower` | 振翅 | An unblocked powered hit consumes a stack. | At zero stacks, damage mitigation ends and the owner is stunned. |
@@ -85,7 +85,7 @@ target loop if a nested response kills the dealer. Wuppy and Osty redirection al
 | `DemonTongue` | 恶魔之舌 | Once per turn, owner HP loss heals owner. | Implemented with simulator `Heal` and a prediction-local triggered-this-turn flag. |
 | `BeatingRemnant` | 律动残余 | Tracks per-turn HP loss cap/status. | Implemented with a prediction-local per-turn damage counter shared with the AfterOsty HP-loss adapter. |
 | `EmotionChip` | 情感芯片 | Tracks owner HP loss for next turn orb passive behavior/status. | Ignored by current-turn scope: the orb passive trigger occurs on the next player turn. |
-| `SlipperyPower` | 滑溜 | Decrements on HP loss. | Implemented. The mirror decrements a shadow amount, and the HP-loss adapter stops applying the cap after the last stack is consumed. |
+| `SlipperyPower` | 滑溜 | Decrements on HP loss. | Consuming the last stack removes the HP-loss cap for subsequent hits. |
 | `ShriekPower` | 尖叫 | Triggers when unblocked damage leaves the owner at or below the HP threshold. | Stuns the owner and removes Shriek. |
 | `CentennialPuzzle` | 百年积木 | First owner HP loss each combat draws cards. | Implemented with prediction-local used flag and simulator `Draw`. |
 | `SlumberPower` | 熟睡 | Decrements/wakes on HP loss. | Ignored by current-turn scope: wake/stun changes affect later enemy behavior. |
@@ -111,8 +111,6 @@ target loop if a nested response kills the dealer. Wuppy and Osty redirection al
   rule are also recorded in `block-hooks.md`.
 - `AfterDamageGiven` listeners that only affect achievements are registered ignored.
 - The remaining post-result mirrors are surfaced as risk only when their trigger conditions can affect the current player-turn prediction surface.
-- `SlipperyPower`, `BufferPower`, and `FlutterPower` share prediction-local power amount state with their
-  downstream value-hook adapters, so chained hits consume exactly the live number of stacks without mutating powers.
 - `HardenedShellPower` and `BeatingRemnant` similarly share prediction-local per-turn damage counters between
   `AfterDamageReceived` and their respective HP-loss cap adapters, so later chained hits use the remaining cap.
 - Some listeners still need broader support for power application/removal, summons, revives, monster move changes, or combat removal. These include `ConcoctPower` and `UnderworldPower`.

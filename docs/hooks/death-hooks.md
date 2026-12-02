@@ -63,20 +63,20 @@ has left combat, vanilla skips this listener pass and only the power's own reten
 | `Vantom` | 墨影幻灵 | Encounter-specific death behavior. | Ignored in registry. |
 | `WaterfallGiant` | 瀑布巨兽 | Encounter-specific death behavior. | Ignored in registry. |
 | `AdaptablePower` | 适者生存 | Revives/transitions Test Subject. | Deferred: requires coherent revive/transition, combat-ending and hittability state beyond source-backed membership. Retains unsupported risk. |
-| `ConstrictPower` | 紧缠 | Removes this power when applier dies. | Existing-listener amount is consumed on non-prevented applier death; its side-end damage adapter reads the same state. Full collection/removal lifecycle is not simulated. |
-| `DampenPower` | 抑制 | Saves and removes all upgrade levels when applied. On the last caster's death it removes itself and restores the saved levels in `AfterRemoved`. | Deferred. Restoration needs the shadow power-removal and card-upgrade lifecycle. The death listener records unsupported risk. |
-| `CrabRagePower` | 蟹之怒 | When another same-side creature dies, applies Strength, gains 99 block, then removes itself. | Partial: grants the configured BlockVar through simulator GainBlock and consumes a prediction-local amount to prevent repeated grants. Strength application and power removal/listener changes remain unsupported and record incomplete risk when triggered. |
-| `CoveredPower` | 掩护 | Removes covered/intercept state when applier dies. | Deferred: removal updates Intercept.coveredCreatures and may remove Intercept; consuming a single amount cannot represent this relation. Retains unsupported risk. |
+| `ConstrictPower` | 紧缠 | Removes itself when its applier dies. | Removes the power on non-prevented applier death, ending its side-end damage. |
+| `DampenPower` | 抑制 | Removes itself when its last caster dies. | Tracks remaining casters for an existing power and restores its saved upgrades through `AfterRemoved`. |
+| `CrabRagePower` | 蟹之怒 | When another same-side creature dies, applies Strength, gains 99 block, then removes itself. | Partial: grants the configured block and removes the listener. The omitted Strength application records incomplete risk. |
+| `CoveredPower` | 掩护 | Removes itself when its applier dies. | Removal updates Intercept's predicted covered-creature list. |
 | `InfestedPower` | 寄生物 | Spawns four stunned `Wriggler` creatures on owner death. | Deferred: requires creature creation, slots and new target/listener membership beyond fixed source-backed members; retains unsupported risk. |
-| `GuardedPower` | 护卫 | Removes guard relation when guard dies. | Existing-listener amount is consumed on non-prevented applier death; its damage multiplier then returns neutral. No relevant model-specific removal callback exists; generic removal events remain deferred. |
+| `GuardedPower` | 护卫 | Removes guard relation when guard dies. | Removes the power on non-prevented applier death. |
 | `IllusionPower` | 幻象 | Revive/stun/next move behavior. | Deferred: requires coherent revive/transition, combat-ending and hittability state. Retains unsupported risk. |
-| `HexPower` | 恶咒 | Death-triggered power/card effect. | Deferred: removal clears Hexed and its global Ethereal contribution; needs coherent removal, keyword sources and card restoration. Retains unsupported risk. |
-| `MagicBombPower` | 魔法炸弹 | Removes bomb if applier dies. | Existing-listener amount is consumed on non-prevented applier death; its side-end damage adapter reads the same state. Full collection/removal lifecycle is not simulated. |
+| `HexPower` | 恶咒 | Removes itself when its applier dies. | Removal clears Hexed from the owner's preview cards. |
+| `MagicBombPower` | 魔法炸弹 | Removes the bomb when its applier dies. | Removes the power on non-prevented applier death, ending its side-end damage. |
 | `ReattachPower` | 接续 | Revives/reattaches segment state. | Deferred: requires coherent segment revive/transition, combat-ending and hittability state. Retains unsupported risk. |
 | `RavenousPower` | 饥饿 | Triggers when another ally dies and its removal proceeds. | Stuns the surviving owner and applies Strength equal to the power amount. |
 | `PossessStrengthPower` | 抢夺力量 | Restores stolen Strength on owner death. | Deferred: restoring Strength needs power application/collection state shared with later value consumers. Retains unsupported risk. |
 | `PossessSpeedPower` | 抢夺速度 | Restores stolen Dexterity on owner death. | Deferred: restoring Dexterity needs power application/collection state shared with later value consumers. Retains unsupported risk. |
-| `ShrinkPower` | 缩小 | Removes this power when applier dies. | Existing-listener amount is consumed only on non-prevented non-player applier death; its damage multiplier shares that state. Side-end preserves negative infinite duration. Removed visuals are omitted; generic removal events remain deferred. |
+| `ShrinkPower` | 缩小 | Removes itself when its non-player applier dies. | Removes the power on non-prevented death. Side-end preserves negative infinite duration. |
 | `Melancholy` | 忧郁 | On a non-prevented death, reduces this card's cost while it is in a combat pile. | Implemented for shadow hand/draw/discard/exhaust/play pile cards. |
 | `SurroundedPower` | 遭到包围 | Encounter positioning/side behavior on death. | Missing; combat-structure/position support needed. |
 | `SurprisePower` | 意外 | Spawns `SneakyGremlin` and `FatGremlin` creatures and transfers stolen-gold state on owner death. | Deferred: requires creature creation, slots and new target/listener membership; retains unsupported risk. |
@@ -94,9 +94,8 @@ has left combat, vanilla skips this listener pass and only the power's own reten
 ## Parity notes
 
 - `CrabRagePower` preserves the original owner/side checks, including triggering when `wasRemovalPrevented` is true.
-  Its block uses the normal block modifiers/hooks and shadow dead/combat-ending guards. Only its own repeated
-  block grant is suppressed after consumption; the live power and listener enumeration remain unchanged.
-  The preceding Strength application and the final removal lifecycle remain deferred. Regression coverage in
+  Its block uses the normal block modifiers/hooks and shadow dead/combat-ending guards. Removal ends its participation in later death callbacks.
+  The preceding Strength application remains deferred. Regression coverage in
   `CrabRageTests` checks following-hit mitigation, trigger guards, one-time consumption, risk and live-state isolation.
 - `CombatPredictionSimulator` updates shadow liveness, runs before/after death registries, records shadow creature removal for supported enemy death paths, mirrors selected player death cleanup, and records the pending-loss boundary when all shadow players are dead.
 - The simulator derives combat-ending state from shadow primary-enemy liveness and `ShouldStopCombatFromEnding`; guarded hook dispatch stops at that boundary while death hooks remain unguarded. Full victory/loss teardown only occurs when a caller invokes the prediction safe-point `CheckWinCondition`.

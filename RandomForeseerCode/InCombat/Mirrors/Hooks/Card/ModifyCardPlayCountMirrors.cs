@@ -47,13 +47,7 @@ internal static class ModifyCardPlayCountMirrors
     {
         var registry = new Registry(ModifyCardPlayCount);
 
-        registry.Register<BurstPower>(HandleConsumablePower);
-        registry.Register<DuplicationPower>(HandleConsumablePower);
         registry.Register<EchoFormPower>(HandleEchoFormPower);
-        registry.Register<KiVersePower>(HandleConsumablePower);
-        registry.Register<OneTwoPunchPower>(HandleConsumablePower);
-        registry.Register<SignalBoostPower>(HandleConsumablePower);
-        registry.Register<TagTeamPower>(HandleConsumablePower);
 
         registry.Register<ThrowingAxe>(HandleThrowingAxe);
 
@@ -70,18 +64,11 @@ internal static class ModifyCardPlayCountMirrors
         registry.Register<KiVersePower>(HandleDecrementPower);
         registry.Register<OneTwoPunchPower>(HandleDecrementPower);
         registry.Register<SignalBoostPower>(HandleDecrementPower);
-        registry.Register<TagTeamPower>(HandleConsumePower);
+        registry.Register<TagTeamPower>(HandleRemovePower);
 
         registry.Register<ThrowingAxe>(HandleThrowingAxeAfter);
 
         return registry;
-    }
-
-    private static int HandleConsumablePower(PowerModel power, ModifyCardPlayCountMirrorContext context)
-    {
-        return context.StateStore.GetPowerAmount(power).IsActive
-            ? InvokeOriginal(power, context)
-            : context.PlayCount;
     }
 
     private static int HandleEchoFormPower(EchoFormPower power, ModifyCardPlayCountMirrorContext context)
@@ -114,12 +101,12 @@ internal static class ModifyCardPlayCountMirrors
 
     private static void HandleDecrementPower(PowerModel power, AfterModifyingCardPlayCountMirrorContext context)
     {
-        context.StateStore.GetPowerAmount(power).Decrement();
+        context.Simulator.DecrementPower(power);
     }
 
-    private static void HandleConsumePower(TagTeamPower power, AfterModifyingCardPlayCountMirrorContext context)
+    private static void HandleRemovePower(TagTeamPower power, AfterModifyingCardPlayCountMirrorContext context)
     {
-        context.StateStore.GetPowerAmount(power).Consume();
+        context.Simulator.RemovePower(power);
     }
 
     private static void HandleThrowingAxeAfter(ThrowingAxe relic, AfterModifyingCardPlayCountMirrorContext context)

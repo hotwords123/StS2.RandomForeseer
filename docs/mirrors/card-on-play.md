@@ -96,7 +96,7 @@ These v0.111.0 cards need command ordering, conditions or dependent amounts beyo
 Exact card coverage does not eliminate the [power command limitations](power-apply.md). Newly applied powers remain
 absent from later collection lookups: for example, Molten Fist cannot find Vulnerable first created by an earlier
 predicted card, and repeated Dominate cannot accumulate such a new instance. Existing instances share updated shadow
-amounts. Expose omits Artifact's removal lifecycle, and its Hand Drill follow-up remains risk-only under the
+amounts. Expose removes Artifact through the simulated power command. Its Hand Drill follow-up remains risk-only under the
 [block hook coverage](../hooks/block-hooks.md). Original value hooks that read live power amounts still miss these
 shadow changes. Successful power changes retain incomplete risk.
 

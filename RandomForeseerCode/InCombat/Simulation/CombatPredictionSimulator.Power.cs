@@ -125,6 +125,12 @@ internal sealed partial class CombatPredictionSimulator
         HookMirrors.AfterPowerAmountChanged(this, power, modifiedAmount, target, applier, cardSource);
     }
 
+    /// <summary>Mirrors <see cref="PowerCmd.Decrement"/>.</summary>
+    public void DecrementPower(PowerModel power)
+    {
+        ModifyPowerAmount(power, -1, null, null);
+    }
+
     /// <summary>
     /// Mirrors <see cref="PowerCmd.ModifyAmount"/>.
     /// </summary>
