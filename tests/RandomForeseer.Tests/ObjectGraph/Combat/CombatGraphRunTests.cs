@@ -49,7 +49,7 @@ public sealed class CombatGraphRunTests() : GameTestBase(isolateGraphSourceServi
         var expectedRunRng = new Rng(run.Rng.CombatTargets.ToSerializable());
         var expectedPlayerRng = new Rng(player.PlayerRng.Rewards.ToSerializable());
         var profileReads = SaveManagerReads;
-        using var scope = new PredictionObjectScope();
+        using var scope = new PredictionObjectScope(CombatGraphCopy.EstimateCapacity(combat));
         var copier = new PredictionGraphCopier(scope, policy);
         if (relicFirst)
         {
@@ -123,7 +123,7 @@ public sealed class CombatGraphRunTests() : GameTestBase(isolateGraphSourceServi
         var (run, combat, _, _) = CreateRunCombat(GameMode.Dread);
         var policy = CombatGraphPolicy.Instance;
         var before = GraphSourceSnapshot.Capture(combat, policy);
-        using var scope = new PredictionObjectScope();
+        using var scope = new PredictionObjectScope(CombatGraphCopy.EstimateCapacity(combat));
         var clone = new PredictionGraphCopier(scope, policy).Copy(combat);
         var copiedRun = scope.GetClone(run);
         var copiedDominion = scope.GetClone(run.Dominion!);
@@ -175,7 +175,7 @@ public sealed class CombatGraphRunTests() : GameTestBase(isolateGraphSourceServi
 
         var policy = CombatGraphPolicy.Instance;
         var before = GraphSourceSnapshot.Capture(combat, policy);
-        using var scope = new PredictionObjectScope();
+        using var scope = new PredictionObjectScope(CombatGraphCopy.EstimateCapacity(combat));
         var copier = new PredictionGraphCopier(scope, policy);
         if (monsterFirst)
         {
@@ -227,7 +227,7 @@ public sealed class CombatGraphRunTests() : GameTestBase(isolateGraphSourceServi
         var machine = monster.MoveStateMachine!;
         var policy = CombatGraphPolicy.Instance;
         var before = GraphSourceSnapshot.Capture(combat, policy);
-        using var scope = new PredictionObjectScope();
+        using var scope = new PredictionObjectScope(CombatGraphCopy.EstimateCapacity(combat));
         var copier = new PredictionGraphCopier(scope, policy);
         if (machineFirst)
         {
