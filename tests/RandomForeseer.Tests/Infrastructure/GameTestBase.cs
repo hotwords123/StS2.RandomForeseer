@@ -29,7 +29,6 @@ public abstract class GameTestBase : IDisposable
     private readonly Harmony _harmony = new($"RandomForeseer.Tests.{Guid.NewGuid():N}");
     private bool _disposed;
     internal List<string> Calls { get; } = [];
-    internal List<(string Name, Creature Target, int Amount)> PowerChanges { get; } = [];
     internal Action<CombatPredictionSimulator>? AfterAttack { get; set; }
     internal int BlockBreaks { get; private set; }
     internal int Drawn { get; private set; }
@@ -92,7 +91,6 @@ public abstract class GameTestBase : IDisposable
     {
         // Observe power/block command order without replacing the command or hook implementation.
         Patch(typeof(HookMirrors), nameof(HookMirrors.BeforePowerAmountChanged), nameof(BeforePower));
-        Patch(typeof(HookMirrors), nameof(HookMirrors.AfterPowerAmountChanged), nameof(AfterPower));
         Patch(typeof(HookMirrors), nameof(HookMirrors.AfterBlockBroken), nameof(BlockBroken));
         // These tests assert OnPlay command ordering, not attack damage or card drawing internals.
         Patch(typeof(CombatPredictionSimulator), nameof(CombatPredictionSimulator.ExecuteAttack), nameof(Attack));
@@ -129,8 +127,6 @@ public abstract class GameTestBase : IDisposable
     }
     private static void BeforePower(PowerModel __1, Creature __3) =>
         _active!.Calls.Add($"{__1.GetType().Name}:{__3.CombatId}");
-    private static void AfterPower(CombatPredictionSimulator __0, PowerModel __1, Creature __3) =>
-        _active!.PowerChanges.Add((__1.GetType().Name, __3, __0.State.GetPowerAmount(__1)));
     private static void BlockBroken()
     {
         _active!.BlockBreaks++;

@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
@@ -105,12 +106,17 @@ internal sealed partial class CombatPredictionSimulator
             return;
         }
 
-        // PowerModel.ApplyInternal would set Owner/Amount and mutate the live power collection.
-        // Keep only the shadow amount; collection membership, history and duration remain unmodeled.
         if (modifiedAmount != 0m)
         {
-            State.SetPowerAmount(power, (int)modifiedAmount);
+            State.AttachPower(power, target, (int)modifiedAmount);
+            // PowerReceived history and hooks that query live creature powers remain unmodeled.
             History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+        }
+
+        if (target.Side == CombatSide.Player && State.CurrentSide == CombatSide.Enemy &&
+            power.Type == PowerType.Debuff)
+        {
+            power.SkipNextDurationTick = true;
         }
 
         AfterModifyingPowerAmount(power, givenModifiers, receivedModifiers);

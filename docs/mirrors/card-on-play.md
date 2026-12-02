@@ -93,12 +93,10 @@ These v0.111.0 cards need command ordering, conditions or dependent amounts beyo
 | `Nail` / 钉住 | Attacks, then applies Weak and Vulnerable only when the selected target is currently impaled. Reads live arrow/power state without changing it. |
 | `Uproot` / 连根拔起 | Applies Vulnerable only when the selected target currently holds the owner's arrow. Dislodging arrows and its hooks are intentionally omitted with incomplete risk. |
 
-Exact card coverage does not eliminate the [power command limitations](power-apply.md). Newly applied powers remain
-absent from later collection lookups: for example, Molten Fist cannot find Vulnerable first created by an earlier
-predicted card, and repeated Dominate cannot accumulate such a new instance. Existing instances share updated shadow
-amounts. Expose removes Artifact through the simulated power command. Its Hand Drill follow-up remains risk-only under the
-[block hook coverage](../hooks/block-hooks.md). Original value hooks that read live power amounts still miss these
-shadow changes. Successful power changes retain incomplete risk.
+A later card in the same prediction sees powers applied by earlier cards. For example, Molten Fist can double
+Vulnerable first applied by Shockwave, and repeated Dominate stacks Vulnerable on the same target. Expose removes
+Artifact before applying Vulnerable. Breaking block with Hand Drill still records risk because that relic's
+Vulnerable application is omitted. See [power commands](power-apply.md) and [block hooks](../hooks/block-hooks.md).
 
 ## Exact draw mirrors
 

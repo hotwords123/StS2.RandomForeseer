@@ -73,8 +73,9 @@ public sealed class PowerApplicationTests() : GameTestBase(observePowerCommands:
         combat.BeginPrediction();
         Play(combat, sourceCard, inferred: true);
         Assert.Null(combat.Simulator.State.GetPower<ArtifactPower>(combat.Enemy));
+        Assert.Null(combat.Simulator.State.GetPower<WeakPower>(combat.Enemy));
+        Assert.Equal(3, combat.Simulator.State.GetPowerAmount<VulnerablePower>(combat.Enemy));
         Assert.Equal(1, artifact.Amount);
-        Assert.Contains(PowerChanges, change => change.Name == nameof(VulnerablePower) && change.Amount == 3);
         Assert.Null(combat.Enemy.GetPower<VulnerablePower>());
     }
 
@@ -104,7 +105,7 @@ public sealed class PowerApplicationTests() : GameTestBase(observePowerCommands:
         Assert.Equal(1, BlockBreaks);
         Assert.Null(combat.Simulator.State.GetPower<ArtifactPower>(combat.Enemy));
         Assert.Equal(2, combat.Amount(artifact));
-        Assert.Contains(PowerChanges, change => change.Name == nameof(VulnerablePower) && change.Amount == 2);
+        Assert.Equal(2, combat.Simulator.State.GetPowerAmount<VulnerablePower>(combat.Enemy));
     }
 
     [Theory]
@@ -119,8 +120,7 @@ public sealed class PowerApplicationTests() : GameTestBase(observePowerCommands:
         var sourceCard = ArrangePlay(combat, typeof(Dominate), upgraded: upgraded);
         combat.BeginPrediction();
         Play(combat, sourceCard);
-        if (strength == 0) Assert.DoesNotContain(PowerChanges, change => change.Name == nameof(StrengthPower));
-        else Assert.Contains(PowerChanges, change => change.Name == nameof(StrengthPower) && change.Amount == strength);
+        Assert.Equal(strength, combat.Simulator.State.GetPowerAmount<StrengthPower>(combat.Player.Creature));
         if (power is not null) Assert.Equal(initial, power.Amount);
     }
 
@@ -173,7 +173,7 @@ public sealed class PowerApplicationTests() : GameTestBase(observePowerCommands:
         combat.BeginPrediction();
         Play(combat, sourceCard);
         Assert.Equal(["Attack", "WeakPower:1", "ArtifactPower:1", "VulnerablePower:1"], Calls);
-        Assert.Contains(PowerChanges, change => change.Name == nameof(VulnerablePower) && change.Amount == 2);
+        Assert.Equal(2, combat.Simulator.State.GetPowerAmount<VulnerablePower>(combat.Enemy));
     }
 
     public static IEnumerable<object[]> InferredCards()
@@ -197,8 +197,8 @@ public sealed class PowerApplicationTests() : GameTestBase(observePowerCommands:
         combat.BeginPrediction();
         Play(combat, sourceCard, inferred: true);
         Assert.Equal(attack ? ["Attack", "WeakPower:1", "VulnerablePower:1"] : ["WeakPower:1", "VulnerablePower:1"], Calls);
-        Assert.Contains(PowerChanges, change => change.Name == nameof(WeakPower) && change.Amount == amount);
-        Assert.Contains(PowerChanges, change => change.Name == nameof(VulnerablePower) && change.Amount == amount);
+        Assert.Equal(amount, combat.Simulator.State.GetPowerAmount<WeakPower>(combat.Enemy));
+        Assert.Equal(amount, combat.Simulator.State.GetPowerAmount<VulnerablePower>(combat.Enemy));
     }
 
     [Fact]
@@ -209,7 +209,7 @@ public sealed class PowerApplicationTests() : GameTestBase(observePowerCommands:
         combat.BeginPrediction();
         Play(combat, sourceCard, inferred: true);
         Assert.Equal(["Attack", "WeakPower:1"], Calls);
-        Assert.Contains(PowerChanges, change => change.Name == nameof(WeakPower) && change.Amount == 2);
+        Assert.Equal(2, combat.Simulator.State.GetPowerAmount<WeakPower>(combat.Enemy));
     }
 
     [Fact]

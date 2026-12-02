@@ -19,6 +19,8 @@ internal sealed class CombatPredictionState(CombatPredictionSimulator simulator,
 
     private readonly Dictionary<PowerModel, int> _powerAmounts = [];
 
+    private readonly Dictionary<Creature, List<PowerModel>> _addedPowers = [];
+
     private ImmutableHashSet<PowerModel> _removedPowers = ImmutableHashSet<PowerModel>.Empty;
 
     private readonly Dictionary<Player, SimPlayerCombatState> _playerCombatStates = [];
@@ -57,8 +59,27 @@ internal sealed class CombatPredictionState(CombatPredictionSimulator simulator,
         [.. ExcludeRemoved(CombatState.GetCreaturesOnSide(side))];
 
     /// <summary>Mirrors <see cref="Creature.Powers"/>.</summary>
-    public IEnumerable<PowerModel> GetPowers(Creature owner) =>
-        owner.Powers.Where(power => !_removedPowers.Contains(power));
+    public IEnumerable<PowerModel> GetPowers(Creature owner)
+    {
+        var powers = _addedPowers.TryGetValue(owner, out var added)
+            ? owner.Powers.Concat(added)
+            : owner.Powers;
+        return powers.Where(power => !_removedPowers.Contains(power));
+    }
+
+    /// <summary>Mirrors <see cref="PowerModel.ApplyInternal"/> for a prediction-owned instance.</summary>
+    public void AttachPower(PowerModel power, Creature owner, int amount)
+    {
+        power.Owner = owner;
+        if (!_addedPowers.TryGetValue(owner, out var added))
+        {
+            added = [];
+            _addedPowers.Add(owner, added);
+        }
+
+        added.Add(power);
+        SetPowerAmount(power, amount);
+    }
 
     /// <summary>Mirrors <see cref="Creature.GetPowerInstances{T}()"/>.</summary>
     public IEnumerable<T> GetPowerInstances<T>(Creature owner) where T : PowerModel =>
@@ -95,6 +116,8 @@ internal sealed class CombatPredictionState(CombatPredictionSimulator simulator,
 
     public bool MarkPowerRemoved(PowerModel power)
     {
+        // Keep _addedPowers in attachment order. The removal marker hides the instance from
+        // later queries and prevents a second AfterRemoved if a callback still holds it.
         if (_removedPowers.Contains(power))
         {
             return false;
