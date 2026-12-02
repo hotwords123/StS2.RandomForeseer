@@ -5,7 +5,7 @@ This mod supports both [b]singleplayer[/b] and [b]multiplayer[/b], and [b]not ev
 This mod supports both the [b]public[/b] branch and the [b]public-beta[/b] branch, but some new features may only be available on the beta branch.
 Currently supported game versions:
 [list]
-[*]public: [b]v0.111.1[/b] (mod version [b]v0.13.21[/b])
+[*]public: [b]v0.111.1[/b] (mod version [b]v0.13.22[/b])
 [*]public-beta: [b]v0.114.0[/b] (mod version [b]v0.17.1[/b])
 [/list]
 
