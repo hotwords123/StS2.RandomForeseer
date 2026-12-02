@@ -10,7 +10,7 @@ namespace RandomForeseer.ObjectGraph;
 internal sealed class PredictionObjectScope : IDisposable
 {
     private readonly Dictionary<object, object> _sourceToClone = new(ReferenceEqualityComparer.Instance);
-    private readonly Dictionary<object, object> _cloneToSource = new(ReferenceEqualityComparer.Instance);
+    private Dictionary<object, object>? _cloneToSource;
     private bool _disposed;
 
     /// <summary>Registers a fresh same-runtime-type identity before its contents are populated.</summary>
@@ -28,7 +28,7 @@ internal sealed class PredictionObjectScope : IDisposable
         }
 
         _sourceToClone.Add(source, clone);
-        _cloneToSource.Add(clone, source);
+        _cloneToSource?.Add(clone, source);
     }
 
     public T GetClone<T>(T source) where T : class
@@ -44,7 +44,7 @@ internal sealed class PredictionObjectScope : IDisposable
     {
         ThrowIfDisposed();
 
-        return _cloneToSource.TryGetValue(clone, out var result)
+        return GetReverseIndex().TryGetValue(clone, out var result)
             ? (T)result
             : throw new InvalidOperationException("The input was not captured by this scope.");
     }
@@ -67,7 +67,7 @@ internal sealed class PredictionObjectScope : IDisposable
     {
         ThrowIfDisposed();
 
-        if (_cloneToSource.TryGetValue(clone, out var result))
+        if (GetReverseIndex().TryGetValue(clone, out var result))
         {
             source = (T)result;
             return true;
@@ -77,12 +77,28 @@ internal sealed class PredictionObjectScope : IDisposable
         return false;
     }
 
+    private Dictionary<object, object> GetReverseIndex()
+    {
+        if (_cloneToSource == null)
+        {
+            var index = new Dictionary<object, object>(_sourceToClone.Count, ReferenceEqualityComparer.Instance);
+            foreach (var (source, clone) in _sourceToClone)
+            {
+                index.Add(clone, source);
+            }
+
+            _cloneToSource = index;
+        }
+
+        return _cloneToSource;
+    }
+
     internal void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_disposed, this);
 
     public void Dispose()
     {
         _disposed = true;
         _sourceToClone.Clear();
-        _cloneToSource.Clear();
+        _cloneToSource?.Clear();
     }
 }
