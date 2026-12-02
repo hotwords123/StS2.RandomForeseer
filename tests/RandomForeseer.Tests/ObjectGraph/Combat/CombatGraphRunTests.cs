@@ -42,6 +42,8 @@ public sealed class CombatGraphRunTests() : GameTestBase(isolateGraphSourceServi
     public void RunCombatPlayerAndRelicShareOneIsolatedGraph(bool relicFirst)
     {
         var (run, combat, player, relic) = CreateRunCombat();
+        var cardWithKeyword = combat._allCards.First();
+        cardWithKeyword._keywordsAddedFromOutside.Add(CardKeyword.Retain);
         var policy = CombatGraphPolicy.Instance;
         var before = GraphSourceSnapshot.Capture(combat, policy);
         var expectedRunRng = new Rng(run.Rng.CombatTargets.ToSerializable());
@@ -103,6 +105,10 @@ public sealed class CombatGraphRunTests() : GameTestBase(isolateGraphSourceServi
 
         copiedPlayer.PlayerCombatState!.Hand._cards.Clear();
         copiedPlayer.Deck._cards.RemoveAt(0);
+        Assert.False(scope.TryGetClone(relic.DynamicVars._vars, out _));
+        Assert.False(scope.TryGetClone(cardWithKeyword._keywordsAddedFromOutside, out _));
+        Assert.True(
+            scope.GetClone(cardWithKeyword)._keywordsAddedFromOutside.Remove(CardKeyword.Retain));
         copiedRelic.DynamicVars.Heal.PreviewValue = 20;
         copiedRun.Odds.UnknownMapPoint.MonsterOdds = 0.7f;
         copiedRun._visitedEventIds.Clear();

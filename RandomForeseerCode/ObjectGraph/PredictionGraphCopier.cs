@@ -98,7 +98,7 @@ internal sealed class PredictionGraphCopier
 
         if (!typeof(T).IsValueType)
         {
-            return (T)CopyReference(source)!;
+            return (T)CopyReference(source, trackIdentity: true)!;
         }
 
         if (NullableCopier<T>.Copy is { } copier)
@@ -128,6 +128,18 @@ internal sealed class PredictionGraphCopier
         using (EnterIndex(index))
         {
             return CopyChild(source);
+        }
+    }
+
+    /// <summary>
+    /// Copies a reference reached exclusively through its owning field for this capture.
+    /// </summary>
+    internal T CopyOwned<T>(T source, string edge) where T : class?
+    {
+        using (EnterEdge(edge))
+        {
+            DescribeCurrent(source);
+            return (T)CopyReference(source, trackIdentity: false)!;
         }
     }
 
@@ -234,14 +246,14 @@ internal sealed class PredictionGraphCopier
 
     /// <summary>Shares or clones an identity-bearing reference, including a real box; null passes through.</summary>
     /// <remarks>Called during population only. Inline-value reflection boxes must use the typed value path instead.</remarks>
-    private object? CopyReference(object? source)
+    private object? CopyReference(object? source, bool trackIdentity)
     {
         if (source == null)
         {
             return null;
         }
 
-        if (Scope.TryGetClone(source, out var existing))
+        if (trackIdentity && Scope.TryGetClone(source, out var existing))
         {
             return existing;
         }
@@ -257,7 +269,11 @@ internal sealed class PredictionGraphCopier
             case GraphReferenceAction.Clone:
                 var handler = strategy.Copier!;
                 var clone = handler.Allocate(source);
-                Scope.Register(source, clone);
+                if (trackIdentity)
+                {
+                    Scope.Register(source, clone);
+                }
+
                 handler.Populate(source, clone, this);
                 return clone;
 
@@ -269,7 +285,9 @@ internal sealed class PredictionGraphCopier
         }
     }
 
-    /// <summary>Applies bound field/value rules to a registered, same-type shallow copy without replacing its identity.</summary>
+    /// <summary>
+    /// Applies bound field/value rules to a same-type shallow copy without replacing its identity.
+    /// </summary>
     /// <remarks>Population phase only. Neither source nor clone may be null; propagate failures to the root entry.</remarks>
     internal void PopulateFields(object source, object clone)
     {

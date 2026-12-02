@@ -65,6 +65,17 @@ internal enum GraphFieldAction
     /// <summary>Dispatch using the declared field type; statically unnecessary copies are omitted.</summary>
     Copy,
 
+    /// <summary>
+    /// Apply the reference rule and populate a cloned target directly through its owning field.
+    /// </summary>
+    /// <remarks>
+    /// For the entire capture this field must be the only edge or root through which the target is
+    /// reached.
+    /// Its clone is available through the owner. Children use their usual copy rules and may be
+    /// shared or cyclic.
+    /// </remarks>
+    CopyOwned,
+
     /// <summary>Retain the shallow-copied field without applying its type rule.</summary>
     Keep,
 

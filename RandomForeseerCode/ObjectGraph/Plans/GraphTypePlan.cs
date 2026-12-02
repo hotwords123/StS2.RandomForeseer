@@ -36,12 +36,14 @@ internal abstract class GraphTypePlan(Type type, GraphCopyPolicy policy)
 
             switch (rule)
             {
-                case GraphFieldAction.Copy when Policy.GetPlan(info.FieldType).UseShallowCopy:
+                case GraphFieldAction.Copy or GraphFieldAction.CopyOwned when
+                    Policy.GetPlan(info.FieldType).UseShallowCopy:
                     continue;
 
                 case GraphFieldAction.Copy:
+                case GraphFieldAction.CopyOwned:
                 case GraphFieldAction.Reset:
-                    fields.Add(new GraphFieldPlan(info, rule == GraphFieldAction.Reset));
+                    fields.Add(new GraphFieldPlan(info, rule));
                     break;
 
                 default:
@@ -52,7 +54,10 @@ internal abstract class GraphTypePlan(Type type, GraphCopyPolicy policy)
         return fields;
     }
 
-    /// <summary>Populates a registered same-type shallow copy; boxed values apply their value rule without changing box identity.</summary>
+    /// <summary>
+    /// Populates a same-type shallow copy; boxed values apply their value rule without changing box
+    /// identity.
+    /// </summary>
     /// <remarks>Active root operation only. Fields use the supplied copier for child paths and recursion.</remarks>
     internal abstract void PopulateObject(object source, object clone, PredictionGraphCopier copier);
 }

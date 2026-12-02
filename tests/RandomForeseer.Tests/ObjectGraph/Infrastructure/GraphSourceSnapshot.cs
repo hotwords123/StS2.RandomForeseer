@@ -172,7 +172,8 @@ internal sealed class GraphSourceSnapshot
 
         foreach (var field in GraphTypeLayout.For(type).Fields)
         {
-            var keepEdge = retained || policy.GetFieldRule(field).Strategy != GraphFieldAction.Copy;
+            var keepEdge = retained ||
+                           policy.GetFieldRule(field).Strategy is GraphFieldAction.Keep or GraphFieldAction.Reset;
             Visit(field.FieldType, () => field.GetValue(read()), $"{path}.{field.DeclaringType!.Name}.{field.Name}", selectorCopier, keepEdge);
         }
     }

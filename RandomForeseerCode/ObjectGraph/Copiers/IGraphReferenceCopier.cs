@@ -9,10 +9,15 @@ namespace RandomForeseer.ObjectGraph.Copiers;
 internal interface IGraphReferenceCopier
 {
     /// <summary>Creates a fresh, non-null object of the source's exact runtime type, without recursively copying children.</summary>
-    /// <remarks>The framework registers the returned identity before calling Populate.</remarks>
+    /// <remarks>
+    /// Ordinary copies register this identity before Populate. A field-owned copy is reached only
+    /// through its owner.
+    /// </remarks>
     object Allocate(object source);
 
-    /// <summary>Copies contents into the registered destination using the copier for recursive children.</summary>
+    /// <summary>
+    /// Copies contents into the allocated destination using the copier for recursive children.
+    /// </summary>
     /// <remarks>
     /// Keep the destination identity. Recursive results may still be unfinished; do not run business methods on them.
     /// Hash adapters must establish indexes here and require stable key hash/equality even for unfinished cycle results.

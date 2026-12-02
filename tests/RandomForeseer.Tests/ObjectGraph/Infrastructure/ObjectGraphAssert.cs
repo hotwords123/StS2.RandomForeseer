@@ -64,9 +64,15 @@ internal static class ObjectGraphAssert
         // Resolve selectors with the capture's policy/context; this checker never asks the copier to copy anything.
         private readonly PredictionGraphCopier _selectorCopier = new(scope, policy, context);
         private readonly HashSet<object> _visited = new(ReferenceEqualityComparer.Instance);
+        private readonly HashSet<object> _ownedCopies = new(ReferenceEqualityComparer.Instance);
         public List<Boundary> Boundaries { get; } = [];
 
-        public void Storage(Type type, object? source, object? clone, string path)
+        public void Storage(
+            Type type,
+            object? source,
+            object? clone,
+            string path,
+            bool owned = false)
         {
             if (type.IsValueType)
             {
@@ -93,11 +99,27 @@ internal static class ObjectGraphAssert
 
             Check(action == GraphReferenceAction.Clone, path, "policy rejects this reference");
             Check(!ReferenceEquals(source, clone), path, "mutable source reference leaked into clone");
-            Check(scope.TryGetClone(source, out var mapped) && ReferenceEquals(mapped, clone), path, "source-to-clone alias mismatch");
-            Check(scope.TryGetSource(clone, out var original) && ReferenceEquals(original, source), path, "clone-to-source identity mismatch");
-            if (!_visited.Add(source))
+            if (owned)
             {
-                return;
+                Check(!scope.TryGetClone(source, out _), path, "owned source was indexed");
+                Check(!scope.TryGetSource(clone, out _), path, "owned copy was indexed");
+                Check(_visited.Add(source), path, "owned source has another incoming copy edge");
+                Check(_ownedCopies.Add(clone), path, "owned fields share a copy");
+            }
+            else
+            {
+                Check(
+                    scope.TryGetClone(source, out var mapped) && ReferenceEquals(mapped, clone),
+                    path,
+                    "source-to-clone alias mismatch");
+                Check(
+                    scope.TryGetSource(clone, out var original) && ReferenceEquals(original, source),
+                    path,
+                    "clone-to-source identity mismatch");
+                if (!_visited.Add(source))
+                {
+                    return;
+                }
             }
 
             if (source is Array array && rule.Copier?.GetType() ==
@@ -194,6 +216,10 @@ internal static class ObjectGraphAssert
                     case GraphFieldAction.Copy:
                         Storage(field.FieldType, original, copied, edge);
                         break;
+                    case GraphFieldAction.CopyOwned:
+                        Storage(field.FieldType, original, copied, edge, owned: true);
+                        break;
+
                     case GraphFieldAction.Keep:
                         Retained(field.FieldType, original, copied, edge);
                         Boundaries.Add(new(edge, match.Id));

@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
+using RandomForeseer.ObjectGraph.Policies;
 
 namespace RandomForeseer.ObjectGraph.Plans;
 
@@ -14,7 +15,11 @@ internal static class GraphExecutionCompiler
         genericParameterCount: 1,
         types: [Type.MakeGenericMethodParameter(0), typeof(string)])!;
 
-    /// <summary>Fills a registered shallow copy, including an existing boxed value.</summary>
+    private static readonly MethodInfo CopyOwnedMethod = typeof(PredictionGraphCopier).GetMethod(
+        nameof(PredictionGraphCopier.CopyOwned),
+        BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+    /// <summary>Fills a shallow copy, including an existing boxed value.</summary>
     internal delegate void ObjectPopulator(object source, object clone, PredictionGraphCopier copier);
 
     /// <summary>Copies inline value storage through a typed local and returns the populated value.</summary>
@@ -31,7 +36,7 @@ internal static class GraphExecutionCompiler
             skipVisibility: true);
         var il = method.GetILGenerator();
 
-        // unbox yields a managed pointer into the registered box, so stfld updates that same identity.
+        // unbox yields a managed pointer into the copied box, so stfld updates that same identity.
         var storageType = plan.Type.IsValueType ? plan.Type.MakeByRefType() : plan.Type;
         var source = il.DeclareLocal(storageType);
         var clone = il.DeclareLocal(storageType);
@@ -106,7 +111,7 @@ internal static class GraphExecutionCompiler
             // C# represents volatile with a required modifier; IL uses a prefix on each field access.
             var isVolatile = field.GetRequiredCustomModifiers().Contains(typeof(IsVolatile));
 
-            if (plan.Reset)
+            if (plan.Action == GraphFieldAction.Reset)
             {
                 // initobj produces default(TField) for both reference and value fields.
                 il.Emit(OpCodes.Ldloca, value);
@@ -133,17 +138,19 @@ internal static class GraphExecutionCompiler
 
             // Keep the destination below the value-producing instructions for the final stfld.
             loadClone();
-            if (plan.Reset)
+            if (plan.Action == GraphFieldAction.Reset)
             {
                 il.Emit(OpCodes.Ldloc, value);
             }
             else
             {
-                // copier.CopyChild<TField>(value, fieldName) leaves the copied value above the destination.
+                var method = plan.Action == GraphFieldAction.CopyOwned
+                    ? CopyOwnedMethod
+                    : CopyChildMethod;
                 il.Emit(OpCodes.Ldarg, copierArgument);
                 il.Emit(OpCodes.Ldloc, value);
                 il.Emit(OpCodes.Ldstr, field.Name);
-                il.Emit(OpCodes.Call, CopyChildMethod.MakeGenericMethod(field.FieldType));
+                il.Emit(OpCodes.Call, method.MakeGenericMethod(field.FieldType));
             }
 
             if (isVolatile)
