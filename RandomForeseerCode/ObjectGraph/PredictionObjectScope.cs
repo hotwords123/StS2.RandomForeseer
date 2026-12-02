@@ -7,11 +7,15 @@ namespace RandomForeseer.ObjectGraph;
 /// Queries never copy or populate objects. Shared leaves and inline values are not registered; cloned real boxes are.
 /// Use one stable copier/policy per scope. All queries require non-null arguments and fail after disposal.
 /// </remarks>
-internal sealed class PredictionObjectScope : IDisposable
+internal sealed class PredictionObjectScope(int capacity) : IDisposable
 {
-    private readonly Dictionary<object, object> _sourceToClone = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<object, object> _sourceToClone = new(capacity, ReferenceEqualityComparer.Instance);
     private Dictionary<object, object>? _cloneToSource;
     private bool _disposed;
+
+    public PredictionObjectScope() : this(0)
+    {
+    }
 
     /// <summary>Registers a fresh same-runtime-type identity before its contents are populated.</summary>
     /// <remarks>Framework only. Both arguments must be non-null and distinct, with no existing source or destination mapping.</remarks>
