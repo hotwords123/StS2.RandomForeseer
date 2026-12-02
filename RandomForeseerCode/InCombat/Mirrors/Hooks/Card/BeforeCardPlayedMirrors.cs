@@ -87,7 +87,7 @@ internal static class BeforeCardPlayedMirrors
             return;
         }
 
-        var state = context.StateStore.Get(power, () => new StretchPredictionState(power));
+        var state = context.StateStore.Get<StretchPredictionState>(power);
         if (state.Play is null)
         {
             state.Play = context.CardPlay;
@@ -174,7 +174,7 @@ internal static class BeforeCardPlayedMirrors
             return;
         }
 
-        state.CardToClone = context.Card.Original;
+        state.CardToClone = context.Card;
     }
 
     private static void HandleImitationLearningPower(
@@ -375,7 +375,7 @@ internal sealed class JugglingPredictionState(JugglingPower power)
     public int AttacksPlayedThisTurn { get; set; } =
         power.GetInternalData<JugglingPower.Data>().attacksPlayedThisTurn;
 
-    public CardModel? CardToClone { get; set; } = power.GetInternalData<JugglingPower.Data>().cardToClone;
+    public PredictedCard? CardToClone { get; set; }
 }
 
 internal sealed class MusicBoxPredictionState(MusicBox relic)

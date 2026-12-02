@@ -54,11 +54,11 @@ internal sealed class EncorePredictionState(EncorePower power)
         power.GetInternalData<EncorePower.Data>().numberOfCardsPlayedSinceApplied;
 }
 
-internal sealed class StretchPredictionState(StretchPower power)
+internal sealed class StretchPredictionState
 {
-    public CardPlay? Play { get; set; } = power.GetInternalData<StretchPower.Data>().cardPlay;
+    public CardPlay? Play { get; set; }
 
-    public int StartingAmount { get; set; } = power.GetInternalData<StretchPower.Data>().amountWhenCardStarted;
+    public int StartingAmount { get; set; }
 
-    public bool GaveBonus { get; set; } = power.GetInternalData<StretchPower.Data>().gaveBonusBlock;
+    public bool GaveBonus { get; set; }
 }

@@ -234,7 +234,7 @@ internal static class AfterCardPlayedMirrors
 
     private static void HandleStretchPower(StretchPower power, AfterCardPlayedMirrorContext context)
     {
-        var state = context.StateStore.Get(power, () => new StretchPredictionState(power));
+        var state = context.StateStore.Get<StretchPredictionState>(power);
         if (state.Play != context.CardPlay)
         {
             return;
@@ -662,7 +662,7 @@ internal static class AfterCardPlayedMirrors
     private static void HandleJugglingPower(JugglingPower power, AfterCardPlayedMirrorContext context)
     {
         var state = context.StateStore.Get(power, () => new JugglingPredictionState(power));
-        if (!context.Card.References(state.CardToClone))
+        if (context.Card != state.CardToClone)
         {
             return;
         }

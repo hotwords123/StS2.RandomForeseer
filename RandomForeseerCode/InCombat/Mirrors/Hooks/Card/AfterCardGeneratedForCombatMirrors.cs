@@ -99,7 +99,7 @@ internal static class AfterCardGeneratedForCombatMirrors
             return;
         }
 
-        var state = context.StateStore.Get(power, () => new SoulboundPredictionState(power));
+        var state = context.StateStore.Get<SoulboundPredictionState>(power);
         if (state.IsAddingSoul)
         {
             return;
@@ -170,9 +170,9 @@ internal sealed class AfterCardGeneratedForCombatMirrorContext : CombatCardMirro
     public required Player? Creator { get; init; }
 }
 
-internal sealed class SoulboundPredictionState(SoulboundPower power)
+internal sealed class SoulboundPredictionState
 {
-    public bool IsAddingSoul { get; set; } = power._isAddingSoul;
+    public bool IsAddingSoul { get; set; }
 }
 
 internal sealed class RegalitePredictionState(Regalite relic)

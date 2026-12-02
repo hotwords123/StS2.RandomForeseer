@@ -92,7 +92,7 @@ internal static class ModifyBlockMirrors
             return 0;
         }
 
-        var state = context.StateStore.Get(power, () => new StretchPredictionState(power));
+        var state = context.StateStore.Get<StretchPredictionState>(power);
         if (state.Play is not null && state.Play != context.CardPlay)
         {
             return 0;
