@@ -126,6 +126,7 @@ internal static class ModifyHpLostMirrors
     {
         var registry = new Registry(ModifyHpLostBeforeOstyLate);
 
+        registry.Register<HardToKillPower>(HandleHardToKillPower);
         registry.Register<HardenedShellPower>(HandleHardenedShellPower);
 
         return registry;
@@ -139,6 +140,13 @@ internal static class ModifyHpLostMirrors
         registry.Register<IntangiblePower>(HandleIntangiblePower);
 
         return registry;
+    }
+
+    private static decimal HandleHardToKillPower(HardToKillPower power, ModifyHpLostMirrorContext context)
+    {
+        return context.Target == power.Owner && context.Amount != 0m
+            ? Math.Min(context.Amount, context.State.GetPowerAmount(power))
+            : context.Amount;
     }
 
     private static decimal HandleHardenedShellPower(

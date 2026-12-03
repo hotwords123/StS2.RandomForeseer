@@ -260,6 +260,9 @@ on an entering card.
 
 | Model | 中文名 | Original effect | Prediction status |
 | --- | --- | --- | --- |
+| `BorrowedTimePower` | 预借时间 | Increases the owner's card costs by its amount. | Uses the predicted power amount. |
+| `CuriousPower` | 好奇 | Reduces the owner's positive Power card costs by its amount, to a minimum of zero. | Uses the predicted power amount. |
+| `TangledPower` | 缠结 | Increases the owner's Entangled card costs by its amount. | Checks the predicted card's affliction and uses the predicted power amount. |
 | `ChoLimbs` | 啾 四肢 | Reduces its own positive cost by 2 when a Wah or Ki play has started this turn. | The adapter matches original/preview identity and reads combined live/shadow started melody history. |
 | `Coda` | 终曲 | Reduces its own positive cost by 2 for each melody type whose play has started. | The adapter matches original/preview identity and reads combined live/shadow started melody history. |
 

@@ -165,7 +165,7 @@ against `MadScience.OnPlay`, `ExecuteAttack`, `ExecuteSkill`, `ExecutePower` and
 | Skill | Wisdom / 智慧 | Covered: block first, then `WisdomCards.IntValue` draws through shadow piles, shuffle and draw hooks. Does not use the standard `Cards` var. |
 | Skill | Chaos / 混沌 | Covered: block, then generate one random character card, free this turn, into the shadow hand. |
 | Power | Expertise / 专长 | Not mirrored. Needs Strength then Dexterity from the variant's custom vars. |
-| Power | Curious / 好奇 | Not mirrored. Needs `CuriousPower` application and prediction-aware cost reduction for subsequent Power cards. |
+| Power | Curious / 好奇 | The energy-cost hook already reduces subsequent Power card costs using the predicted `CuriousPower` amount. This variant still needs to apply `CuriousPower`. |
 | Power | Improvement / 精进 | Not mirrored. Its random deck upgrade runs in `ImprovementPower.AfterCombatEnd`, outside the current card-play simulation boundary. |
 
 Uncovered variants still skip their entire `OnPlay` body and record `MethodMirrorIncomplete`; the exact Mad Science

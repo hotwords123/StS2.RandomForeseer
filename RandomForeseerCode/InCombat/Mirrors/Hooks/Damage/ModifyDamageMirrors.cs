@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
+using MegaCrit.Sts2.Core.Models.Monsters;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.ValueProps;
@@ -85,9 +86,13 @@ internal static class ModifyDamageMirrors
     {
         var registry = new Registry(ModifyDamageAdditive);
 
+        registry.Register<AccuracyPower>(HandleAccuracyPower);
+        registry.Register<CalcifyPower>(HandleCalcifyPower);
+        registry.Register<LeadershipPower>(HandleLeadershipPower);
         registry.Register<OneForAllPower>(HandleOneForAllPower);
         registry.Register<PhantomBladesPower>(HandlePhantomBladesPower);
         registry.Register<StrengthPower>(HandleStrengthPower);
+        registry.Register<TaintedPower>(HandleTaintedPower);
         registry.Register<VigorPower>(VigorPowerMirrors.ModifyDamageAdditive);
 
         return registry;
@@ -97,16 +102,25 @@ internal static class ModifyDamageMirrors
     {
         var registry = new Registry(ModifyDamageMultiplicative);
 
+        registry.Register<ColossusPower>(HandleColossusPower);
+        registry.Register<DislikeYouPower>(HandleDislikeYouPower);
+        registry.Register<FlankingPower>(HandleFlankingPower);
         registry.Register<GigantificationPower>(GigantificationPowerMirrors.ModifyDamageMultiplicative);
+        registry.Register<HangPower>(HandleHangPower);
+        registry.Register<HoningPower>(HandleHoningPower);
         registry.Register<InterceptPower>(HandleInterceptPower);
+        registry.Register<KnockdownPower>(HandleKnockdownPower);
         registry.Register<LethalityPower>(HandleLethalityPower);
+        registry.Register<SerratedArrowsPower>(HandleSerratedArrowsPower);
         registry.Register<SlowPower>(HandleSlowPower);
         registry.Register<SurroundedPower>(HandleSurroundedPower);
+        registry.Register<TrackingPower>(HandleTrackingPower);
         registry.Register<VulnerablePower>(HandleVulnerablePower);
         registry.Register<WahHammer>(HandleWahHammer);
         registry.Register<WeakPower>(HandleWeakPower);
 
         registry.Register<PenNib>(HandlePenNib);
+        registry.Register<UndyingSigil>(HandleUndyingSigil);
 
         return registry;
     }
@@ -117,6 +131,30 @@ internal static class ModifyDamageMirrors
                context.State.HasPower<ImpaledPower>(target)
             ? 2m
             : 1m;
+    }
+
+    private static decimal HandleAccuracyPower(AccuracyPower power, ModifyDamageMirrorContext context)
+    {
+        return context.Dealer == power.Owner && context.Props.IsPoweredAttack() &&
+               context.CardSource?.Preview.Tags.Contains(CardTag.Shiv) == true
+            ? context.State.GetPowerAmount(power)
+            : 0;
+    }
+
+    private static decimal HandleCalcifyPower(CalcifyPower power, ModifyDamageMirrorContext context)
+    {
+        return context.Dealer is { Monster: Osty } dealer && dealer.PetOwner?.Creature == power.Owner &&
+               context.Props.IsPoweredAttack()
+            ? context.State.GetPowerAmount(power)
+            : 0;
+    }
+
+    private static decimal HandleLeadershipPower(LeadershipPower power, ModifyDamageMirrorContext context)
+    {
+        return context.Dealer is { } dealer && dealer != power.Owner && dealer.Side == power.Owner.Side &&
+               context.Props.IsPoweredAttack()
+            ? context.State.GetPowerAmount(power)
+            : 0;
     }
 
     private static decimal HandleOneForAllPower(OneForAllPower power, ModifyDamageMirrorContext context)
@@ -159,6 +197,51 @@ internal static class ModifyDamageMirrors
             : 0;
     }
 
+    private static decimal HandleTaintedPower(TaintedPower power, ModifyDamageMirrorContext context)
+    {
+        return context.Target == power.Owner && context.Props.IsPoweredAttack()
+            ? context.State.GetPowerAmount(power)
+            : 0;
+    }
+
+    private static decimal HandleColossusPower(ColossusPower power, ModifyDamageMirrorContext context)
+    {
+        return context.Target == power.Owner && context.Props.IsPoweredAttack() &&
+               context.Dealer is { } dealer && context.State.HasPower<VulnerablePower>(dealer)
+            ? power.DynamicVars["DamageDecrease"].BaseValue
+            : 1;
+    }
+
+    private static decimal HandleDislikeYouPower(DislikeYouPower power, ModifyDamageMirrorContext context)
+    {
+        return context.Target == power.Owner && context.Props.IsPoweredAttack() &&
+               context.Props.HasFlag(ValueProp.FromArrow)
+            ? 1 + context.State.GetPowerAmount(power) / 100m
+            : 1;
+    }
+
+    private static decimal HandleFlankingPower(FlankingPower power, ModifyDamageMirrorContext context)
+    {
+        return context.Target == power.Owner && context.Props.IsPoweredAttack() && context.Dealer != power.Applier
+            ? context.State.GetPowerAmount(power)
+            : 1;
+    }
+
+    private static decimal HandleHangPower(HangPower power, ModifyDamageMirrorContext context)
+    {
+        return context.Target == power.Owner && context.CardSource?.Preview is Hang
+            ? context.State.GetPowerAmount(power)
+            : 1;
+    }
+
+    private static decimal HandleHoningPower(HoningPower power, ModifyDamageMirrorContext context)
+    {
+        return context.Dealer == power.Owner && context.Props.IsPoweredAttack() &&
+               context.Props.HasFlag(ValueProp.FromArrow)
+            ? 1 + context.State.GetPowerAmount(power) / 100m
+            : 1;
+    }
+
     private static decimal HandleInterceptPower(InterceptPower power, ModifyDamageMirrorContext context)
     {
         if (context.Target != power.Owner || !context.Props.IsPoweredAttack())
@@ -168,6 +251,13 @@ internal static class ModifyDamageMirrors
 
         var state = context.StateStore.Get(power, () => new InterceptPredictionState(power));
         return state.CoveredCreatures.Count + 1;
+    }
+
+    private static decimal HandleKnockdownPower(KnockdownPower power, ModifyDamageMirrorContext context)
+    {
+        return context.Target == power.Owner && context.Props.IsPoweredAttack() && context.Dealer != power.Applier
+            ? context.State.GetPowerAmount(power)
+            : 1;
     }
 
     private static decimal HandleLethalityPower(LethalityPower power, ModifyDamageMirrorContext context)
@@ -192,6 +282,15 @@ internal static class ModifyDamageMirrors
         return attacksStarted > (isInPlay && context.CardPlay is not null ? 1 : 0)
             ? 1
             : 1 + context.State.GetPowerAmount(power) / 100m;
+    }
+
+    private static decimal HandleSerratedArrowsPower(SerratedArrowsPower power, ModifyDamageMirrorContext context)
+    {
+        return context.Props.IsPoweredAttack() && context.Dealer is { } dealer &&
+               (dealer == power.Owner || power.Owner.Pets.Contains(dealer)) &&
+               context.Target is { } target && context.State.HasPower<ImpaledPower>(target)
+            ? 1 + context.State.GetPowerAmount(power) / 100m
+            : 1;
     }
 
     private static decimal HandleSlowPower(SlowPower power, ModifyDamageMirrorContext context)
@@ -222,6 +321,15 @@ internal static class ModifyDamageMirrors
                 when context.State.HasPower<BackAttackRightPower>(context.Dealer) => 1.5m,
             _ => 1
         };
+    }
+
+    private static decimal HandleTrackingPower(TrackingPower power, ModifyDamageMirrorContext context)
+    {
+        return context.Props.IsPoweredAttack() && context.CardSource is not null && context.Dealer is { } dealer &&
+               (dealer == power.Owner || power.Owner.Pets.Contains(dealer)) &&
+               context.Target is { } target && context.State.HasPower<WeakPower>(target)
+            ? 1 + context.State.GetPowerAmount(power) / 100m
+            : 1;
     }
 
     private static decimal HandleVulnerablePower(VulnerablePower power, ModifyDamageMirrorContext context)
@@ -301,6 +409,15 @@ internal static class ModifyDamageMirrors
             state.AttacksPlayed == 9
                 ? 2
                 : 1;
+    }
+
+    private static decimal HandleUndyingSigil(UndyingSigil relic, ModifyDamageMirrorContext context)
+    {
+        return context.Dealer is { } dealer && context.Target == relic.Owner.Creature &&
+               dealer != relic.Owner.Creature && context.Props.IsPoweredAttack() &&
+               context.State.GetCreature(dealer).CurrentHp <= context.State.GetPowerAmount<DoomPower>(dealer)
+            ? relic.DynamicVars["DamageDecrease"].BaseValue
+            : 1;
     }
 }
 

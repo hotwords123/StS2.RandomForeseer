@@ -70,6 +70,7 @@ internal static class ModifyBlockMirrors
     {
         var registry = new Registry(ModifyBlockAdditive);
         registry.Register<DexterityPower>(HandleDexterityPower);
+        registry.Register<FastenPower>(HandleFastenPower);
         registry.Register<StretchPower>(HandleStretchPower);
         return registry;
     }
@@ -79,6 +80,7 @@ internal static class ModifyBlockMirrors
         var registry = new Registry(ModifyBlockMultiplicative);
 
         registry.Register<PaelsLegion>(HandlePaelsLegion);
+        registry.Register<ShadowmeldPower>(HandleShadowmeldPower);
         registry.Register<Vambrace>(HandleVambrace);
         registry.Register<UnmovablePower>(HandleUnmovablePower);
 
@@ -89,6 +91,14 @@ internal static class ModifyBlockMirrors
     {
         var source = context.CardSource?.Preview.Owner.Creature ?? context.Target;
         return source == power.Owner && context.Props.IsPoweredCardOrMonsterMoveBlock()
+            ? context.State.GetPowerAmount(power)
+            : 0;
+    }
+
+    private static decimal HandleFastenPower(FastenPower power, ModifyBlockMirrorContext context)
+    {
+        return context.Target == power.Owner && context.Props.IsPoweredCardOrMonsterMoveBlock() &&
+               context.CardSource?.Preview.Tags.Contains(CardTag.Defend) != false
             ? context.State.GetPowerAmount(power)
             : 0;
     }
@@ -119,6 +129,13 @@ internal static class ModifyBlockMirrors
 
         state.GaveBonus = true;
         return state.StartingAmount;
+    }
+
+    private static decimal HandleShadowmeldPower(ShadowmeldPower power, ModifyBlockMirrorContext context)
+    {
+        return context.Target == power.Owner
+            ? (decimal)Math.Pow(2.0, context.State.GetPowerAmount(power))
+            : 1m;
     }
 
     private static decimal HandleUnmovablePower(UnmovablePower power, ModifyBlockMirrorContext context)

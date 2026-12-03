@@ -31,7 +31,7 @@ play count after being exhausted, matching vanilla state consumption even though
 | `KiVersePower` | 叽 诗句 | The next owner cards tagged Wah or Cho play once more. | Uses the original modifier. If selected, it consumes one stack. Owner side-end removes the power. |
 | `OneTwoPunchPower` | 连环拳 | The next configured owner Attacks play one additional time. | Uses the original modifier. If selected, it consumes one stack. |
 | `SignalBoostPower` | 信号增强 | The next configured owner Powers play one additional time. | Uses the original modifier. If selected, it consumes one stack. |
-| `TagTeamPower` | 多人组队 | Another player's next qualifying Attack against the owner plays additional times equal to amount, then removes this power. | Uses the original modifier and removes the selected instance after modifying the play count. |
+| `TagTeamPower` | 多人组队 | An Attack played by someone other than the applier gains replays if it targets the power owner or all enemies. | Adds the selected instance's predicted amount and removes that instance after modifying the play count. |
 | `ThrowingAxe` | 投斧 | The owner's first card each combat plays one additional time. | Implemented with a prediction-local used-this-combat flag. |
 
 ## Parity notes

@@ -86,17 +86,17 @@ consumers documented below.
 
 | Model | 中文名 | Original effect | Current mirror status |
 | --- | --- | --- | --- |
-| `AccuracyPower` | 精准 | Owner's powered Shiv attacks gain flat damage. | Implemented by original hook. |
-| `CalcifyPower` | 钙化 | Owner's Osty powered attacks gain flat damage. | Implemented by original hook. |
+| `AccuracyPower` | 精准 | Owner's powered Shiv attacks gain flat damage. | Adds the predicted stack count. |
+| `CalcifyPower` | 钙化 | Owner's Osty powered attacks gain flat damage. | Adds the predicted stack count. |
 | `FakeStrikeDummy` | 打击木偶？？？ | Owner Strike-tag attacks gain flat damage. | Implemented by original hook. |
-| `LeadershipPower` | 领袖气质 | Owner buffs allied powered attacks by flat damage. | Implemented by original hook. |
+| `LeadershipPower` | 领袖气质 | Owner buffs other allies' powered attacks by flat damage. | Adds the predicted stack count when a same-side dealer is present. |
 | `MiniatureCannon` | 微型大炮 | Owner upgraded-card powered attacks gain flat damage. | Implemented by original hook. |
 | `MysticLighter` | 神秘打火机 | Owner enchanted-card powered attacks gain flat damage. | Implemented by original hook. |
 | `OneForAllPower` | 一心化万 | Owner's powered non-X attacks gain flat damage when manual play spends zero energy or autoplay has zero EnergyValue; null-play previews check current modified cost. | Adds the predicted stack count after checking manual EnergySpent, autoplay EnergyValue, or the predicted cost for a null-play preview. |
 | `PhantomBladesPower` | 幻影之刃 | Owner's first Shiv attack this turn gains flat damage. | Exact additive adapter combines live current-turn and predicted finished-card history, filtered by player and Shiv tag. Started-but-unfinished Shivs do not consume the bonus. |
 | `StrikeDummy` | 打击木偶 | Owner Strike-tag attacks gain flat damage. | Implemented by original hook. |
 | `StrengthPower` | 力量 | Owner powered attacks gain flat damage; negative amounts reduce damage. | Reads the predicted Strength amount of the dealer. |
-| `TaintedPower` | 污染 | Powered attacks against owner gain flat damage. | Implemented by original hook. |
+| `TaintedPower` | 污染 | Powered attacks against owner gain flat damage. | Adds the predicted stack count. |
 | `VigorPower` | 活力 | Owner's next powered attack gains flat damage, usually scoped by `BeforeAttack`/`AfterAttack`. | Implemented by a prediction-aware additive adapter using the selected attack and shadow amount shared with the attack hooks. |
 | `AimPower` | 瞄准 | Adds Aim to the selected powered arrow attack, including HeavyShot scaling. | Deferred with the arrow domain. Predictions still read live command/amount state for Aim, Impaled and arrow slots. |
 
@@ -104,27 +104,30 @@ consumers documented below.
 
 | Model | 中文名 | Original effect | Current mirror status |
 | --- | --- | --- | --- |
-| `ColossusPower` | 巨像 | Powered attacks from Vulnerable dealers against owner are reduced. | Implemented by original hook. |
+| `ColossusPower` | 巨像 | Powered attacks from Vulnerable dealers against owner are reduced. | Checks the dealer's predicted Vulnerable before applying the configured reduction. |
 | `ConquerorPower` | 征服者 | `SovereignBlade` powered attacks against owner are doubled. | Implemented by original hook. |
 | `CoveredPower` | 掩护 | Powered attacks against owner are reduced to zero. | Implemented by original hook. |
+| `DislikeYouPower` | 不喜欢你 | Powered arrow attacks against owner gain percentage damage. | Uses the predicted stack count as the bonus percentage. |
 | `DoubleDamagePower` | 双倍伤害 | Owner or pet powered card attacks are doubled. | Uses the original multiplier until the power expires at owner side-end. |
-| `FlankingPower` | 夹击 | Powered attacks against owner are multiplied unless dealt by applier. | Implemented by original hook. |
+| `FlankingPower` | 夹击 | Powered attacks against owner are multiplied unless dealt by applier. | Uses the predicted stack count as the multiplier. |
 | `FlutterPower` | 振翅 | Powered attacks against owner are reduced by configured percentage. | Uses the original multiplier until an unblocked powered hit consumes the last stack. |
 | `GigantificationPower` | 超巨化 | Owner's powered attack card is tripled, usually scoped by `BeforeAttack`/`AfterAttack`. | The multiplier uses the attack selected by the prediction's attack hooks. |
 | `GuardedPower` | 护卫 | Powered attacks against owner are halved. | Uses the original multiplier until predicted removal on applier death. |
-| `HangPower` | 吊杀 | `Hang` damage against owner is multiplied by amount. | Implemented by original hook. |
+| `HangPower` | 吊杀 | `Hang` damage against owner is multiplied by amount. | Uses the predicted stack count as the multiplier. |
+| `HoningPower` | 磨砺 | Owner's powered arrow attacks gain percentage damage. | Uses the predicted stack count as the bonus percentage. |
 | `InterceptPower` | 拦截 | Powered attacks against owner are multiplied by one plus the covered-creature count. | Uses the power's covered-creature list with predicted Covered removals applied. |
-| `KnockdownPower` | 击倒 | Powered attacks against owner are multiplied unless dealt by applier. | Implemented by original hook. |
+| `KnockdownPower` | 击倒 | Powered attacks against owner are multiplied unless dealt by applier. | Uses the predicted stack count as the multiplier. |
 | `LethalityPower` | 致死性 | Owner's first Attack card this turn deals bonus powered damage. | Exact multiplier combines live current-turn and predicted started-card history, filtered by player and Attack type. Excludes the current Play-pile card from that count only for a non-null CardPlay; replay exclusion still uses its shadow pile and preview play index. |
 | `PenNib` | 钢笔尖 | Owner's every tenth Attack card is doubled. | Prediction-aware multiplier uses the shadow counter and original card identity shared with the before/after card hooks, matching vanilla's card-identity selection. |
+| `SerratedArrowsPower` | 锯齿箭矢 | Owner or pet powered attacks against Impaled targets gain percentage damage. | Checks predicted Impaled on the target and uses the predicted stack count as the bonus percentage. |
 | `ShrinkPower` | 缩小 | Owner's powered attacks are reduced. | Uses the original multiplier until expiry or removal by its death hook. Negative duration is indefinite. |
 | `SlowPower` | 缓慢 | Powered attacks against owner scale up with cards played this turn. | Implemented by a prediction-aware multiplier reading the shadow card-play count. |
 | `SoarPower` | 翱翔 | Powered attacks against owner are reduced by configured percentage. | Implemented by original hook. |
 | `SurroundedPower` | 遭到包围 | Back attacks against owner are multiplied. | Implemented by a prediction-aware multiplier reading the facing updated by the simulated targeted card. |
 | `WahHammer` | 哇 战锤 | Doubles its own damage against a target with ImpaledPower. | Exact adapter matches either original or preview source identity through PredictedCard.References, then checks the target's predicted ImpaledPower membership. Arrow hit and dislodge effects remain unmirrored. |
 | `TankPower` | 肉盾 | Powered attacks against owner deal 50% more damage. | Implemented by original hook. |
-| `TrackingPower` | 跟踪 | Owner or pet powered card attacks against Weak targets are multiplied. | Implemented by original hook. |
-| `UndyingSigil` | 不死符文 | Incoming powered attacks from dealers whose Doom is at least their HP are reduced. | Original hook retained. Enemy attacks are outside the current prediction scope, so no dedicated shadow-HP adapter is needed. |
+| `TrackingPower` | 跟踪 | Owner or pet powered card attacks against Weak targets are multiplied. | Checks predicted Weak on the target and uses the predicted stack count as the bonus percentage. |
+| `UndyingSigil` | 不死符文 | Incoming powered attacks from other creatures whose Doom is at least their HP are reduced. | Compares the dealer's predicted HP and Doom stacks before applying the configured reduction. |
 | `VitruvianMinion` | 维特鲁威仆从 | Owner Minion-tag card attacks are doubled. | Implemented by original hook. |
 | `VulnerablePower` | 易伤 | Powered attacks against the owner gain damage. | Applies Paper Phrog, then the dealer's predicted Cruelty stacks (falling back to the pet owner's), then the target's predicted Debilitate. |
 | `WeakPower` | 虚弱 | The owner's powered attacks deal less damage. | Applies the target's Paper Krane before checking the dealer's predicted Debilitate. |
@@ -154,7 +157,7 @@ enum names rather than their numeric bit values.
 
 | Model | 中文名 | Original effect | Current mirror status |
 | --- | --- | --- | --- |
-| `HardToKillPower` | 难以杀灭 | Caps the owner's HP loss by amount before Osty redirection. | Uses the original read-only HP-loss hook. |
+| `HardToKillPower` | 难以杀灭 | Caps the owner's nonzero HP loss before Osty redirection. | Uses the predicted amount as the cap. |
 | `HardenedShellPower` | 硬化外壳 | Caps owner's HP loss by remaining per-turn shell amount before Osty redirection. | Implemented by a prediction-aware late adapter using the per-turn damage counter shared with `AfterDamageReceived`. |
 
 ### ModifyHpLostAfterOsty listeners
@@ -259,7 +262,7 @@ shadow amount read by its late value hook. The BeforeOsty callbacks only flash i
   Registry misses retain the original listener without recording unsupported risk. All predicted histories remain
   local; live history supplies only the pre-existing current-turn plays. Lethality uses started entries; Phantom Blades
   uses finished entries. Simulated history is already scoped to the current turn; only live entries need turn
-  filtering. Their bonus amounts retain the original live reads.
+  filtering. Both bonuses use predicted stack counts.
 - Consuming the final stack removes the power from subsequent listener passes. For example, when Buffer
   prevents HP loss on the first hit, a second hit sees only the remaining Buffer stacks.
 - `HardenedShellPower` and `BeatingRemnant` use shared shadow per-turn damage counters initialized from their live
@@ -279,9 +282,8 @@ shadow amount read by its late value hook. The BeforeOsty callbacks only flash i
   domains stay unchanged. `InterceptPower` counts its prediction-local covered-creature list at the point of damage.
 - `CoveredPower`, `GuardedPower`, and `ShrinkPower` stop contributing after their death listeners remove them.
   `SurroundedPower` death-time facing/back-attack changes still require additional death-hook support.
-- Original value hooks that query a creature's live powers can miss predicted applications and removals. For example,
-  Weak reads Debilitate on the dealer and Vulnerable reads Cruelty on the dealer or its pet owner. These secondary
-  lookups require their own prediction-aware adapters.
+- The registered damage adapters check predicted power membership and amounts for secondary lookups, including
+  Vulnerable for Colossus, Impaled for Serrated Arrows, Weak for Tracking, and Doom for Undying Sigil.
 - Combat-active HP-loss caps use `IsInProgress`, not `IsOverOrEnding`: a killing action may finish its damage/hooks
   until the simulator commits the combat-end safe point.
 

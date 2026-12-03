@@ -1,4 +1,5 @@
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
@@ -48,6 +49,7 @@ internal static class ModifyCardPlayCountMirrors
         var registry = new Registry(ModifyCardPlayCount);
 
         registry.Register<EchoFormPower>(HandleEchoFormPower);
+        registry.Register<TagTeamPower>(HandleTagTeamPower);
 
         registry.Register<ThrowingAxe>(HandleThrowingAxe);
 
@@ -88,6 +90,17 @@ internal static class ModifyCardPlayCountMirrors
 
         return count < context.State.GetPowerAmount(power)
             ? context.PlayCount + 1
+            : context.PlayCount;
+    }
+
+    private static int HandleTagTeamPower(TagTeamPower power, ModifyCardPlayCountMirrorContext context)
+    {
+        var card = context.Card.Preview;
+        return card.Type == CardType.Attack &&
+               card.Owner.Creature != power.Applier &&
+               (card.TargetType == TargetType.AllEnemies ||
+                (card.TargetType == TargetType.AnyEnemy && context.Target == power.Owner))
+            ? context.PlayCount + context.State.GetPowerAmount(power)
             : context.PlayCount;
     }
 

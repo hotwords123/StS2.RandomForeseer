@@ -1,5 +1,6 @@
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Afflictions;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Models.Relics;
@@ -55,6 +56,11 @@ internal static class ModifyEnergyCostInCombatMirrors
     private static Registry CreateRegistry()
     {
         var registry = new Registry(ModifyEnergyCostInCombat);
+
+        registry.Register<BorrowedTimePower>(HandleBorrowedTimePower);
+        registry.Register<CuriousPower>(HandleCuriousPower);
+        registry.Register<TangledPower>(HandleTangledPower);
+
         registry.Register<ChoLimbs>(HandleChoLimbs);
         registry.Register<Coda>(HandleCoda);
         return registry;
@@ -74,6 +80,32 @@ internal static class ModifyEnergyCostInCombatMirrors
         registry.Register<BrilliantScarf>(HandleBrilliantScarf);
 
         return registry;
+    }
+
+    private static decimal HandleBorrowedTimePower(
+        BorrowedTimePower power,
+        ModifyEnergyCostInCombatMirrorContext context)
+    {
+        return context.Card.Preview.Owner.Creature == power.Owner
+            ? context.Cost + context.State.GetPowerAmount(power)
+            : context.Cost;
+    }
+
+    private static decimal HandleCuriousPower(CuriousPower power, ModifyEnergyCostInCombatMirrorContext context)
+    {
+        return context.Card.Preview.Owner.Creature == power.Owner &&
+               context.Card.Preview.Type == CardType.Power &&
+               context.Cost > 0
+            ? Math.Max(0, context.Cost - context.State.GetPowerAmount(power))
+            : context.Cost;
+    }
+
+    private static decimal HandleTangledPower(TangledPower power, ModifyEnergyCostInCombatMirrorContext context)
+    {
+        return context.Card.Preview.Affliction is Entangled &&
+               context.Card.Preview.Owner == power.Owner.Player
+            ? context.Cost + context.State.GetPowerAmount(power)
+            : context.Cost;
     }
 
     private static decimal HandleChoLimbs(ChoLimbs card, ModifyEnergyCostInCombatMirrorContext context)

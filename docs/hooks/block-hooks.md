@@ -37,6 +37,7 @@ Mirror files:
 | Model | 中文名 | Original effect | Current mirror status |
 | --- | --- | --- | --- |
 | `DexterityPower` | 敏捷 | Modifies powered card or monster move Block by the owner's Dexterity. | Reads the card owner's predicted Dexterity, or the target's Dexterity when there is no source card. |
+| `FastenPower` | 勒紧 | Adds its amount to the owner's powered card or monster move block when the source is absent or has the Defend tag. | Uses the predicted amount and checks the source preview's tags. |
 | `StretchPower` | 拉伸 | Adds the starting Stretch amount to qualifying block throughout the selected owner CardPlay, including block from Adroit, then consumes that starting amount after the play. | Exact adapter checks powered block and ownership and shares the selected occurrence and starting amount with before/after card hooks. Null-play previews read the remaining amount when `GainsBlock` accepts the preview card or its enchantment. Nested different plays receive no bonus. The original live gaveBonusBlock write is isolated. |
 
 ## ModifyBlockMultiplicative listeners
@@ -44,6 +45,7 @@ Mirror files:
 | Model | 中文名 | Original effect | Current mirror status |
 | --- | --- | --- | --- |
 | `PaelsLegion` | 佩尔的士兵 | Doubles block while its cooldown allows, then commits the selected card occurrence. | Exact adapter shares shadow cooldown and the exact CardPlay with AfterModifyingBlockAmount/AfterCardPlayed; nested plays cannot borrow pending doubling. |
+| `ShadowmeldPower` | 融入暗影 | Doubles each block gain of its owner once per stack. | Uses the predicted amount as the exponent of 2. |
 | `Vambrace` | 臂甲 | Doubles block once per combat for the selected owner card. | Exact adapter shares shadow triggering-card identity and once-per-combat state with selected-modifier and after-play commits. |
 | `UnmovablePower` | 不动 | Doubles qualifying block up to the configured number of card-play occurrences this turn. | Counts distinct `CardPlay` instances across current-turn live and predicted block gains. Repeated gains in a single play share one count, and gains from the current play do not spend its own eligibility. |
 
@@ -85,7 +87,7 @@ Mirror files:
   `PaelsLegion` doubles only while no play has been selected or the current CardPlay is the selected occurrence;
   nested plays do not borrow the pending outer play's doubling.
 - `AfterModifyingBlockAmount` is a side-effect hook and therefore uses the full action registry for listeners selected
-  by the value passes. `FastenPower` is explicitly ignored because its original effect is visual-only;
+  by the value passes. The `FastenPower` callback is ignored because it only flashes;
   `PaelsLegion` and `Vambrace` commit shadow state. An unregistered override is not executed against the live model and
   records `MethodNotMirrored`, because a Mod listener may change prediction-relevant state.
 
