@@ -136,7 +136,7 @@ internal static class AfterCardDrawnMirrors
             context.PreviewCard.Type == CardType.Status &&
             CountStatusCardsDrawnThisTurn(context.Simulator, player) <= 1)
         {
-            context.Simulator.Draw(player, power.Amount);
+            context.Simulator.Draw(player, context.State.GetPowerAmount(power));
         }
     }
 
@@ -146,7 +146,7 @@ internal static class AfterCardDrawnMirrors
             context.PreviewCard.Owner == player &&
             context.Card.GetKeywords(context.Simulator).Contains(CardKeyword.Ethereal))
         {
-            context.Simulator.Draw(player, power.Amount);
+            context.Simulator.Draw(player, context.State.GetPowerAmount(power));
         }
     }
 
@@ -158,9 +158,9 @@ internal static class AfterCardDrawnMirrors
             // CanAfflict only checks card type, existing affliction, and Unplayable.
             // Vanilla currently has no global hook that adds Unplayable, so preview keywords are sufficient here.
             ModelDb.Affliction<Bound>().CanAfflict(context.PreviewCard) &&
-            CountBoundCardsAfflictedThisTurn(context.Simulator, player) < power.Amount)
+            CountBoundCardsAfflictedThisTurn(context.Simulator, player) < context.State.GetPowerAmount(power))
         {
-            context.Simulator.Afflict<Bound>(context.Card, power.Amount);
+            context.Simulator.Afflict<Bound>(context.Card, context.State.GetPowerAmount(power));
         }
     }
 
@@ -170,7 +170,11 @@ internal static class AfterCardDrawnMirrors
             context.PreviewCard.Owner.Creature == power.Owner &&
             context.PreviewCard.Owner.Creature.Side == context.State.CurrentSide)
         {
-            context.Simulator.Damage(context.State.HittableEnemies, power.Amount, ValueProp.Unpowered, power.Owner);
+            context.Simulator.Damage(
+                context.State.HittableEnemies,
+                context.State.GetPowerAmount(power),
+                ValueProp.Unpowered,
+                power.Owner);
         }
     }
 
@@ -190,7 +194,7 @@ internal static class AfterCardDrawnMirrors
 
             if (target is not null)
             {
-                context.Simulator.Damage(target, power.Amount, ValueProp.Unpowered, power.Owner);
+                context.Simulator.Damage(target, context.State.GetPowerAmount(power), ValueProp.Unpowered, power.Owner);
             }
         }
     }
@@ -229,7 +233,7 @@ internal static class AfterCardDrawnMirrors
             return;
         }
 
-        context.Simulator.GainEnergy(context.PreviewCard.Owner, power.Amount);
+        context.Simulator.GainEnergy(context.PreviewCard.Owner, context.State.GetPowerAmount(power));
         state.CardsLeft = AutomationPower._baseCardsLeft;
     }
 

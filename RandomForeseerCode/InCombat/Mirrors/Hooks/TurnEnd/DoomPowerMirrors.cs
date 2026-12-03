@@ -66,6 +66,6 @@ internal static class DoomPowerMirrors
 
     private static bool IsOwnerDoomed(CombatPredictionState state, DoomPower power)
     {
-        return state.GetCreature(power.Owner).CurrentHp <= power.Amount;
+        return state.GetCreature(power.Owner).CurrentHp <= state.GetPowerAmount(power);
     }
 }

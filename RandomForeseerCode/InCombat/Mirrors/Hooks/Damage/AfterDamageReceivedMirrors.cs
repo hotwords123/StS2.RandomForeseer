@@ -141,7 +141,11 @@ internal static class AfterDamageReceivedMirrors
     {
         if (context.Target == power.Owner && context.Dealer is not null && context.Props.IsPoweredAttack())
         {
-            context.Simulator.Damage(context.Dealer, power.Amount, ValueProp.Unpowered, power.Owner);
+            context.Simulator.Damage(
+                context.Dealer,
+                context.State.GetPowerAmount(power),
+                ValueProp.Unpowered,
+                power.Owner);
         }
     }
 
@@ -165,7 +169,7 @@ internal static class AfterDamageReceivedMirrors
             var state = context.StateStore.Get(power, () => new HardenedShellPredictionState(power));
             state.DamageReceivedThisTurn += context.Result.UnblockedDamage;
 
-            if (state.DamageReceivedThisTurn >= power.Amount)
+            if (state.DamageReceivedThisTurn >= context.State.GetPowerAmount(power))
             {
                 context.State.GetCreature(power.Owner).HpDisplay = HpDisplay.InfiniteWithNumbers;
             }
@@ -178,7 +182,11 @@ internal static class AfterDamageReceivedMirrors
             context.Result.UnblockedDamage > 0 &&
             context.State.CurrentSide == power.Owner.Side)
         {
-            context.Simulator.Damage(context.State.HittableEnemies, power.Amount, ValueProp.Unpowered, power.Owner);
+            context.Simulator.Damage(
+                context.State.HittableEnemies,
+                context.State.GetPowerAmount(power),
+                ValueProp.Unpowered,
+                power.Owner);
         }
     }
 
@@ -197,7 +205,7 @@ internal static class AfterDamageReceivedMirrors
                 context.Simulator.CreateAndAddGeneratedCardsToCombat<Dazed>(
                     player,
                     PileType.Draw,
-                    power.Amount,
+                    context.State.GetPowerAmount(power),
                     creator: null,
                     CardPilePosition.Random);
             }
@@ -207,7 +215,7 @@ internal static class AfterDamageReceivedMirrors
     private static void HandlePlowPower(PlowPower power, AfterDamageReceivedMirrorContext context)
     {
         if (context.Target != power.Owner || context.Result.UnblockedDamage <= 0 ||
-            context.State.GetCreature(power.Owner).CurrentHp > power.Amount)
+            context.State.GetCreature(power.Owner).CurrentHp > context.State.GetPowerAmount(power))
         {
             return;
         }
@@ -255,7 +263,7 @@ internal static class AfterDamageReceivedMirrors
     private static void HandleShriekPower(ShriekPower power, AfterDamageReceivedMirrorContext context)
     {
         if (context.Target == power.Owner && context.Result.UnblockedDamage > 0 &&
-            context.State.GetCreature(power.Owner).CurrentHp <= power.Amount)
+            context.State.GetCreature(power.Owner).CurrentHp <= context.State.GetPowerAmount(power))
         {
             context.Simulator.Stun(power.Owner);
             context.Simulator.RemovePower(power);

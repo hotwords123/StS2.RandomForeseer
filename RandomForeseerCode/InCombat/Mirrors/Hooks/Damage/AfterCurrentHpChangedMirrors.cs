@@ -58,7 +58,7 @@ internal static class AfterCurrentHpChangedMirrors
         {
             context.Simulator.Damage(
                 context.State.HittableEnemies,
-                -context.Delta * power.Amount,
+                -context.Delta * context.State.GetPowerAmount(power),
                 ValueProp.Unblockable | ValueProp.Unpowered,
                 power.Owner);
         }

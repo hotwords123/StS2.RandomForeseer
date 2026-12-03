@@ -106,7 +106,7 @@ internal static class AfterSideTurnEndMirrors
             return;
         }
 
-        for (var i = 0; i < power.Amount; i++)
+        for (var i = 0; i < context.State.GetPowerAmount(power); i++)
         {
             context.Simulator.OrbEvokeLast(player);
         }
@@ -120,7 +120,7 @@ internal static class AfterSideTurnEndMirrors
         }
 
         var state = context.StateStore.Get(power, () => new DarkEmbracePredictionState(power));
-        context.Simulator.Draw(player, power.Amount * state.EtherealCount);
+        context.Simulator.Draw(player, context.State.GetPowerAmount(power) * state.EtherealCount);
         state.EtherealCount = 0;
     }
 
@@ -128,7 +128,11 @@ internal static class AfterSideTurnEndMirrors
     {
         if (context.Participants.Contains(power.Owner))
         {
-            context.Simulator.Damage(power.Owner, power.Amount, DamageProps.nonCardHpLoss, dealer: null);
+            context.Simulator.Damage(
+                power.Owner,
+                context.State.GetPowerAmount(power),
+                DamageProps.nonCardHpLoss,
+                dealer: null);
         }
     }
 
@@ -136,7 +140,11 @@ internal static class AfterSideTurnEndMirrors
     {
         if (context.Participants.Contains(power.Owner))
         {
-            context.Simulator.Damage(power.Owner, power.Amount, ValueProp.Unpowered, power.Owner);
+            context.Simulator.Damage(
+                power.Owner,
+                context.State.GetPowerAmount(power),
+                ValueProp.Unpowered,
+                power.Owner);
         }
     }
 

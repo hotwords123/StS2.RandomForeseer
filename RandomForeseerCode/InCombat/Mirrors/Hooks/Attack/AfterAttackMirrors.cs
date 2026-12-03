@@ -77,7 +77,7 @@ internal static class AfterAttackMirrors
 
         foreach (var group in damageResultsByPlayer)
         {
-            var woundCount = group.Count(result => result.UnblockedDamage > 0) * power.Amount;
+            var woundCount = group.Count(result => result.UnblockedDamage > 0) * context.State.GetPowerAmount(power);
             context.Simulator.AddToCombat<Wound>(group.Key, PileType.Discard, woundCount, creator: null);
         }
     }
@@ -99,7 +99,7 @@ internal static class AfterAttackMirrors
         if (damageResult?.UnblockedDamage > 0)
         {
             state.HasGainedBlockThisTurn = true;
-            context.Simulator.GainBlock(power.Owner, power.Amount, ValueProp.Unpowered);
+            context.Simulator.GainBlock(power.Owner, context.State.GetPowerAmount(power), ValueProp.Unpowered);
         }
     }
 

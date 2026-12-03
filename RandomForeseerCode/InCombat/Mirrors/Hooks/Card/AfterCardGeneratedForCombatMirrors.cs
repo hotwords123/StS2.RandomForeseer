@@ -86,7 +86,7 @@ internal static class AfterCardGeneratedForCombatMirrors
     {
         if (context.Creator?.Creature == power.Owner && context.PreviewCard is Sadness)
         {
-            context.Simulator.GainBlock(power.Owner, power.Amount, ValueProp.Unpowered);
+            context.Simulator.GainBlock(power.Owner, context.State.GetPowerAmount(power), ValueProp.Unpowered);
         }
     }
 
@@ -111,7 +111,7 @@ internal static class AfterCardGeneratedForCombatMirrors
             context.Simulator.CreateAndAddGeneratedCardsToCombat<Soul>(
                 player,
                 PileType.Draw,
-                power.Amount,
+                context.State.GetPowerAmount(power),
                 player,
                 CardPilePosition.Random);
         }
@@ -125,7 +125,7 @@ internal static class AfterCardGeneratedForCombatMirrors
     {
         if (context.Creator?.Creature == power.Owner)
         {
-            context.Simulator.GainBlock(power.Owner, power.Amount, ValueProp.Unpowered);
+            context.Simulator.GainBlock(power.Owner, context.State.GetPowerAmount(power), ValueProp.Unpowered);
         }
     }
 
@@ -134,7 +134,11 @@ internal static class AfterCardGeneratedForCombatMirrors
         if (context.PreviewCard.Type == CardType.Status &&
             context.Creator?.Creature == power.Owner)
         {
-            context.Simulator.Damage(context.State.HittableEnemies, power.Amount, ValueProp.Unpowered, power.Owner);
+            context.Simulator.Damage(
+                context.State.HittableEnemies,
+                context.State.GetPowerAmount(power),
+                ValueProp.Unpowered,
+                power.Owner);
         }
     }
 
@@ -147,7 +151,7 @@ internal static class AfterCardGeneratedForCombatMirrors
             return;
         }
 
-        for (var i = 0; i < power.Amount; i++)
+        for (var i = 0; i < context.State.GetPowerAmount(power); i++)
         {
             var orb = OrbModel.GetRandomOrb(context.Rng.CombatOrbGeneration).ToMutable();
             context.Simulator.OrbChannel(player, orb);

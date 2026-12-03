@@ -91,7 +91,7 @@ internal static class AfterDamageGivenMirrors
         if (context.Dealer == power.Owner && context.Target.IsPlayer &&
             context.Props.IsPoweredAttack() && context.Result.UnblockedDamage > 0)
         {
-            context.Simulator.LoseMaxHp(context.Target, power.Amount, cardSource: null);
+            context.Simulator.LoseMaxHp(context.Target, context.State.GetPowerAmount(power), cardSource: null);
         }
     }
 

@@ -86,7 +86,7 @@ internal static class ModifyCardPlayCountMirrors
             entry.CardPlay.Player.Creature == power.Owner &&
             entry.CardPlay.IsFirstInSeries);
 
-        return count < power.Amount
+        return count < context.State.GetPowerAmount(power)
             ? context.PlayCount + 1
             : context.PlayCount;
     }

@@ -47,7 +47,8 @@ internal static class ModifyStarCostMirrors
     {
         return context.Card.Preview.Owner.Creature == power.Owner &&
             IsInPlayablePile(context) &&
-            context.StateStore.Get(power, () => new VoidFormPredictionState(power)).CardsPlayedThisTurn < power.Amount
+            context.StateStore.Get(power, () => new VoidFormPredictionState(power)).CardsPlayedThisTurn <
+            context.State.GetPowerAmount(power)
                 ? 0
                 : context.Cost;
     }

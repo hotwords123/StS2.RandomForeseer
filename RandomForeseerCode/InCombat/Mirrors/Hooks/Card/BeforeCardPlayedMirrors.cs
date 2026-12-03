@@ -107,14 +107,14 @@ internal static class BeforeCardPlayedMirrors
 
     private static void HandleAfterimagePower(AfterimagePower power, BeforeCardPlayedMirrorContext context)
     {
-        RecordCardPlayAmountIfOwner(power, context, power.Amount);
+        RecordCardPlayAmountIfOwner(power, context, context.State.GetPowerAmount(power));
     }
 
     private static void HandleCalamityPower(CalamityPower power, BeforeCardPlayedMirrorContext context)
     {
         if (context.PreviewCard.Type == CardType.Attack)
         {
-            RecordCardPlayAmountIfOwner(power, context, power.Amount);
+            RecordCardPlayAmountIfOwner(power, context, context.State.GetPowerAmount(power));
         }
     }
 
@@ -123,7 +123,7 @@ internal static class BeforeCardPlayedMirrors
         if (context.PreviewCard.Owner.Creature == power.Owner &&
             context.CardPlay.Resources.EnergyValue >= power.DynamicVars.Energy.IntValue)
         {
-            context.Simulator.GainBlock(power.Owner, power.Amount, ValueProp.Unpowered);
+            context.Simulator.GainBlock(power.Owner, context.State.GetPowerAmount(power), ValueProp.Unpowered);
         }
     }
 
@@ -157,7 +157,7 @@ internal static class BeforeCardPlayedMirrors
 
     private static void HandleGravityPower(GravityPower power, BeforeCardPlayedMirrorContext context)
     {
-        RecordCardPlayAmountIfOwner(power, context, power.Amount);
+        RecordCardPlayAmountIfOwner(power, context, context.State.GetPowerAmount(power));
     }
 
     private static void HandleJugglingPower(JugglingPower power, BeforeCardPlayedMirrorContext context)
@@ -200,7 +200,7 @@ internal static class BeforeCardPlayedMirrors
 
     private static void HandleOblivionPower(OblivionPower power, BeforeCardPlayedMirrorContext context)
     {
-        RecordCardPlayAmountIfApplier(power, context, power.Amount);
+        RecordCardPlayAmountIfApplier(power, context, context.State.GetPowerAmount(power));
     }
 
     private static void HandleRupturePower(RupturePower power, BeforeCardPlayedMirrorContext context)
@@ -211,7 +211,7 @@ internal static class BeforeCardPlayedMirrors
 
     private static void HandleSerpentFormPower(SerpentFormPower power, BeforeCardPlayedMirrorContext context)
     {
-        RecordCardPlayAmountIfOwner(power, context, power.Amount);
+        RecordCardPlayAmountIfOwner(power, context, context.State.GetPowerAmount(power));
     }
 
     private static void HandleSlothPower(SlothPower power, BeforeCardPlayedMirrorContext context)
@@ -228,7 +228,7 @@ internal static class BeforeCardPlayedMirrors
         if (context.PreviewCard.Owner == power.Owner.Player &&
             context.Card.GetKeywords(context.Simulator).Contains(CardKeyword.Ethereal))
         {
-            context.Simulator.GainBlock(power.Owner, power.Amount, ValueProp.Unpowered);
+            context.Simulator.GainBlock(power.Owner, context.State.GetPowerAmount(power), ValueProp.Unpowered);
         }
     }
 
@@ -236,20 +236,20 @@ internal static class BeforeCardPlayedMirrors
     {
         if (context.PreviewCard.Type == CardType.Power)
         {
-            RecordCardPlayAmountIfOwner(power, context, power.Amount);
+            RecordCardPlayAmountIfOwner(power, context, context.State.GetPowerAmount(power));
         }
     }
 
     private static void HandleStranglePower(StranglePower power, BeforeCardPlayedMirrorContext context)
     {
-        RecordCardPlayAmountIfApplier(power, context, power.Amount);
+        RecordCardPlayAmountIfApplier(power, context, context.State.GetPowerAmount(power));
     }
 
     private static void HandleSubroutinePower(SubroutinePower power, BeforeCardPlayedMirrorContext context)
     {
         if (context.PreviewCard.Type == CardType.Power)
         {
-            RecordCardPlayAmountIfOwner(power, context, power.Amount);
+            RecordCardPlayAmountIfOwner(power, context, context.State.GetPowerAmount(power));
         }
     }
 
@@ -259,7 +259,7 @@ internal static class BeforeCardPlayedMirrors
     {
         if (context.PreviewCard.Owner == power.Owner.Player)
         {
-            context.Simulator.GainStars(context.PreviewCard.Owner, power.Amount);
+            context.Simulator.GainStars(context.PreviewCard.Owner, context.State.GetPowerAmount(power));
         }
     }
 

@@ -132,7 +132,7 @@ internal static class ModifyDamageMirrors
         var energyCost = context.CardPlay is { } cardPlay
             ? (cardPlay.IsAutoPlay ? cardPlay.Resources.EnergyValue : cardPlay.Resources.EnergySpent)
             : card.GetEnergyCostWithModifiers(context.Simulator);
-        return energyCost == 0 ? power.Amount : 0;
+        return energyCost == 0 ? context.State.GetPowerAmount(power) : 0;
     }
 
     private static decimal HandlePhantomBladesPower(PhantomBladesPower power, ModifyDamageMirrorContext context)
@@ -149,7 +149,7 @@ internal static class ModifyDamageMirrors
                 entry.CardPlay.Card.Tags.Contains(CardTag.Shiv)) ||
             context.History.OfType<CombatPredictionCardPlayFinishedEntry>().Any(entry =>
                 entry.CardPlay.Player == power.Owner.Player && entry.Card.Preview.Tags.Contains(CardTag.Shiv));
-        return shivFinished ? 0 : power.Amount;
+        return shivFinished ? 0 : context.State.GetPowerAmount(power);
     }
 
     private static decimal HandleStrengthPower(StrengthPower power, ModifyDamageMirrorContext context)
@@ -191,7 +191,7 @@ internal static class ModifyDamageMirrors
                 entry.CardPlay.Player == power.Owner.Player && entry.Card.Preview.Type == CardType.Attack);
         return attacksStarted > (isInPlay && context.CardPlay is not null ? 1 : 0)
             ? 1
-            : 1 + power.Amount / 100m;
+            : 1 + context.State.GetPowerAmount(power) / 100m;
     }
 
     private static decimal HandleSlowPower(SlowPower power, ModifyDamageMirrorContext context)

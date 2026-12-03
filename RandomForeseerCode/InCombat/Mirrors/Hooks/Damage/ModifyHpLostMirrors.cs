@@ -151,7 +151,7 @@ internal static class ModifyHpLostMirrors
         }
 
         var state = context.StateStore.Get(power, () => new HardenedShellPredictionState(power));
-        return Math.Min(context.Amount, power.Amount - state.DamageReceivedThisTurn);
+        return Math.Min(context.Amount, context.State.GetPowerAmount(power) - state.DamageReceivedThisTurn);
     }
 
     private static decimal HandleBeatingRemnant(

@@ -43,7 +43,11 @@ internal static class AfterOrbEvokedMirrors
             .ToList();
         if (livingTargets.Count > 0)
         {
-            context.Simulator.Damage(livingTargets, power.Amount, ValueProp.Unpowered, power.Owner);
+            context.Simulator.Damage(
+                livingTargets,
+                context.State.GetPowerAmount(power),
+                ValueProp.Unpowered,
+                power.Owner);
         }
     }
 }

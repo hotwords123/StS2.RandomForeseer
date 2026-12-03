@@ -76,7 +76,7 @@ internal static class AfterCardExhaustedMirrors
             }
             else
             {
-                context.Simulator.Draw(player, power.Amount);
+                context.Simulator.Draw(player, context.State.GetPowerAmount(power));
             }
         }
     }
@@ -117,7 +117,7 @@ internal static class AfterCardExhaustedMirrors
     {
         if (power.Owner == context.PreviewCard.Owner.Creature)
         {
-            context.Simulator.GainBlock(power.Owner, power.Amount, ValueProp.Unpowered);
+            context.Simulator.GainBlock(power.Owner, context.State.GetPowerAmount(power), ValueProp.Unpowered);
         }
     }
 

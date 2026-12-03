@@ -92,7 +92,7 @@ consumers documented below.
 | `LeadershipPower` | 领袖气质 | Owner buffs allied powered attacks by flat damage. | Implemented by original hook. |
 | `MiniatureCannon` | 微型大炮 | Owner upgraded-card powered attacks gain flat damage. | Implemented by original hook. |
 | `MysticLighter` | 神秘打火机 | Owner enchanted-card powered attacks gain flat damage. | Implemented by original hook. |
-| `OneForAllPower` | 一心化万 | Owner's powered non-X attacks gain flat damage when manual play spends zero energy or autoplay has zero EnergyValue; null-play previews check current modified cost. | Exact additive adapter distinguishes manual EnergySpent from autoplay EnergyValue; the null-play branch uses prediction-aware modified cost. |
+| `OneForAllPower` | 一心化万 | Owner's powered non-X attacks gain flat damage when manual play spends zero energy or autoplay has zero EnergyValue; null-play previews check current modified cost. | Adds the predicted stack count after checking manual EnergySpent, autoplay EnergyValue, or the predicted cost for a null-play preview. |
 | `PhantomBladesPower` | 幻影之刃 | Owner's first Shiv attack this turn gains flat damage. | Exact additive adapter combines live current-turn and predicted finished-card history, filtered by player and Shiv tag. Started-but-unfinished Shivs do not consume the bonus. |
 | `StrikeDummy` | 打击木偶 | Owner Strike-tag attacks gain flat damage. | Implemented by original hook. |
 | `StrengthPower` | 力量 | Owner powered attacks gain flat damage; negative amounts reduce damage. | Reads the predicted Strength amount of the dealer. |

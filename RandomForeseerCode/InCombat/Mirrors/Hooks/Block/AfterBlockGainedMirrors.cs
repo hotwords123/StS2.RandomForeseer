@@ -83,7 +83,7 @@ internal static class AfterBlockGainedMirrors
             var target = context.Rng.CombatTargets.NextItem(context.State.HittableEnemies);
             if (target is not null)
             {
-                context.Simulator.Damage(target, power.Amount, ValueProp.Unpowered, power.Owner);
+                context.Simulator.Damage(target, context.State.GetPowerAmount(power), ValueProp.Unpowered, power.Owner);
             }
         }
     }

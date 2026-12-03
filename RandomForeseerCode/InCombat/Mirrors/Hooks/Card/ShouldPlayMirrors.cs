@@ -54,7 +54,7 @@ internal static class ShouldPlayMirrors
     {
         var state = context.StateStore.Get(power, () => new EncorePredictionState(power));
         return context.Card.Preview.Owner.Creature != power.Owner ||
-               state.CardsPlayed + state.CardsBeingPlayed.Count < power.Amount;
+               state.CardsPlayed + state.CardsBeingPlayed.Count < context.State.GetPowerAmount(power);
     }
 
     private static bool HandleEnthralled(Enthralled card, ShouldPlayMirrorContext context)
@@ -92,7 +92,7 @@ internal static class ShouldPlayMirrors
     {
         return context.Card.Preview.Owner.Creature != power.Owner ||
             context.StateStore.Get(power, () => new CounterPredictionState(power._cardsPlayedThisTurn)).Value <
-            power.Amount;
+            context.State.GetPowerAmount(power);
     }
 
     private static bool HandleVelvetChoker(VelvetChoker relic, ShouldPlayMirrorContext context)

@@ -12,8 +12,8 @@
 
 ### fix
 
-- 修复同一次预测中，后续攻击和卡牌效果可能漏算新施加的能力，或继续计入已经移除的能力的问题。<br>
-  Fixed subsequent attacks and card effects in a preview sometimes missing newly applied powers or counting powers already removed.
+- 修复同一次预测中，后续效果可能漏算新施加的能力、沿用变化前的层数，或继续计入已移除能力的问题。<br>
+  Fixed subsequent effects in a preview sometimes missing newly applied powers, using outdated stack counts, or counting powers already removed.
 
 - 连续出牌预测现在会按卡牌移动后的牌堆顺序结算效果，并计入预测中新生成的卡牌效果。<br>
   Chained card previews now resolve card effects in their updated pile order and include effects from newly generated cards.

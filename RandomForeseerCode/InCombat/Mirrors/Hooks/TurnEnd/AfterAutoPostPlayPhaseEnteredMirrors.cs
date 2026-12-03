@@ -70,7 +70,7 @@ internal static class AfterAutoPostPlayPhaseEnteredMirrors
 
         var hand = context.State.GetPlayerCombatState(context.Player).Hand;
 
-        for (var i = 0; i < power.Amount; i++)
+        for (var i = 0; i < context.State.GetPowerAmount(power); i++)
         {
             var candidates = hand.Cards
                 .Where(card =>

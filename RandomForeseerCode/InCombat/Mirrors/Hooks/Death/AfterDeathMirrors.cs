@@ -106,7 +106,11 @@ internal static class AfterDeathMirrors
             var targets = context.State.PlayerCreatures
                 .Where(creature => context.State.GetCreature(creature).IsAlive)
                 .ToList();
-            context.Simulator.Damage(targets, power.Amount, ValueProp.Unpowered | ValueProp.SkipHurtAnim, dealer: null);
+            context.Simulator.Damage(
+                targets,
+                context.State.GetPowerAmount(power),
+                ValueProp.Unpowered | ValueProp.SkipHurtAnim,
+                dealer: null);
         }
     }
 
@@ -144,7 +148,7 @@ internal static class AfterDeathMirrors
         {
             if (teammate.Player is { } player && context.State.GetCreature(teammate).IsAlive)
             {
-                context.Simulator.GainEnergy(player, power.Amount);
+                context.Simulator.GainEnergy(player, context.State.GetPowerAmount(power));
             }
         }
     }
@@ -166,7 +170,11 @@ internal static class AfterDeathMirrors
             context.State.GetCreature(power.Owner).IsAlive)
         {
             context.Simulator.Stun(power.Owner);
-            context.Simulator.ApplyPower<StrengthPower>(power.Owner, power.Amount, power.Owner, null);
+            context.Simulator.ApplyPower<StrengthPower>(
+                power.Owner,
+                context.State.GetPowerAmount(power),
+                power.Owner,
+                null);
         }
     }
 }

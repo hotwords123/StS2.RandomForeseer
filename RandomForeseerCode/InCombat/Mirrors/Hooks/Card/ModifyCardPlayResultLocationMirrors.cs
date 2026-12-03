@@ -84,7 +84,7 @@ internal static class ModifyCardPlayResultLocationMirrors
             card.Type != CardType.Attack ||
             context.Resources.EnergyValue > 0 ||
             card.IsDupe ||
-            state.ZeroCostAttacksPlayed >= power.Amount)
+            state.ZeroCostAttacksPlayed >= context.State.GetPowerAmount(power))
         {
             return context.Location;
         }
@@ -115,7 +115,7 @@ internal static class ModifyCardPlayResultLocationMirrors
         count += context.History.OfType<CombatPredictionCardPlayStartedEntry>().Count(entry =>
             entry.CardPlay.Card.Type is CardType.Attack or CardType.Skill &&
             entry.CardPlay.Player == power.Owner.Player);
-        if (count >= power.Amount)
+        if (count >= context.State.GetPowerAmount(power))
         {
             return context.Location;
         }

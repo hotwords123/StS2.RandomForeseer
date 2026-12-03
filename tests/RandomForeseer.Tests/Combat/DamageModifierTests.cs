@@ -179,10 +179,11 @@ public sealed class DamageModifierTests : GameTestBase
     {
         using var combat = new TestCombat();
         var sourceCard = combat.ArrangeCard<Shiv>();
-        combat.ArrangePower<OneForAllPower>(combat.Player.Creature, 5);
+        combat.ArrangePower<OneForAllPower>(combat.Player.Creature, 3);
         combat.ArrangePower<PhantomBladesPower>(combat.Player.Creature, 9);
         combat.ArrangePower<LethalityPower>(combat.Player.Creature, 50);
         combat.BeginPrediction();
+        combat.Simulator.ApplyPower<OneForAllPower>(combat.Player.Creature, 2, combat.Player.Creature, null);
         var card = combat.Predicted(sourceCard);
         decimal Query() => HookMirrors.ModifyDamage(combat.Simulator, combat.Enemy, combat.Player.Creature,
             10, ValueProp.Move, card, null);

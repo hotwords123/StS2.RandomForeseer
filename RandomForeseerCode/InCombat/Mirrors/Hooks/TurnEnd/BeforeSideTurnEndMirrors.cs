@@ -100,7 +100,7 @@ internal static class BeforeSideTurnEndMirrors
     {
         if (context.Participants.Contains(power.Owner))
         {
-            context.Simulator.GainBlock(power.Owner, power.Amount, ValueProp.Unpowered);
+            context.Simulator.GainBlock(power.Owner, context.State.GetPowerAmount(power), ValueProp.Unpowered);
         }
     }
 
@@ -111,7 +111,7 @@ internal static class BeforeSideTurnEndMirrors
             // Mirrors RegenPower.BeforeSideTurnEndEarly's CreatureCmd.Heal call before Doom's
             // normal end-turn kill check. PowerCmd.Decrement is not persisted in prediction state
             // because no later hook in this simulation consumes Regen's decremented amount.
-            context.Simulator.Heal(power.Owner, power.Amount);
+            context.Simulator.Heal(power.Owner, context.State.GetPowerAmount(power));
         }
     }
 
@@ -190,7 +190,11 @@ internal static class BeforeSideTurnEndMirrors
             .Count(static orb => orb is FrostOrb);
         if (frostCount >= power.DynamicVars[HailstormPower.frostOrbKey].IntValue)
         {
-            context.Simulator.Damage(context.State.HittableEnemies, power.Amount, ValueProp.Unpowered, power.Owner);
+            context.Simulator.Damage(
+                context.State.HittableEnemies,
+                context.State.GetPowerAmount(power),
+                ValueProp.Unpowered,
+                power.Owner);
         }
     }
 
@@ -214,7 +218,7 @@ internal static class BeforeSideTurnEndMirrors
 
     private static void HandleTheBombPower(TheBombPower power, SideTurnEndMirrorContext context)
     {
-        if (!context.Participants.Contains(power.Owner) || power.Amount > 1m)
+        if (!context.Participants.Contains(power.Owner) || context.State.GetPowerAmount(power) > 1m)
         {
             return;
         }

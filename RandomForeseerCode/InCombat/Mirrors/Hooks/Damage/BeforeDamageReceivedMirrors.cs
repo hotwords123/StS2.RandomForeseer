@@ -46,7 +46,7 @@ internal static class BeforeDamageReceivedMirrors
         {
             context.Simulator.Damage(
                 context.Dealer,
-                power.Amount,
+                context.State.GetPowerAmount(power),
                 ValueProp.Unpowered | ValueProp.SkipHurtAnim,
                 power.Owner);
         }

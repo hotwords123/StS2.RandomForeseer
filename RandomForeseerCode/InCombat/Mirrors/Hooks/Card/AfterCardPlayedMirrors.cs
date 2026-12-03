@@ -180,7 +180,7 @@ internal static class AfterCardPlayedMirrors
         }
 
         state.Value = true;
-        context.Simulator.GainBlock(power.Owner, power.Amount, ValueProp.Unpowered);
+        context.Simulator.GainBlock(power.Owner, context.State.GetPowerAmount(power), ValueProp.Unpowered);
     }
 
     private static void HandleSongPathPower(SongPathPower power, AfterCardPlayedMirrorContext context)
@@ -189,7 +189,7 @@ internal static class AfterCardPlayedMirrors
             context.PreviewCard.Tags.Contains(CardTag.Cho) &&
             MelodyMirrors.IsFirstPlayThisTurn(context.Simulator, context.CardPlay, CardTag.Cho))
         {
-            context.Simulator.GainBlock(power.Owner, power.Amount, ValueProp.Unpowered);
+            context.Simulator.GainBlock(power.Owner, context.State.GetPowerAmount(power), ValueProp.Unpowered);
         }
     }
 
@@ -199,7 +199,11 @@ internal static class AfterCardPlayedMirrors
             context.PreviewCard.Tags.Contains(CardTag.Wah) &&
             MelodyMirrors.IsFirstPlayThisTurn(context.Simulator, context.CardPlay, CardTag.Wah))
         {
-            context.Simulator.Damage(context.State.HittableEnemies, power.Amount, ValueProp.Unpowered, power.Owner);
+            context.Simulator.Damage(
+                context.State.HittableEnemies,
+                context.State.GetPowerAmount(power),
+                ValueProp.Unpowered,
+                power.Owner);
         }
     }
 
@@ -556,7 +560,11 @@ internal static class AfterCardPlayedMirrors
             context.PreviewCard.Owner == power.Owner.Player &&
             context.CardPlay.IsLastInSeries)
         {
-            context.Simulator.Damage(context.State.HittableEnemies, power.Amount, ValueProp.Unpowered, power.Owner);
+            context.Simulator.Damage(
+                context.State.HittableEnemies,
+                context.State.GetPowerAmount(power),
+                ValueProp.Unpowered,
+                power.Owner);
         }
     }
 
@@ -569,7 +577,7 @@ internal static class AfterCardPlayedMirrors
 
         var cards = player.GetUnlockedCharacterCards()
             .Where(card => card.Type == CardType.Attack)
-            .GetForCombat(player, power.Amount, context.Rng.CombatCardGeneration)
+            .GetForCombat(player, context.State.GetPowerAmount(power), context.Rng.CombatCardGeneration)
             .ToList();
         context.Simulator.AddGeneratedCardsToCombat(cards, PileType.Hand, player);
     }
@@ -603,7 +611,7 @@ internal static class AfterCardPlayedMirrors
         {
             context.Simulator.Damage(
                 context.PreviewCard.Owner.Creature,
-                power.Amount,
+                context.State.GetPowerAmount(power),
                 DamageProps.cardUnpowered,
                 dealer: null);
         }
@@ -624,7 +632,11 @@ internal static class AfterCardPlayedMirrors
             var target = context.Rng.CombatTargets.NextItem(context.State.HittableEnemies);
             if (target is not null)
             {
-                context.Simulator.Damage(target, power.Amount, DamageProps.nonCardHpLoss, dealer: null);
+                context.Simulator.Damage(
+                    target,
+                    context.State.GetPowerAmount(power),
+                    DamageProps.nonCardHpLoss,
+                    dealer: null);
             }
         }
     }
@@ -668,7 +680,7 @@ internal static class AfterCardPlayedMirrors
         }
 
         state.CardToClone = null;
-        for (var i = 0; i < power.Amount; i++)
+        for (var i = 0; i < context.State.GetPowerAmount(power); i++)
         {
             context.Simulator.AddGeneratedCardToCombat(
                 context.Card.CreateClone(context.State),
@@ -704,7 +716,11 @@ internal static class AfterCardPlayedMirrors
         var state = context.StateStore.Get(power, () => new PanachePredictionState(power));
         if (state.AlreadyApplied && --state.CardsLeft <= 0)
         {
-            context.Simulator.Damage(context.State.HittableEnemies, power.Amount, ValueProp.Unpowered, power.Owner);
+            context.Simulator.Damage(
+                context.State.HittableEnemies,
+                context.State.GetPowerAmount(power),
+                ValueProp.Unpowered,
+                power.Owner);
             state.CardsLeft = PanachePower._baseCardsLeft;
         }
         state.AlreadyApplied = true;
@@ -714,7 +730,7 @@ internal static class AfterCardPlayedMirrors
     {
         if (context.PreviewCard.Owner == power.Owner.Player && context.PreviewCard.Type == CardType.Attack)
         {
-            context.Simulator.GainBlock(power.Owner, power.Amount, ValueProp.Unpowered);
+            context.Simulator.GainBlock(power.Owner, context.State.GetPowerAmount(power), ValueProp.Unpowered);
         }
     }
 
@@ -763,7 +779,7 @@ internal static class AfterCardPlayedMirrors
     {
         if (context.PreviewCard.Owner.Creature != power.Owner && context.PreviewCard.Type == CardType.Attack)
         {
-            context.Simulator.GainBlock(power.Owner, power.Amount, ValueProp.Unpowered);
+            context.Simulator.GainBlock(power.Owner, context.State.GetPowerAmount(power), ValueProp.Unpowered);
         }
     }
 
