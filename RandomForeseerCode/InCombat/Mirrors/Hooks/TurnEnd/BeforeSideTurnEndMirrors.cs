@@ -108,10 +108,8 @@ internal static class BeforeSideTurnEndMirrors
     {
         if (context.Participants.Contains(power.Owner) && context.State.GetCreature(power.Owner).IsAlive)
         {
-            // Mirrors RegenPower.BeforeSideTurnEndEarly's CreatureCmd.Heal call before Doom's
-            // normal end-turn kill check. PowerCmd.Decrement is not persisted in prediction state
-            // because no later hook in this simulation consumes Regen's decremented amount.
             context.Simulator.Heal(power.Owner, context.State.GetPowerAmount(power));
+            context.Simulator.DecrementPower(power);
         }
     }
 
@@ -218,12 +216,19 @@ internal static class BeforeSideTurnEndMirrors
 
     private static void HandleTheBombPower(TheBombPower power, SideTurnEndMirrorContext context)
     {
-        if (!context.Participants.Contains(power.Owner) || context.State.GetPowerAmount(power) > 1m)
+        if (!context.Participants.Contains(power.Owner))
         {
             return;
         }
 
+        if (context.State.GetPowerAmount(power) > 1)
+        {
+            context.Simulator.DecrementPower(power);
+            return;
+        }
+
         context.Simulator.Damage(context.State.HittableEnemies, power.DynamicVars.Damage, power.Owner);
+        context.Simulator.RemovePower(power);
     }
 
     private static void HandleRegret(Regret card, SideTurnEndMirrorContext context)

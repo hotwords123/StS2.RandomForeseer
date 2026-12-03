@@ -53,7 +53,7 @@ Mirror files:
 | Model | 中文名 | Original effect | Current mirror status |
 | --- | --- | --- | --- |
 | `PlatingPower` | 覆甲 | Owner gains block before damage effects. | Implemented via `GainBlock`. |
-| `RegenPower` | 再生 | If the owner is a living participant, heals owner by amount and decrements Regen. | Healing implemented via simulator `Heal` before normal side-turn-end effects such as Doom. Regen amount decrement is not persisted because no later hook in this simulation consumes it. |
+| `RegenPower` | 再生 | If the owner is a living participant, heals owner by amount and decrements Regen. | Heals by the predicted stacks, then decrements Regen before normal side-turn-end effects such as Doom. |
 | `PaelsEye` | 佩尔之眼 | If owner played no cards, exhausts all cards in hand before granting an extra turn. | Implemented for immediate hand exhaust and exhaust hooks; still marks risk because extra-turn scheduling is not modeled. |
 
 ## BeforeSideTurnEnd listeners
@@ -68,7 +68,7 @@ Mirror files:
 | `HailstormPower` | 冰雹风暴 | If owner has enough Frost orbs, damages all hittable enemies. | Implemented via `Damage`. |
 | `ScreamingFlagon` | 尖叫酒壶 | If owner hand is empty, damages all hittable enemies. | Implemented via `Damage`. |
 | `StoneCalendar` | 历石 | On configured turn, damages all hittable enemies. | Implemented via `Damage`. |
-| `TheBombPower` | 炸弹 | At final countdown, damages all hittable enemies. | Implemented via `Damage`. |
+| `TheBombPower` | 炸弹 | Counts down on the owner's turn end, then damages all hittable enemies. | Decrements above one stack. On the final tick, resolves damage before removing the power. |
 | `DoomPower` | 灾厄 | On a non-player side end, a participating, living owner triggers only when it is first in the side's doomed-creature list; Doom then kills that list. | Simulates the batch kill and records `MethodMirrorIncomplete` before killing because `AfterDiedToDoom` and the full death lifecycle remain unsupported. |
 | `Regret` | 悔恨 | Stores hand size so its turn-end-in-hand effect later deals unblockable self damage. | Implemented by storing the shadow hand size on the card's mutable preview for the `CardModel.OnTurnEndInHand` mirror. |
 | `PaelsTears` | 佩尔之泪 | Gains energy. | Ignored. Energy does not affect current predictions. |

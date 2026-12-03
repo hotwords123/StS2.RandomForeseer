@@ -9,13 +9,12 @@ using RandomForeseer.Tests.Infrastructure;
 namespace RandomForeseer.Tests.Combat;
 
 /// <summary>
-/// Verifies <see cref="AfterDeathMirrors"/> grants <see cref="CrabRagePower"/> block once per prediction,
+/// Verifies <see cref="AfterDeathMirrors"/> grants <see cref="CrabRagePower"/> Strength and Block once per prediction,
 /// and subsequent <see cref="CombatPredictionSimulator.Damage"/> consumes it without changing live models.
 /// </summary>
 /// <remarks>
 /// Death notifications are dispatched explicitly through <see cref="HookMirrors.AfterDeath"/>;
 /// full creature removal, death prevention and encounter animation lifecycles are outside this fixture.
-/// The pending Strength application still contributes prediction risk.
 /// </remarks>
 [Collection(GameTestCollection.Name)]
 public sealed class CrabRageTests : GameTestBase
@@ -35,13 +34,14 @@ public sealed class CrabRageTests : GameTestBase
         HookMirrors.AfterDeath(simulator, combat.Source.Enemies[1], wasRemovalPrevented);
 
         Assert.Equal(99, owner.Block);
-        Assert.True(simulator.Snapshot().HasRisk);
+        Assert.Equal(6, simulator.State.GetPowerAmount<StrengthPower>(combat.Enemy));
         var hit = Assert.Single(simulator.Damage(combat.Enemy, 120m, ValueProp.Move, combat.Player.Creature));
         Assert.Equal(99, hit.BlockedDamage);
         Assert.Equal(21, hit.UnblockedDamage);
         Assert.Equal(79, owner.CurrentHp);
 
         HookMirrors.AfterDeath(simulator, combat.Source.Enemies[2], wasRemovalPrevented: false);
+        Assert.Equal(6, simulator.State.GetPowerAmount<StrengthPower>(combat.Enemy));
         Assert.Equal(0, owner.Block);
         Assert.Equal(0, combat.Enemy.Block);
         Assert.Equal(100, combat.Enemy.CurrentHp);

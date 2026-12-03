@@ -130,7 +130,11 @@ internal static class AfterAttackMirrors
 
         if (triggeredHits > 0)
         {
-            context.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+            context.Simulator.ApplyPower<StrengthPower>(
+                power.Owner,
+                triggeredHits * context.State.GetPowerAmount(power),
+                power.Owner,
+                null);
         }
     }
 }

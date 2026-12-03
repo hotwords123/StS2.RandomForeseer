@@ -368,7 +368,8 @@ internal static class AfterCardPlayedMirrors
     {
         if (IncrementCounter(relic, relic._attacksPlayedThisTurn, CardType.Attack, context))
         {
-            context.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+            var owner = relic.Owner.Creature;
+            context.Simulator.ApplyPower<DexterityPower>(owner, relic.DynamicVars.Dexterity.BaseValue, owner, null);
         }
     }
 
@@ -503,7 +504,9 @@ internal static class AfterCardPlayedMirrors
         if (state.AttacksPlayedThisTurn > 0 && state.SkillsPlayedThisTurn > 0 && state.PowersPlayedThisTurn > 0)
         {
             state.ActivationCountThisTurn++;
-            context.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+            var owner = relic.Owner.Creature;
+            context.Simulator.ApplyPower<StrengthPower>(owner, relic.DynamicVars.Strength.BaseValue, owner, null);
+            context.Simulator.ApplyPower<DexterityPower>(owner, relic.DynamicVars.Dexterity.BaseValue, owner, null);
         }
     }
 
@@ -542,7 +545,8 @@ internal static class AfterCardPlayedMirrors
     {
         if (IncrementCounter(relic, relic._attacksPlayedThisTurn, CardType.Attack, context))
         {
-            context.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+            var owner = relic.Owner.Creature;
+            context.Simulator.ApplyPower<StrengthPower>(owner, relic.DynamicVars.Strength.BaseValue, owner, null);
         }
     }
 
@@ -700,9 +704,9 @@ internal static class AfterCardPlayedMirrors
 
     private static void HandleOblivionPower(OblivionPower power, AfterCardPlayedMirrorContext context)
     {
-        if (TryTakeCardPlayAmount(power, context, out _))
+        if (TryTakeCardPlayAmount(power, context, out var amount))
         {
-            context.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+            context.Simulator.ApplyPower<DoomPower>(power.Owner, amount, power.Applier, null);
         }
     }
 
@@ -748,7 +752,11 @@ internal static class AfterCardPlayedMirrors
 
     private static void HandleRupturePower(RupturePower power, AfterCardPlayedMirrorContext context)
     {
-        // The damage hook records incomplete risk only when owner HP loss actually occurs.
+        if (context.PreviewCard.Owner.Creature == power.Owner &&
+            context.StateStore.Get<RupturePredictionState>(power).Amounts.Remove(context.Card.Original, out var amount))
+        {
+            context.Simulator.ApplyPower<StrengthPower>(power.Owner, amount, power.Owner, null);
+        }
     }
 
     private static void HandleSmoggyPower(SmoggyPower power, AfterCardPlayedMirrorContext context)
@@ -827,7 +835,14 @@ internal static class AfterCardPlayedMirrors
 
     private static void HandleVitalSparkPower(VitalSparkPower power, AfterCardPlayedMirrorContext context)
     {
-        // Ignored for now; does not affect prediction-relevant state.
+        if (context.PreviewCard.Affliction is Tainted)
+        {
+            context.Simulator.ApplyPower<TaintedPower>(
+                context.PreviewCard.Owner.Creature,
+                context.State.GetPowerAmount(power),
+                null,
+                null);
+        }
     }
 
     private static void HandleWitheringPresencePower(WitheringPresencePower power, AfterCardPlayedMirrorContext context)

@@ -205,8 +205,10 @@ internal static class BeforeCardPlayedMirrors
 
     private static void HandleRupturePower(RupturePower power, BeforeCardPlayedMirrorContext context)
     {
-        // AfterDamageReceived records risk only if HP is actually lost during the relevant turn.
-        // The paired Strength application itself therefore needs no unconditional before-hook risk.
+        if (context.PreviewCard.Owner.Creature == power.Owner && context.State.CurrentSide == power.Owner.Side)
+        {
+            context.StateStore.Get<RupturePredictionState>(power).Amounts.Add(context.Card.Original, 0);
+        }
     }
 
     private static void HandleSerpentFormPower(SerpentFormPower power, BeforeCardPlayedMirrorContext context)
@@ -368,6 +370,11 @@ internal static class BeforeCardPlayedMirrors
 internal sealed class BeforeCardPlayedMirrorContext : CombatCardMirrorContext
 {
     public required CardPlay CardPlay { get; init; }
+}
+
+internal sealed class RupturePredictionState
+{
+    public Dictionary<CardModel, int> Amounts { get; } = [];
 }
 
 internal sealed class JugglingPredictionState(JugglingPower power)

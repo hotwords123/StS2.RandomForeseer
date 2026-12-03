@@ -65,7 +65,7 @@ has left combat, vanilla skips this listener pass and only the power's own reten
 | `AdaptablePower` | 适者生存 | Revives/transitions Test Subject. | Deferred: requires coherent revive/transition, combat-ending and hittability state beyond source-backed membership. Retains unsupported risk. |
 | `ConstrictPower` | 紧缠 | Removes itself when its applier dies. | Removes the power on non-prevented applier death, ending its side-end damage. |
 | `DampenPower` | 抑制 | Removes itself when its last caster dies. | Tracks remaining casters for an existing power and restores its saved upgrades through `AfterRemoved`. |
-| `CrabRagePower` | 蟹之怒 | When another same-side creature dies, applies Strength, gains 99 block, then removes itself. | Partial: grants the configured block and removes the listener. The omitted Strength application records incomplete risk. |
+| `CrabRagePower` | 蟹之怒 | When another same-side creature dies, applies Strength, gains 99 block, then removes itself. | Applies the configured Strength, grants Block and removes the power in that order. |
 | `CoveredPower` | 掩护 | Removes itself when its applier dies. | Removal updates Intercept's predicted covered-creature list. |
 | `InfestedPower` | 寄生物 | Spawns four stunned `Wriggler` creatures on owner death. | Deferred: requires creature creation, slots and new target/listener membership beyond fixed source-backed members; retains unsupported risk. |
 | `GuardedPower` | 护卫 | Removes guard relation when guard dies. | Removes the power on non-prevented applier death. |
@@ -95,8 +95,7 @@ has left combat, vanilla skips this listener pass and only the power's own reten
 
 - `CrabRagePower` preserves the original owner/side checks, including triggering when `wasRemovalPrevented` is true.
   Its block uses the normal block modifiers/hooks and shadow dead/combat-ending guards. Removal ends its participation in later death callbacks.
-  The preceding Strength application remains deferred. Regression coverage in
-  `CrabRageTests` checks following-hit mitigation, trigger guards, one-time consumption, risk and live-state isolation.
+  `CrabRageTests` covers Strength gain, following-hit mitigation, trigger guards, one-time consumption and live-state isolation.
 - `CombatPredictionSimulator` updates shadow liveness, runs before/after death registries, records shadow creature removal for supported enemy death paths, mirrors selected player death cleanup, and records the pending-loss boundary when all shadow players are dead.
 - The simulator derives combat-ending state from shadow primary-enemy liveness and `ShouldStopCombatFromEnding`; guarded hook dispatch stops at that boundary while death hooks remain unguarded. Full victory/loss teardown only occurs when a caller invokes the prediction safe-point `CheckWinCondition`.
 - `ShouldStopCombatFromEnding` and `ShouldCreatureBeRemovedFromCombatAfterDeath` preserve vanilla's direct unguarded

@@ -115,8 +115,8 @@ The labels remain useful for architecture, while each row now records its implem
 | `ImitationLearningPower` | 模仿学习 | On the first play in a series of the selected ally's Power, creates an owner-swapped clone for later auto-play. | **Implemented.** Creates a detached owner-swapped clone and pairs it by exact predicted-card occurrence; the after phase consumes that pair. Vanilla exposes a newly applied instance to hook iteration before `ImitationLearning.OnPlay` assigns `PlayerTarget`, so the mirror reads the nullable backing field and skips that transient uninitialized listener. |
 | `JugglingPower` | 杂耍 | Counts owner Attacks and remembers the third Attack for its after-play effect. | The prediction starts from the live attack count. If a predicted Attack brings the count to three, its `AfterCardPlayed` clones that card. |
 | `MonologuePower` | 独白 | Snapshots the configured Strength amount for each owner card; the after hook applies it to the power owner. | **Risk on trigger.** Exact occurrence pairing is mirrored; matching unsupported Strength application records incomplete risk. |
-| `OblivionPower` | 湮灭 | Snapshots amount for each applier card; the after hook applies Doom to the owner. | **Risk on trigger.** Exact occurrence pairing is mirrored; matching unsupported Doom application records incomplete risk. |
-| `RupturePower` | 撕裂 | Opens a per-card accumulator so HP loss caused during that card is converted to Strength after the play. | **Risk on trigger.** The damage hook records risk only when owner HP loss would apply Strength. |
+| `OblivionPower` | 湮灭 | Snapshots amount for each applier card; the after hook applies Doom to the owner. | **Implemented.** The before hook captures the predicted amount for the matching card play. |
+| `RupturePower` | 撕裂 | Opens a per-card accumulator so HP loss caused during that card is converted to Strength after the play. | **Implemented.** The before hook starts an empty accumulator for each card the owner plays during their side turn. |
 | `SerpentFormPower` | 群蛇形态 | Snapshots amount for each owner card; the after hook damages one random hittable enemy. | **Local feasible.** Pair state, cloned `CombatTargets`, and simulator `Damage` cover it. |
 | `SlothPower` | 懒惰 | Increments the owner's cards-played counter before the card effect; `ShouldPlay` enforces the cap. | **Implemented cross-hook.** Nested auto-play gating reads the shadow counter. |
 | `SpiritOfAshPower` | 灰烬之灵 | Owner gains block before playing an Ethereal card. | **Local feasible.** Use predicted keywords and simulator `GainBlock`. |
@@ -142,10 +142,10 @@ The labels remain useful for architecture, while each row now records its implem
 | `BrilliantScarf` | 艳丽围巾 | Counts manual owner cards so the configured sixth card's energy and star costs are zero. | **Implemented cross-hook.** Energy and star cost helpers read the shadow counter and current Cards dynamic var. |
 | `DaughterOfTheWind` | 风的女儿 | Grants block after every owner Attack. | **Local feasible.** Use simulator `GainBlock`. |
 | `GamePiece` | 棋子 | Draws cards after owner plays a Power. | **Local feasible.** Use simulator `Draw`. |
-| `HelicalDart` | 螺线飞镖 | Playing an owner Shiv applies Dexterity. | **Risk on trigger.** Owner Shiv plays record incomplete risk for unsupported Dexterity application. |
+| `HelicalDart` | 螺线飞镖 | Playing an owner Shiv applies Dexterity. | **Risk on trigger.** Its temporary Dexterity depends on the application and expiry callbacks of HelicalDartPower. |
 | `IronClub` | 铁棒 | Counts owner cards and draws one every configured interval. | **Local feasible.** Initialize a `StateStore` counter from live state and use simulator `Draw`. |
 | `IvoryTile` | 象牙麻将牌 | If the card spent enough energy, grants energy. | **Local feasible.** `CardPlay.Resources` and simulator `GainEnergy` are sufficient. |
-| `Kunai` | 苦无 | Every configured number of owner Attacks applies Dexterity. | **Risk on trigger.** Shadow counter is maintained; only threshold hits record risk. |
+| `Kunai` | 苦无 | Every configured number of owner Attacks applies Dexterity. | **Implemented.** The predicted attack counter triggers the power application at the configured threshold. |
 | `Kusarigama` | 锁镰 | Every configured number of owner Attacks damages one random hittable enemy. | **Local feasible.** Use shadow counter, cloned `CombatTargets`, and simulator `Damage`. |
 | `LetterOpener` | 开信刀 | Every configured number of owner Skills damages all hittable enemies. | **Local feasible.** Use shadow counter and simulator `Damage`. |
 | `LostWisp` | 迷失鬼火 | Owner Power cards damage all hittable enemies. | **Local feasible.** Use simulator `Damage`. |
@@ -157,10 +157,10 @@ The labels remain useful for architecture, while each row now records its implem
 | `PenNib` | 钢笔尖 | Clears the current doubled-Attack marker after that card resolves. | **Implemented cross-hook.** Clears the exact occurrence used by the damage multiplier. |
 | `Permafrost` | 永冻冰晶 | The first owner Power each combat grants block and consumes the trigger. | **Local feasible.** State-store once/combat flag plus simulator `GainBlock`. |
 | `Pocketwatch` | 怀表 | Counts owner cards for next-turn hand draw. | **Ignorable.** Only a later turn is affected. |
-| `RainbowRing` | 彩虹戒指 | After owner has played Attack, Skill, and Power this turn, applies Strength and Dexterity once. | **Risk on trigger.** Shadow counters and once-per-turn consumption are maintained; completion records risk. |
+| `RainbowRing` | 彩虹戒指 | After owner has played Attack, Skill, and Power this turn, applies Strength and Dexterity once. | **Implemented.** The first completion applies Strength followed by Dexterity through the simulator. |
 | `RazorTooth` | 剃刀牙 | Upgrades an upgradable owner Attack or Skill after it is played. | **Implemented.** Upgrades only the detached predicted card through the simulator command; the live/deck card is never mutated. |
 | `RippleBasin` | 波纹水盆 | Changes display status after an owner Attack. | **Ignorable.** End-turn gameplay checks card-play history directly; the status is cosmetic. |
-| `Shuriken` | 手里剑 | Every configured number of owner Attacks applies Strength. | **Risk on trigger.** Shadow counter is maintained; only threshold hits record risk. |
+| `Shuriken` | 手里剑 | Every configured number of owner Attacks applies Strength. | **Implemented.** The predicted attack counter triggers the power application at the configured threshold. |
 | `TuningFork` | 音叉 | Counts owner Skills persistently and grants block at each threshold. | **Local feasible.** Initialize the shadow counter from `SkillsPlayed`; use simulator `GainBlock`. |
 | `UnsettlingLamp` | 不安油灯 | Marks its one-combat debuff-doubling trigger finished after the triggering card. | **Deferred without additional risk.** This state commit only matters after an unsupported power application; that source already records risk, so the after hook uses an exact no-op handler to avoid a duplicate warning. |
 | `Vambrace` | 臂甲 | After the card whose block was doubled finishes, consumes the once-per-combat doubling. | **Implemented cross-hook.** Shadow block multiplier and exact play commit cover chained block gains. |
@@ -186,11 +186,11 @@ The labels remain useful for architecture, while each row now records its implem
 | `MotifPower` | 曲中意 | On the first started play of each Wah/Cho/Ki tag, draws cards after the card finishes. | **Implemented.** `MelodyMirrors` combines live/shadow started history and draws the qualifying tag total using shadow power amount. Uses the same count-equals-one rule as Lost Lute. |
 | `MasterPlannerPower` | 谋划专家 | Adds Sly to every owner Skill after it resolves. | **Local feasible.** Mutate only predicted keywords so later shadow plays see it. |
 | `MonologuePower` | 独白 | Applies the paired Strength amount to the power owner and updates its accumulator. | **Risk on trigger.** Only a matching paired occurrence records risk. |
-| `OblivionPower` | 湮灭 | Applies the paired Doom amount to the owner. | **Risk on trigger.** Only a matching paired occurrence records risk. |
+| `OblivionPower` | 湮灭 | Applies the paired Doom amount to the owner. | **Implemented.** A matching occurrence applies its captured amount through the simulated Doom command. |
 | `PaleBlueDotPower` | 暗淡蓝点 | On the fifth owner card this turn, applies next-turn draw once. | **Ignorable for current scope.** The result cannot affect the current player turn. |
 | `PanachePower` | 神气制胜 | Counts owner cards and damages all enemies every five cards. | **Local feasible.** State-store counter plus simulator `Damage`. |
 | `RagePower` | 狂怒 | Grants block after every owner Attack. | **Local feasible.** Use simulator `GainBlock`. |
-| `RupturePower` | 撕裂 | Converts the paired during-card HP-loss accumulator into Strength. | **Risk on trigger.** Relies on the damage mirror's HP-loss-conditional risk without adding an unconditional warning. |
+| `RupturePower` | 撕裂 | Converts the paired during-card HP-loss accumulator into Strength. | **Implemented.** The after hook consumes the predicted accumulator and applies that much Strength. |
 | `SerpentFormPower` | 群蛇形态 | Consumes the paired snapshot and damages one random hittable enemy. | **Local feasible.** Cloned `CombatTargets` plus simulator `Damage`. |
 | `SlowPower` | 缓慢 | Increments the damage multiplier by 10 percentage points after every card. | **Implemented cross-hook.** The multiplicative damage pass reads the shadow amount. |
 | `SmoggyPower` | 烟雾弥漫 | After owner plays a Skill, afflicts every unafflicted owner Skill with Smog. | **Local feasible.** Iterate shadow piles and use simulator `Afflict`; do not call live card APIs. |
@@ -199,7 +199,7 @@ The labels remain useful for architecture, while each row now records its implem
 | `StranglePower` | 紧勒 | Consumes the paired snapshot and deals unblockable damage to the power owner. | **Local feasible.** Use simulator `Damage`. |
 | `SubroutinePower` | 子程序 | Consumes the paired snapshot and grants owner energy. | **Local feasible.** Use simulator `GainEnergy`. |
 | `TenderPower` | 柔嫩 | After every owner card, applies negative Strength and Dexterity to owner. | **Risk on trigger.** Owner card plays record incomplete risk. |
-| `VitalSparkPower` | 活力火花 | A Tainted card applies TaintedPower to its owner after play. | **Ignorable for current scope.** `TaintedPower` only changes later powered attack damage received and does not affect the current-player-turn prediction surface. |
+| `VitalSparkPower` | 活力火花 | A Tainted card applies TaintedPower to its owner after play. | **Implemented.** A predicted Tainted affliction triggers the application using the current Vital Spark amount. The Tainted damage multiplier still reads live stacks. |
 | `VoidFormPower` | 虚空形态 | Counts non-auto owner cards on the last play in a series; later cards stop being free at the power amount. | **Implemented cross-hook.** Shadow count feeds both energy- and star-cost helpers. |
 | `WitheringPresencePower` | 凋萎存在 | Counts target-player cards and adds a Wither to hand every six. | **Local feasible.** State-store counter plus fixed generated-card flow. |
 | `EncorePower` | 安可 | Removes a pending owner card and increments the finished-play counter. | **Implemented cross-hook.** Updates the copied pending list and finished counter used by ShouldPlay. Owner side-end deactivates the local limit. |

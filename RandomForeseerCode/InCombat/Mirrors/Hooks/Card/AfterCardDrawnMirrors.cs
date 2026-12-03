@@ -247,11 +247,13 @@ internal static class AfterCardDrawnMirrors
 
     private static void HandleCorrosiveWavePower(CorrosiveWavePower power, AfterCardDrawnMirrorContext context)
     {
-        // CorrosiveWavePower applies Poison to all hittable enemies; power application
-        // side effects are not mirrored here.
         if (context.PreviewCard.Owner.Creature == power.Owner)
         {
-            context.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+            context.Simulator.ApplyPower<PoisonPower>(
+                context.State.HittableEnemies,
+                context.State.GetPowerAmount(power),
+                power.Owner,
+                null);
         }
     }
 

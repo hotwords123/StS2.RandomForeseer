@@ -248,15 +248,29 @@ internal static class AfterDamageReceivedMirrors
             context.Result.UnblockedDamage > 0 &&
             context.State.CurrentSide == power.Owner.Side)
         {
-            context.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+            var amount = context.State.GetPowerAmount(power);
+            var amounts = context.StateStore.Get<RupturePredictionState>(power).Amounts;
+            if (context.Source is { } card && amounts.TryGetValue(card.Original, out var pending))
+            {
+                amounts[card.Original] = pending + amount;
+            }
+            else
+            {
+                context.Simulator.ApplyPower<StrengthPower>(power.Owner, amount, power.Owner, null);
+            }
         }
     }
 
     private static void HandleSelfFormingClay(SelfFormingClay relic, AfterDamageReceivedMirrorContext context)
     {
-        if (context.Target == relic.Owner.Creature && context.Result.UnblockedDamage > 0)
+        if (context.Simulator.IsInProgress && context.Target == relic.Owner.Creature &&
+            context.Result.UnblockedDamage > 0)
         {
-            // Vanilla applies next-turn block here, outside the current prediction scope.
+            context.Simulator.ApplyPower<SelfFormingClayPower>(
+                context.Target,
+                relic.DynamicVars["BlockNextTurn"].BaseValue,
+                relic.Owner.Creature,
+                null);
         }
     }
 
@@ -284,8 +298,7 @@ internal static class AfterDamageReceivedMirrors
             context.Props.IsPoweredAttack() &&
             context.Result.UnblockedDamage > 0)
         {
-            // TODO: Vanilla removes the power here.
-            context.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+            context.Simulator.RemovePower(power);
             context.Simulator.Kill(power.Owner);
         }
     }

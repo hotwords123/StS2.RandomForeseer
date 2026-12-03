@@ -38,7 +38,7 @@ target loop if a nested response kills the dealer. Wuppy and Osty redirection al
 | Model | 中文名 | Original effect | Current status and feasibility |
 | --- | --- | --- | --- |
 | `BurrowedPower` | 埋地 | Stuns the Tunneler when its block breaks. | Mirrored through [block hooks](block-hooks.md). |
-| `HandDrill` | 手钻 | Owner or pet breaking enemy block applies Vulnerable. | Risk only when trigger condition matches. Apply Power unsupported. StS2 v0.109.0 moved this listener from `AfterDamageGiven` and added the `breaker` argument. |
+| `HandDrill` | 手钻 | Owner or pet breaking enemy block applies Vulnerable. | Applies the configured Vulnerable through the predicted power command. |
 
 ## AfterCurrentHpChanged listeners
 
@@ -47,7 +47,7 @@ target loop if a nested response kills the dealer. Wuppy and Osty redirection al
 | `Crusher` | 碾碎爪 | Plays hurt animation on own HP loss. | Ignorable. VFX only. |
 | `Rocket` | 火箭 | Plays hurt animation on own HP loss. | Ignorable. VFX only. |
 | `Wuppy` | 瓦皮 | Copies pet HP into the relic counter and saved HP. | Ignored in current-combat prediction; pet HP is already maintained by SimCreatureState and used for subsequent redirection. |
-| `RedSkull` | 红头骨 | Applies/removes Strength when owner's HP crosses threshold. | The listener records risk when crossing the HP threshold would apply or remove Strength. |
+| `RedSkull` | 红头骨 | Applies/removes Strength when owner's HP crosses threshold. | Tracks the threshold bonus per prediction and applies the signed Strength change on each crossing. |
 | `NecroMasteryPower` | 亡灵精通 | When owner's Osty loses HP, damages enemies based on HP lost. | Implemented with simulator `Damage` against current shadow hittable enemies. |
 | `MeatOnTheBone` | 带骨肉 | Updates active status based on owner's HP threshold. | Ignorable for current predictions; heal is room-end/start behavior, not damage-chain effect. |
 
@@ -56,14 +56,14 @@ target loop if a nested response kills the dealer. Wuppy and Osty redirection al
 | Model | 中文名 | Original effect | Current status and feasibility |
 | --- | --- | --- | --- |
 | `SkillIronclad2Achievement` | 成就模型 | Unlocks achievement for very large damage. | Ignored. Achievement state does not affect prediction. |
-| `EnvenomPower` | 涂毒 | Owner's powered unblocked attack applies Poison. | Risk only when trigger condition matches. Apply Power unsupported. |
-| `MonarchsGazePower` | 王之凝视 | Owner's powered attack applies Strength Down. | Risk only when trigger condition matches. Apply Power unsupported. |
-| `ConcoctPower` | 调制 | Owner's powered unblocked attack applies Poison to the damaged target. | Risk only when trigger condition matches. Apply Power unsupported. StS2 v0.108.0 added this listener. |
+| `EnvenomPower` | 涂毒 | Owner's powered unblocked attack applies Poison. | Applies the predicted stack count as Poison. |
+| `MonarchsGazePower` | 王之凝视 | Owner's powered attack applies Strength Down. | Applies the predicted Strength Down power. Its temporary Strength lifecycle remains incomplete. |
+| `ConcoctPower` | 调制 | Owner's powered unblocked attack applies Poison to the damaged target. | Applies the predicted stack count as Poison. |
 | `ImbalancedPower` | 失衡 | A fully blocked hit from the owner triggers stun or off-balance. | Marks the owner's next move as stunned. Vanilla Bowlbug Rock resolves off-balance after its headbutt. |
 | `PaperCutsPower` | 纸伤难愈 | Owner's powered attack deals unblocked damage to a player. | Reduces predicted max HP. Excess current HP goes through damage hooks first. If any excess remains, setting the new maximum removes it and the health bar includes that loss. |
-| `ReaperFormPower` | 死神形态 | Applies Doom on attack. | Risk only when trigger condition matches. Apply Power unsupported. |
+| `ReaperFormPower` | 死神形态 | Applies Doom on attack. | Applies Doom equal to total hit damage times predicted stacks for the owner or their pet. |
 | `SicEmPower` | 紧追不放 | Osty hitting marked target summons/acts. | Risk only when trigger condition matches. Summon unsupported. |
-| `UnderworldPower` | 幽冥之界 | Powered attacks from allied creatures other than owner or owner's own pet apply Doom equal to total damage times amount. | Risk only when trigger condition matches. Apply Power unsupported. StS2 v0.108.0 added this listener; v0.109.0 added the same-side gate. |
+| `UnderworldPower` | 幽冥之界 | Powered attacks from allied creatures other than owner or owner's own pet apply Doom equal to total damage times amount. | Applies predicted Doom from the qualifying ally's total hit damage. |
 
 ## AfterDamageReceived listeners
 
@@ -72,7 +72,7 @@ target loop if a nested response kills the dealer. Wuppy and Osty redirection al
 | `LagavulinMatriarch` | 乐加维林族母 | Wakes/stops sleep visuals on damage. | Ignorable for current predictions except monster state; not currently modeled. |
 | `AsleepPower` | 沉睡 | On HP loss, removes Plating, stuns/wakes monster, removes self. | Ignored by current-turn scope: wake/stun changes affect enemy behavior later; Plating removal affects later block generation, not current player-turn damage predictions. |
 | `CurlUpPower` | 蜷身 | Records the powered attack card, then grants block/removes self later in `AfterCardPlayed`. | The card-play hook grants block and removes the power when the recorded card finishes. The monster's curled flag controls visuals and audio on later moves. |
-| `SelfFormingClay` | 自成型黏土 | On owner HP loss, applies next-turn block power. | Ignored by current-turn scope: the block is gained next turn. |
+| `SelfFormingClay` | 自成型黏土 | On owner HP loss, applies next-turn block power. | Applies the configured next-turn Block power on qualifying HP loss. |
 | `FlameBarrierPower` | 火焰屏障 | When owner is attacked, damages dealer. | Implemented with simulator `Damage`. |
 | `FlutterPower` | 振翅 | An unblocked powered hit consumes a stack. | At zero stacks, damage mitigation ends and the owner is stunned. |
 | `InfernoPower` | 狱火 | During owner's turn, HP loss triggers all-enemy damage. | Implemented with simulator `Damage` against current shadow hittable enemies. |
@@ -81,7 +81,7 @@ target loop if a nested response kills the dealer. Wuppy and Osty redirection al
 | `PlowPower` | 横冲直撞 | Triggers when unblocked damage leaves the owner at or below the HP threshold. | Removes temporary Strength and Strength, stuns the owner, and removes Plow. |
 | `LavaLamp` | 熔岩灯 | Marks owner took damage this combat, affecting card reward upgrades. | Ignored by current-turn scope: card reward modification happens after combat, outside combat hover prediction. |
 | `ReflectPower` | 倒映 | Reflects blocked powered attack damage to dealer. | Implemented with simulator `Damage`. |
-| `RupturePower` | 撕裂 | Owner losing HP during own turn applies or delays Strength. | Marked risky when its HP-loss condition occurs. Apply Power and delayed `AfterCardPlayed` application unsupported. |
+| `RupturePower` | 撕裂 | Owner losing HP during own turn applies or delays Strength. | Applies Strength immediately for other HP loss and accumulates losses sourced by a pending card until that play finishes. |
 | `DemonTongue` | 恶魔之舌 | Once per turn, owner HP loss heals owner. | Implemented with simulator `Heal` and a prediction-local triggered-this-turn flag. |
 | `BeatingRemnant` | 律动残余 | Tracks per-turn HP loss cap/status. | Implemented with a prediction-local per-turn damage counter shared with the AfterOsty HP-loss adapter. |
 | `EmotionChip` | 情感芯片 | Tracks owner HP loss for next turn orb passive behavior/status. | Ignored by current-turn scope: the orb passive trigger occurs on the next player turn. |
@@ -89,7 +89,7 @@ target loop if a nested response kills the dealer. Wuppy and Osty redirection al
 | `ShriekPower` | 尖叫 | Triggers when unblocked damage leaves the owner at or below the HP threshold. | Stuns the owner and removes Shriek. |
 | `CentennialPuzzle` | 百年积木 | First owner HP loss each combat draws cards. | Implemented with prediction-local used flag and simulator `Draw`. |
 | `SlumberPower` | 熟睡 | Decrements/wakes on HP loss. | Ignored by current-turn scope: wake/stun changes affect later enemy behavior. |
-| `TheGambitPower` | 孤注一掷 | Powered HP loss removes self and kills owner. | Marked risky when powered owner HP loss occurs. Kill/power removal unsupported. |
+| `TheGambitPower` | 孤注一掷 | Powered HP loss removes self and kills owner. | Removes the power before resolving the owner's death. |
 
 ## AfterDamageReceivedLate listeners
 
@@ -113,7 +113,7 @@ target loop if a nested response kills the dealer. Wuppy and Osty redirection al
 - The remaining post-result mirrors are surfaced as risk only when their trigger conditions can affect the current player-turn prediction surface.
 - `HardenedShellPower` and `BeatingRemnant` similarly share prediction-local per-turn damage counters between
   `AfterDamageReceived` and their respective HP-loss cap adapters, so later chained hits use the remaining cap.
-- Some listeners still need broader support for power application/removal, summons, revives, monster move changes, or combat removal. These include `ConcoctPower` and `UnderworldPower`.
+- Summons, revives and monster move changes still have gaps. For example, `SicEmPower` records risk when the attack would summon Osty.
 
 ## Mock model list
 

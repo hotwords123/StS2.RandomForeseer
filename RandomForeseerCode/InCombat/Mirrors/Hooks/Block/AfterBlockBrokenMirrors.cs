@@ -51,7 +51,11 @@ internal static class AfterBlockBrokenMirrors
         if ((context.Breaker == relic.Owner.Creature || context.Breaker?.PetOwner == relic.Owner) &&
             !context.Target.IsPlayer)
         {
-            context.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+            context.Simulator.ApplyPower<VulnerablePower>(
+                context.Target,
+                relic.DynamicVars.Vulnerable.BaseValue,
+                relic.Owner.Creature,
+                null);
         }
     }
 }

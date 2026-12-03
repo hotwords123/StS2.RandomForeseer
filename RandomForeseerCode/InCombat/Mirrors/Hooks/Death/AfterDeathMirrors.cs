@@ -121,9 +121,12 @@ internal static class AfterDeathMirrors
             return;
         }
 
-        // Strength application remains unmodeled.
-        // Vanilla does not check WasRemovalPrevented before granting block.
-        context.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+        // Vanilla does not check WasRemovalPrevented before granting Strength and block.
+        context.Simulator.ApplyPower<StrengthPower>(
+            power.Owner,
+            power.DynamicVars.Strength.IntValue,
+            power.Owner,
+            null);
         context.Simulator.GainBlock(power.Owner, power.DynamicVars.Block);
         context.Simulator.RemovePower(power);
     }

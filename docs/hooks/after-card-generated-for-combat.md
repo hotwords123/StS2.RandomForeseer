@@ -12,7 +12,7 @@ Mirror files: `InCombat/Mirrors/HookMirrors.cs` and
 | Model | 中文名 | Original effect | Current mirror status |
 | --- | --- | --- | --- |
 | `Aeonglass` | 永世沙漏 | Generated `Wither` cards are fake-upgraded to match Aeonglass's current `WitherUpgradeCount`. | Implemented. Mutates only the generated preview `Wither`. |
-| `ArsenalPower` | 武器库 | When the owner creates any card, applies Strength to owner. | Risk only. Apply Power is outside current simulator architecture. |
+| `ArsenalPower` | 武器库 | When the owner creates any card, applies Strength to owner. | Applies Strength equal to the predicted Arsenal stacks. |
 | `AllIsWellPower` | 万事无忧 | When owner creates `Sadness`, gains block equal to the power amount. | Implemented via creator/card guards and simulator `GainBlock` with `Unpowered`; inherits current block hook gaps. |
 | `Regalite` | 君王矿石 | The first time its owner creates a card each turn, owner gains block. | Implemented via `GainBlock`; initializes a prediction-local used flag from the live relic and triggers at most once during the simulation. Inherits current block hook gaps. |
 | `SoulboundPower` | 灵魂绑定 | When the applier creates a `Soul`, adds this power's amount of `Soul` cards at random positions in the target owner's draw pile. | The recursion flag starts clear for each prediction and is set while that prediction generates the extra Souls. Random insertion uses the cloned Shuffle RNG. |

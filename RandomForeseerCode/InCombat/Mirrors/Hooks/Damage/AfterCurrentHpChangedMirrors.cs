@@ -41,12 +41,24 @@ internal static class AfterCurrentHpChangedMirrors
 
     private static void HandleRedSkull(RedSkull relic, AfterCurrentHpChangedMirrorContext context)
     {
+        if (!context.Simulator.IsInProgress)
+        {
+            return;
+        }
+
         var ownerState = context.State.GetCreature(relic.Owner.Creature);
         var threshold = ownerState.MaxHp * (relic.DynamicVars[RedSkull._hpThresholdKey].BaseValue / 100m);
         var shouldApplyStrength = ownerState.CurrentHp <= threshold;
-        if (shouldApplyStrength != relic._strengthApplied)
+        var state = context.StateStore.Get(relic, () => new FlagPredictionState(relic._strengthApplied));
+        if (shouldApplyStrength != state.Value)
         {
-            context.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+            var amount = relic.DynamicVars.Strength.BaseValue;
+            context.Simulator.ApplyPower<StrengthPower>(
+                relic.Owner.Creature,
+                shouldApplyStrength ? amount : -amount,
+                relic.Owner.Creature,
+                null);
+            state.Value = shouldApplyStrength;
         }
     }
 

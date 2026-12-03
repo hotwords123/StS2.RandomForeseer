@@ -57,11 +57,13 @@ internal static class AfterCardGeneratedForCombatMirrors
 
     private static void HandleArsenalPower(ArsenalPower power, AfterCardGeneratedForCombatMirrorContext context)
     {
-        // Vanilla applies Strength. Power application/removal is outside the simulator's
-        // current state domain, so this remains a risk marker.
         if (context.Creator?.Creature == power.Owner)
         {
-            context.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+            context.Simulator.ApplyPower<StrengthPower>(
+                power.Owner,
+                context.State.GetPowerAmount(power),
+                power.Owner,
+                null);
         }
     }
 
