@@ -207,7 +207,7 @@ internal static class AfterSideTurnEndMirrors
         {
             if (card.Preview.Affliction is Smog)
             {
-                card.ClearAffliction();
+                context.Simulator.ClearAffliction(card);
             }
         }
     }

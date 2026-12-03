@@ -70,7 +70,7 @@ internal static class FrozenEyeDrawPileView
     {
         if (!ModData.Settings.ShufflePredictionEnabled ||
             !CardPileUtils.TryGetDrawPileOwner(screen.Pile, out var player) ||
-            player.Creature.CombatState is not { } combatState ||
+            player.Creature.CombatState is not CombatState combatState ||
             combatState.CurrentSide != player.Creature.Side)
         {
             return [];

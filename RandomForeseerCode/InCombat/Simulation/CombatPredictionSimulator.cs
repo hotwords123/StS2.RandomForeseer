@@ -40,7 +40,7 @@ internal sealed partial class CombatPredictionSimulator
     /// </summary>
     public bool IsOverOrEnding => !IsInProgress || IsEnding;
 
-    public CombatPredictionSimulator(ICombatState combatState)
+    public CombatPredictionSimulator(CombatState combatState)
     {
         State = new CombatPredictionState(this, combatState);
         Rng = CombatPredictionRngSet.From(combatState.RunState.Rng);

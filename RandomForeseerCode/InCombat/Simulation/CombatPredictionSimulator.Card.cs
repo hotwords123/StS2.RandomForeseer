@@ -448,6 +448,25 @@ internal sealed partial class CombatPredictionSimulator
         return card.Preview.Affliction;
     }
 
+    /// <summary>Mirrors <see cref="CardCmd.ClearAffliction(CardModel)"/>.</summary>
+    public void ClearAffliction(PredictedCard card)
+    {
+        if (card.Preview.Affliction is null)
+        {
+            return;
+        }
+
+        var preview = card.MutablePreview;
+        preview.Affliction!.ClearInternal();
+        preview.Affliction = null;
+
+        // A pass started before the first write can still hold the live attachment, whose HasCard stays true.
+        if (card.Original.Affliction is { } source)
+        {
+            State.MarkAfflictionRemoved(source);
+        }
+    }
+
     /// <summary>
     /// Mirrors <see cref="CardCmd.Upgrade(CardModel, MegaCrit.Sts2.Core.Nodes.CommonUi.CardPreviewStyle)"/>.
     /// </summary>

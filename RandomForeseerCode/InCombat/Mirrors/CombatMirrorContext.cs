@@ -20,7 +20,7 @@ internal abstract class CombatMirrorContext<TBase> : IMethodMirrorContext<TBase>
 
     public CombatPredictionHistory History => Simulator.History;
 
-    public ICombatState CombatState => Simulator.State.CombatState;
+    public CombatState CombatState => Simulator.State.CombatState;
 
     public IRunState RunState => CombatState.RunState;
 

@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
@@ -8,6 +7,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Characters;
+using MegaCrit.Sts2.Core.Models.Monsters;
 using RandomForeseer.Common;
 using RandomForeseer.InCombat;
 using RandomForeseer.InCombat.Simulation;
@@ -16,7 +16,7 @@ namespace RandomForeseer.Tests.Infrastructure;
 
 /// <summary>Arranges a source combat, then owns one explicit <see cref="CombatPredictionSession"/>.</summary>
 /// <remarks>
-/// Complete source setup with the Arrange helpers and proxy before calling <see cref="BeginPrediction"/>.
+/// Complete source setup with the Arrange helpers before calling <see cref="BeginPrediction"/>.
 /// Inject any additional model dependencies with <see cref="ModelDb.Inject"/> during arrangement.
 /// After startup, change prediction state through simulator commands/helpers; generate cards through simulator
 /// generation commands rather than adding source cards. Raw source fields, collections and global history remain
@@ -28,8 +28,7 @@ internal sealed class TestCombat : IDisposable
 {
     public Player Player { get; } = CreatePlayer(1);
     public Player OtherPlayer { get; } = CreatePlayer(2);
-    public Creature Enemy => Proxy.Enemies[0];
-    public CombatStateProxy Proxy { get; }
+    public Creature Enemy => Source.Enemies[0];
     private CombatPredictionSession? _session;
     private bool _begun;
     private bool _disposed;
@@ -39,7 +38,7 @@ internal sealed class TestCombat : IDisposable
     /// <see cref="CombatPredictionSession"/> instances. Finish all source setup before the first session is created;
     /// do not construct a simulator directly. External sessions are not owned or tracked by this fixture.
     /// </remarks>
-    public ICombatState Source { get; }
+    public CombatState Source { get; } = new();
     /// <summary>Gets the simulator owned by the active prediction session.</summary>
     /// <exception cref="InvalidOperationException">Prediction has not been started.</exception>
     /// <exception cref="ObjectDisposedException">The fixture has been disposed.</exception>
@@ -57,7 +56,7 @@ internal sealed class TestCombat : IDisposable
     public SimPlayerCombatState PlayerState => Simulator.State.GetPlayerCombatState(Player);
 
     /// <summary>Ends source arrangement and creates the fixture's single prediction session.</summary>
-    /// <remarks>Arrange helpers and proxy collection setters reject further setup after this call.</remarks>
+    /// <remarks>Arrange helpers reject further setup after this call.</remarks>
     /// <exception cref="InvalidOperationException">Prediction startup has already been attempted.</exception>
     /// <exception cref="ObjectDisposedException">The fixture has been disposed.</exception>
     public void BeginPrediction()
@@ -91,20 +90,16 @@ internal sealed class TestCombat : IDisposable
     /// <summary>Creates source players and combat without starting a simulator.</summary>
     public TestCombat(int enemyCount = 1)
     {
-        var combat = DispatchProxy.Create<ICombatState, CombatStateProxy>();
-        Source = combat;
-        Proxy = (CombatStateProxy)combat;
-        Proxy.EnsureArrange = EnsureArrange;
-        Proxy.Allies = [Player.Creature, OtherPlayer.Creature];
-        Proxy.Enemies = Enumerable.Range(1, enemyCount).Select(index =>
+        Source.AddPlayer(Player);
+        ModelDb.Inject(typeof(BigDummy));
+        for (var i = 0; i < enemyCount; i++)
         {
-            var creature = new Creature(null!, 100, 100) { CombatId = (uint)index };
-            SetBackingField(creature, nameof(Creature.Side), CombatSide.Enemy);
-            return creature;
-        }).ToArray();
-        Player.Creature.CombatId = 0;
-        OtherPlayer.Creature.CombatId = (uint)(enemyCount + 1);
-        foreach (var creature in Proxy.Allies.Concat(Proxy.Enemies)) creature.CombatState = combat;
+            var enemy = Source.CreateCreature(ModelDb.Monster<BigDummy>().ToMutable(), CombatSide.Enemy, null);
+            enemy.SetMaxHpInternal(100);
+            Source.AddCreature(enemy);
+        }
+
+        Source.AddPlayer(OtherPlayer);
     }
 
     /// <summary>Creates a source card of type <typeparamref name="T"/> using <see cref="ArrangeCard(Type, Player, PileType)"/>.</summary>
@@ -123,7 +118,7 @@ internal sealed class TestCombat : IDisposable
         EnsureArrange();
         ModelDb.Inject(type);
         var original = ModelDb.GetById<CardModel>(ModelDb.GetId(type)).ToMutable();
-        original.Owner = owner ?? Player;
+        Source.AddCard(original, owner ?? Player);
         // Arrange the source pile directly: CardPile.AddInternal can subscribe to the real combat tracker.
         (CardPile.Get(pile, original.Owner) ?? throw new ArgumentException("A source pile is required.", nameof(pile)))
             ._cards.Add(original);
@@ -147,8 +142,7 @@ internal sealed class TestCombat : IDisposable
 
     /// <summary>Creates a local Relic mirror receiver during source arrangement.</summary>
     /// <remarks>
-    /// Does not register a listener automatically; dispatch tests must also configure
-    /// <see cref="CombatStateProxy.Listeners"/>. Requires an undisposed fixture before <see cref="BeginPrediction"/>.
+    /// The relic can be passed directly to its mirror. Dispatch tests also add it to the owner's relic collection.
     /// </remarks>
     public T ArrangeRelic<T>(Player owner) where T : RelicModel
     {
@@ -208,9 +202,11 @@ internal sealed class TestCombat : IDisposable
         SetBackingField(player, nameof(Player.Creature), new Creature(player, 100, 100));
         SetBackingField(player, nameof(Player.Character), new Ironclad());
         player._runPiles = [];
-        // Readonly collection on an uninitialized Player cannot be assigned through Publicizer.
+        // Readonly inventories on an uninitialized Player cannot be assigned through Publicizer.
         AccessTools.Field(typeof(Player), "_relics").SetValue(player, new List<RelicModel>());
+        AccessTools.Field(typeof(Player), "_potionSlots").SetValue(player, new List<PotionModel?>());
         SetBackingField(player, nameof(Player.PlayerCombatState), new PlayerCombatState(player));
+        player.ActivateHooks();
         return player;
     }
 }

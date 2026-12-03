@@ -70,7 +70,6 @@ public sealed class CardCostTests : GameTestBase
         using var combat = new TestCombat();
         var sourceCard = combat.ArrangeCard<StrikeIronclad>();
         var free = combat.ArrangePower<FreeAttackPower>(combat.Player.Creature, 1);
-        combat.Proxy.Listeners = [free];
         combat.BeginPrediction();
         var card = combat.Predicted(sourceCard);
         card.MutablePreview.EnergyCost.SetThisTurn(2);

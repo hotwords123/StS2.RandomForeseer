@@ -63,7 +63,6 @@ public abstract class GameTestBase : IDisposable
             _harmony.Patch(AccessTools.Constructor(typeof(Godot.StringName), [typeof(string)]),
                 prefix: new HarmonyMethod(typeof(GameTestBase), nameof(SkipStringName)));
             Patch(typeof(CompatibilityUtils), nameof(CompatibilityUtils.FilterHookListeners), nameof(Filter));
-            Patch(typeof(HookMirrors), "IterateRunHookListeners", nameof(RunListeners));
             ModelDb.ResetForTest();
             ModelDb.Init([typeof(ArtifactPower), typeof(WeakPower), typeof(VulnerablePower),
                 typeof(StrengthPower), typeof(PoisonPower)]);
@@ -118,11 +117,6 @@ public abstract class GameTestBase : IDisposable
     private static bool Filter(IEnumerable<AbstractModel> listeners, ref IEnumerable<AbstractModel> __result)
     {
         __result = listeners;
-        return false;
-    }
-    private static bool RunListeners(CombatPredictionSimulator simulator, ref IEnumerable<AbstractModel> __result)
-    {
-        __result = simulator.State.IterateHookListeners();
         return false;
     }
     private static void BeforePower(PowerModel __1, Creature __3) =>

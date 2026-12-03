@@ -130,17 +130,17 @@ internal sealed partial class CombatPredictionSimulator
             return;
         }
 
-        if (dequeue)
-        {
-            _ = orbQueue.Remove(evokedOrb);
-        }
-
+        var removed = dequeue && orbQueue.Remove(evokedOrb);
         var targets = OrbMirrors.InvokeEvoke(this, evokedOrb);
 
-        // Vanilla calls evokedOrb.RemoveInternal after AfterOrbEvoked when dequeue succeeds.
-        // We only remove from the shadow queue because mutating the real orb would affect
-        // gameplay state and save data.
-        HookMirrors.AfterOrbEvoked(this, evokedOrb, targets);
+        if (State.ContainsCreature(player.Creature))
+        {
+            HookMirrors.AfterOrbEvoked(this, evokedOrb, targets);
+            if (removed)
+            {
+                evokedOrb.RemoveInternal();
+            }
+        }
     }
 
     // Mirrors OrbCmd.Passive without VFX/SFX, choice-context model stack updates, or real orb mutation.

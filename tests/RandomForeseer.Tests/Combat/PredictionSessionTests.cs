@@ -11,9 +11,8 @@ namespace RandomForeseer.Tests.Combat;
 /// Verifies <see cref="CombatPredictionSession"/> request isolation, disposal and retained result lifetime.
 /// </summary>
 /// <remarks>
-/// Uses the Arrange-only <see cref="TestCombat"/> source fixture and its headless listener isolation, without replacing
-/// simulator commands. These tests do not exercise UI feature gates, eager capture, output freezing or native resource
-/// disposal. No fixture prediction is started; each explicit session owns a freshly assembled simulator.
+/// Uses <see cref="TestCombat"/> for source arrangement. Each explicit session owns a fresh simulator and
+/// executes its commands against the same source combat.
 /// </remarks>
 [Collection(GameTestCollection.Name)]
 public sealed class PredictionSessionTests : GameTestBase

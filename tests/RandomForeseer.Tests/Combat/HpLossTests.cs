@@ -1,5 +1,7 @@
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Monsters;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.ValueProps;
@@ -25,11 +27,18 @@ public sealed class HpLossTests : GameTestBase
     public void PetsRedirectOnlyPoweredOwnerDamageWhileAliveInPrediction(bool beforeBlock)
     {
         using var combat = new TestCombat();
-        var pet = new Creature(null!, 10, 10) { CombatState = combat.Player.Creature.CombatState };
-        pet._petOwner = combat.Player;
-        combat.Proxy.Listeners = [beforeBlock
-            ? combat.ArrangePower<WuppysLoyaltyPower>(pet, 1)
-            : combat.ArrangePower<DieForYouPower>(pet, 1)];
+        ModelDb.Inject(typeof(TenHpMonster));
+        var pet = combat.Source.CreateCreature(ModelDb.Monster<TenHpMonster>().ToMutable(), CombatSide.Player, null);
+        combat.Source.AddCreature(pet);
+        combat.Player.PlayerCombatState!.AddPetInternal(pet);
+        if (beforeBlock)
+        {
+            combat.ArrangePower<WuppysLoyaltyPower>(pet, 1);
+        }
+        else
+        {
+            combat.ArrangePower<DieForYouPower>(pet, 1);
+        }
         combat.Player.Creature._block = 3;
         combat.BeginPrediction();
         Creature Target(Creature target, ValueProp props) => beforeBlock
@@ -57,7 +66,7 @@ public sealed class HpLossTests : GameTestBase
     public void DieForYouChecksShadowLivenessOfAnyQueriedCreature()
     {
         using var combat = new TestCombat();
-        combat.Proxy.Listeners = [combat.ArrangePower<DieForYouPower>(combat.Player.Creature, 1)];
+        combat.ArrangePower<DieForYouPower>(combat.Player.Creature, 1);
         combat.BeginPrediction();
         Assert.True(HookMirrors.ShouldAllowHitting(combat.Simulator, combat.OtherPlayer.Creature));
         // Keep the enemy alive so combat-ending guards do not bypass listeners.

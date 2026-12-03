@@ -19,8 +19,8 @@ Coverage is based on StS2 v0.111.0. Command-level differences and limitations ar
 
 ## Known limitations
 
-Prediction-aware listeners read the current shadow amount. Original value-hook fallbacks can still read live
-state. Newly applied powers are missing from listener enumeration.
+The amount-change pass sees newly attached powers. A value hook that calls the original creature power
+queries can still observe live membership or stacks.
 
 `Expose` removes the existing Artifact from the predicted collection before applying Vulnerable. The subsequent
-hook pass skips that Artifact. The detached instance retains its last predicted amount.
+hook pass skips that Artifact. The removed instance retains its last predicted amount.

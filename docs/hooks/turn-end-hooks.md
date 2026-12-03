@@ -38,7 +38,7 @@ Mirror files:
 | `HowlFromBeyond` | 彼岸咆哮 | If in exhaust pile, auto-plays for owner. | Implemented for immediate auto-play damage through simulator `AutoPlay` and the shared `CardOnPlayMirrors` handler. |
 | `IAmInvincible` | 所向无敌 | If top of owner draw pile, auto-plays from draw pile. | Implemented for draw-pile selection, play-pile movement, and immediate block gain through simulator `AutoPlayFromDrawPile` and the shared `CardOnPlayMirrors` handler. |
 | `StampedePower` | 惊逃 | Auto-plays playable Attacks in hand. | Selects candidates with cloned `CombatCardSelection` RNG, records each selection, and calls simulator `AutoPlay`; unsupported generic `OnPlay` bodies retain risk. |
-| `SimpletonPower` | 傻瓜 | Repeatedly chooses a lowest-energy-cost playable hand card at random and auto-plays it. | Recomputes shadow hand candidates and prediction-aware costs before each selection; energy X uses vanilla's high sentinel. Uses cloned CombatCardSelection, records each selection, and calls AutoPlay without prefiltering candidates for resource affordability. Existing listener only; prediction-created power membership remains unsupported. |
+| `SimpletonPower` | 傻瓜 | Repeatedly chooses a lowest-energy-cost playable hand card at random and auto-plays it. | Recomputes shadow hand candidates and prediction-aware costs before each selection; energy X uses vanilla's high sentinel. Uses cloned CombatCardSelection, records each selection, and calls AutoPlay without prefiltering candidates for resource affordability. |
 
 ## BeforeSideTurnEndVeryEarly listeners
 
@@ -144,9 +144,8 @@ history order; `DarkEmbracePower` and `JossPaper` are not harmless bookkeeping.
 
 ### AfterSideTurnEnd effects intentionally not simulated
 
-These vanilla overrides are not registered while full power lifecycle mirrors remain unavailable. Their direct effects
-are mostly cleanup or later-turn state, but some can affect subsequent callbacks in this turn. The dispatch policy
-above deliberately skips them without risk, accepting the uncommon accuracy limitations described below.
+The dispatch policy skips the following vanilla overrides without recording risk. Most affect cleanup or later
+turns. A skipped effect can still change the result of another callback in the same turn.
 
 - Removal-only cleanup: `BorrowedTimePower`, `ConcoctPower`, `CorrosiveWavePower`, `CoveredPower`,
   `FlameBarrierPower`, `FlankingPower`, `GravityPower`, `InterceptPower`, `KnockdownPower`,
@@ -164,7 +163,7 @@ above deliberately skips them without risk, accepting the uncommon accuracy limi
   that special encounter's result, but is outside the current damage-only EndTurnPrediction payload; supporting it
   requires enemy-turn encounter/escape state simulation.
 
-When extending phase two, preserve listener order and carry state that later callbacks consume. Exact shadow expiration now covers NoDraw and selected replay/damage consumers. Other unmodeled power removals and stats may still affect later deferred autoplay. These uncommon interactions are accepted for now without risk until the required power lifecycle is modeled.
+When extending phase two, preserve listener order and carry state that later callbacks consume. Exact shadow expiration now covers NoDraw and selected replay/damage consumers. Other unmodeled power removals and stats may still affect later deferred autoplay. The affected overrides are listed above.
 
 `MockPhaseObserverPower` is a test observer, not a vanilla gameplay listener.
 

@@ -24,8 +24,8 @@ Current implementation coverage (excluding the Mock listener):
   `ImitationLearningPower` phases, and the current-turn portion of `CurlUpPower` proved feasible with detached
   enchantment/card/listener-consumption state);
 - **Ignorable** occurrences are registered as explicit no-ops or exact no-risk handlers;
-- prediction-local generation of `Stomp`, `BansheesCry`, `Pinpoint`, `MakeItSo`, or `RightHandHand` records
-  incomplete risk because generated cards are not yet part of later listener enumeration;
+- cards created in predicted combat piles participate in subsequent passes. For example, a generated `Stomp`
+  reduces its cost when its owner next plays an Attack;
 - **Cross-hook feasible** occurrences are mirrored through shared shadow state and selective cost,
   `ShouldPlay`, damage, and block hook mirrors;
 - partial/blocked occurrences have exact handlers: safe portions run where available, and
@@ -52,8 +52,8 @@ Supporting card resolution calls for X values, affliction permission, and combat
 `HookMirrors` facades with compatibility filtering.
 
 `PhantomBladesPower.TryModifyKeywordsInCombat` grants Retain to the owner's Shivs through the original read-only
-keyword hook. Generated Shivs inherit this contribution without `AfterCardEnteredCombat`; power removal and dynamic
-listener membership retain the shared power-lifecycle limitation.
+keyword hook. Generated Shivs inherit this contribution while Phantom Blades is present in the predicted
+power collection.
 
 ## Vanilla order and dispatch semantics
 
@@ -182,8 +182,8 @@ The labels remain useful for architecture, while each row now records its implem
 | `HauntPower` | 纠缠 | An owner Soul damages one random hittable enemy. | **Local feasible.** Cloned `CombatTargets` plus simulator `Damage`. |
 | `ImitationLearningPower` | 模仿学习 | Attempts to auto-play the paired ally Power clone; decrements only when `ShouldPlay` allows it. | **Implemented.** Checks the shadow predicate, decrements through the simulated power command when allowed, then attempts normal AutoPlay; the cloned card's mirror independently reports support or risk. |
 | `JugglingPower` | 杂耍 | After its remembered third Attack resolves, clears the pending card and adds `Amount` clones to hand. | **Implemented.** Clones the source card's current prediction state through normal contextual generation, including nested action ordering. |
-| `LostLutePower` | 失落鲁特琴 | On the first started play of each Wah/Cho/Ki tag, auto-plays cards from draw-pile top after the card finishes. | **Implemented for existing listeners.** `MelodyMirrors` combines live/shadow started history and retains the original count-equals-one check per tag, distinct from IsFirstPlayThisTurn identity; uses shared batch-selection/autoplay. No separate melody counter; newly applied powers remain absent from listener enumeration. |
-| `MotifPower` | 曲中意 | On the first started play of each Wah/Cho/Ki tag, draws cards after the card finishes. | **Implemented for existing listeners.** `MelodyMirrors` combines live/shadow started history and draws the qualifying tag total using shadow power amount. Retains the original count-equals-one rule, distinct from identity-based first-play checks; newly applied powers remain absent from listener enumeration. |
+| `LostLutePower` | 失落鲁特琴 | On the first started play of each Wah/Cho/Ki tag, auto-plays cards from draw-pile top after the card finishes. | **Implemented.** `MelodyMirrors` combines live and predicted history, counting each tag with exactly one started play this turn. The resulting count feeds the shared batch-selection/autoplay command. |
+| `MotifPower` | 曲中意 | On the first started play of each Wah/Cho/Ki tag, draws cards after the card finishes. | **Implemented.** `MelodyMirrors` combines live/shadow started history and draws the qualifying tag total using shadow power amount. Uses the same count-equals-one rule as Lost Lute. |
 | `MasterPlannerPower` | 谋划专家 | Adds Sly to every owner Skill after it resolves. | **Local feasible.** Mutate only predicted keywords so later shadow plays see it. |
 | `MonologuePower` | 独白 | Applies the paired Strength amount to the power owner and updates its accumulator. | **Risk on trigger.** Only a matching paired occurrence records risk. |
 | `OblivionPower` | 湮灭 | Applies the paired Doom amount to the owner. | **Risk on trigger.** Only a matching paired occurrence records risk. |
@@ -207,7 +207,7 @@ The labels remain useful for architecture, while each row now records its implem
 | `LullabyPower` | 摇篮曲 | Once per turn, grants block after all three melodies finish. | **Implemented.** Combines live/shadow finished history and shadow in-progress state; a local flag initialized from the live listener prevents repeat grants. |
 | `SongPathPower` | 歌之道 | Grants block after the first Cho play this turn. | **Implemented.** Uses first-started CardPlay identity, so nested plays started before the outer after hook do not steal its trigger. |
 | `StretchPower` | 拉伸 | Clears the selected `CardPlay` and consumes its starting amount if it granted bonus block. | **Implemented cross-hook.** The additive hook uses the starting amount. After the selected play, the simulated power command subtracts that amount. |
-| `TunePower` | 调音 | The first Ki play each turn randomly upgrades eligible cards in the owner's hand. | Uses the first started play's identity and selects from the shadow hand with cloned `CombatCardSelection`. Upgraded cards are shown as selection results. The listener must already be present in the source combat. |
+| `TunePower` | 调音 | The first Ki play each turn randomly upgrades eligible cards in the owner's hand. | Uses the first started play's identity and selects from the shadow hand with cloned `CombatCardSelection`. Upgraded cards are shown as selection results. |
 | `ViolentChordPower` | 暴力和弦 | Deals unpowered damage to all hittable enemies after the first Wah play this turn. | **Implemented.** Uses first-started CardPlay identity across live/shadow history and simulator Damage, preserving the outer trigger during nested plays. |
 
 ## AfterCardPlayed listeners: cards, enchantments, and bookkeeping
@@ -252,10 +252,9 @@ Started-history predicates count every play index, including replays and an oute
 resolving. They filter by player and must not substitute finished history or first-in-series counts. Predicted
 history is already scoped to the current turn; only the live history needs `HappenedThisTurn` filtering.
 
-Remaining upstream gaps: prediction-generated `Normality`/`Enthralled` copies are absent from the live listener
-sequence, and the skipped `AfterCardEnteredCombat` hook can omit Ringing/Smog on entering cards. These cases are
-not fixed by the predicate registrations and have no dedicated risk marker here. `Enthralled`'s shadow-pile fix
-affects manual playability; it does not restrict nested auto-play.
+Generated `Normality` and `Enthralled` participate in `ShouldPlay` as soon as they enter the predicted hand.
+`Enthralled` restricts manual play. The skipped `AfterCardEnteredCombat` hook can still omit Ringing or Smog
+on an entering card.
 
 ## TryModifyEnergyCostInCombat listeners
 
@@ -308,11 +307,6 @@ affects manual playability; it does not restrict nested auto-play.
   shadow state. Other cost, predicate, damage, and block value listeners continue to call their original read-only
   methods; those selective registry misses bypass unsupported lookup and do not record mirror risk. Side-effect hooks
   such as `AfterModifyingBlockAmount` retain normal action-registry unsupported-risk handling.
-- Hook listeners are currently enumerated from the live `CombatState`; new power membership and arbitrary
-  removal/application callbacks remain deferred. Prediction-generated cards are not added as
-  listeners, so generated copies of `Stomp`, `BansheesCry`, `Pinpoint`, `MakeItSo`, or `RightHandHand` remain a parity
-  gap until hook iteration can include shadow generated cards in vanilla order. Their generation now records
-  `MethodMirrorIncomplete` rather than silently omitting that future listener behavior.
 - Multi-play cards run both hook phases once per play index. Pair state should use `CardPlay` occurrence identity or
   an equivalent stack-safe key, not only card identity; nested play can interleave another card before the outer after
   phase.
@@ -342,5 +336,4 @@ action overrides retain unsupported risk.
 
 ## Mock model list
 
-- `MockCloneCardsOnPlayPower`: after any owner card, adds a clone to hand. Once shadow generated-card listeners are
-  supported, it is useful as a recursion/ordering test but should not be registered as vanilla gameplay coverage.
+- `MockCloneCardsOnPlayPower` adds a clone to hand after its owner plays a card. It is a test-only listener.

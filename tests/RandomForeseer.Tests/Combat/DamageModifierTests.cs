@@ -124,7 +124,6 @@ public sealed class DamageModifierTests : GameTestBase
         var sourceCard = combat.ArrangeCard<StrikeIronclad>();
         var power = combat.ArrangePower<OneForAllPower>(combat.Player.Creature, 5);
         var free = combat.ArrangePower<FreeAttackPower>(combat.Player.Creature, 1);
-        combat.Proxy.Listeners = [free];
         combat.BeginPrediction();
         var card = combat.Predicted(sourceCard);
         Assert.Equal(5m, Damage(combat, power, card, additive: true));
@@ -180,9 +179,9 @@ public sealed class DamageModifierTests : GameTestBase
     {
         using var combat = new TestCombat();
         var sourceCard = combat.ArrangeCard<Shiv>();
-        combat.Proxy.Listeners = [combat.ArrangePower<OneForAllPower>(combat.Player.Creature, 5),
-            combat.ArrangePower<PhantomBladesPower>(combat.Player.Creature, 9),
-            combat.ArrangePower<LethalityPower>(combat.Player.Creature, 50)];
+        combat.ArrangePower<OneForAllPower>(combat.Player.Creature, 5);
+        combat.ArrangePower<PhantomBladesPower>(combat.Player.Creature, 9);
+        combat.ArrangePower<LethalityPower>(combat.Player.Creature, 50);
         combat.BeginPrediction();
         var card = combat.Predicted(sourceCard);
         decimal Query() => HookMirrors.ModifyDamage(combat.Simulator, combat.Enemy, combat.Player.Creature,

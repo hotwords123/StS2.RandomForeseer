@@ -12,8 +12,11 @@
 
 ### fix
 
-- 修复能力移除或生物死亡后，后续攻击和卡牌仍可能按已移除的效果预测的问题。<br>
-  Fixed previews of subsequent attacks and cards still including effects removed during combat or on death.
+- 修复同一次预测中，后续攻击和卡牌效果可能漏算新施加的能力，或继续计入已经移除的能力的问题。<br>
+  Fixed subsequent attacks and card effects in a preview sometimes missing newly applied powers or counting powers already removed.
+
+- 连续出牌预测现在会按卡牌移动后的牌堆顺序结算效果，并计入预测中新生成的卡牌效果。<br>
+  Chained card previews now resolve card effects in their updated pile order and include effects from newly generated cards.
 
 - 修复爪击、暴走、魔球、巨镰和金斧的伤害预测未计入预测中先前出牌带来的加伤。<br>
   Fixed damage previews for Claw, Rampage, The Ball, The Scythe, and Gold Axe missing damage increases from earlier predicted plays.

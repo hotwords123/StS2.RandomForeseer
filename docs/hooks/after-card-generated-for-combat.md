@@ -32,7 +32,8 @@ Mirror files: `InCombat/Mirrors/HookMirrors.cs` and
   `CombatPredictionCardGeneratedEntry`, attempts to add the card, runs its generation hooks, and then
   appends the matching `CombatPredictionCardGenerationResolvedEntry`. Its `PreviewCard` is a post-hook snapshot when
   pile insertion succeeded and `null` when insertion failed.
-- Hook dispatch currently iterates only the live `CombatState` listeners; cards generated only inside the simulator are not included as later hook listeners.
+- Each generation hook takes its listener snapshot after the pile insertion. For example, a `RocketPunch`
+  created earlier in the prediction can reduce its cost when its owner generates a Status.
 - StS2 v0.110.0 moved the once-per-turn behavior from `PillarOfCreationPower` to `Regalite`.
   The mirror seeds `Regalite`'s prediction-local flag from its live `_usedThisTurn` state, while
   `PillarOfCreationPower` now gains block for every eligible card in a multi-card generation batch.

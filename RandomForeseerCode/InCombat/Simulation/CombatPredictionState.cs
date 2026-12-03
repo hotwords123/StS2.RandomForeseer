@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -7,9 +6,9 @@ using RandomForeseer.Common;
 
 namespace RandomForeseer.InCombat.Simulation;
 
-internal sealed class CombatPredictionState(CombatPredictionSimulator simulator, ICombatState combatState)
+internal sealed partial class CombatPredictionState(CombatPredictionSimulator simulator, CombatState combatState)
 {
-    public ICombatState CombatState { get; } = combatState;
+    public CombatState CombatState { get; } = combatState;
 
     public CombatSide CurrentSide { get; set; } = combatState.CurrentSide;
 
@@ -21,7 +20,9 @@ internal sealed class CombatPredictionState(CombatPredictionSimulator simulator,
 
     private readonly Dictionary<Creature, List<PowerModel>> _addedPowers = [];
 
-    private ImmutableHashSet<PowerModel> _removedPowers = ImmutableHashSet<PowerModel>.Empty;
+    private readonly HashSet<PowerModel> _removedPowers = [];
+
+    private readonly HashSet<AfflictionModel> _removedAfflictions = [];
 
     private readonly Dictionary<Player, SimPlayerCombatState> _playerCombatStates = [];
 
@@ -118,20 +119,8 @@ internal sealed class CombatPredictionState(CombatPredictionSimulator simulator,
     {
         // Keep _addedPowers in attachment order. The removal marker hides the instance from
         // later queries and prevents a second AfterRemoved if a callback still holds it.
-        if (_removedPowers.Contains(power))
-        {
-            return false;
-        }
-
-        _removedPowers = _removedPowers.Add(power);
-        return true;
+        return _removedPowers.Add(power);
     }
-
-    public IEnumerable<AbstractModel> IterateHookListeners() =>
-        FilterHookListeners(CombatState.IterateHookListeners());
-
-    public IEnumerable<AbstractModel> IterateRunHookListeners() =>
-        FilterHookListeners(CombatState.RunState.IterateHookListeners(CombatState));
 
     public SimPlayerCombatState GetPlayerCombatState(Player player)
     {
@@ -164,20 +153,10 @@ internal sealed class CombatPredictionState(CombatPredictionSimulator simulator,
         return GetPlayerCombatState(card.Owner).FindCard(card);
     }
 
+    public void MarkAfflictionRemoved(AfflictionModel source) => _removedAfflictions.Add(source);
+
     private IEnumerable<Creature> ExcludeRemoved(IEnumerable<Creature> creatures)
     {
         return creatures.Where(creature => !_removedCreatures.Contains(creature));
-    }
-
-    private IEnumerable<AbstractModel> FilterHookListeners(IEnumerable<AbstractModel> listeners)
-    {
-        // CombatState snapshots the power list per pass, then checks owner membership before each callback.
-        var removedBeforePass = _removedPowers;
-        return listeners.Where(listener => listener switch
-        {
-            PowerModel power => !removedBeforePass.Contains(power) && !_removedCreatures.Contains(power.Owner),
-            MonsterModel monster => !_removedCreatures.Contains(monster.Creature),
-            _ => true
-        });
     }
 }

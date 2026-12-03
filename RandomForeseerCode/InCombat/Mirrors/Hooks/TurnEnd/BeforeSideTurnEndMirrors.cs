@@ -253,7 +253,7 @@ internal static class BeforeSideTurnEndMirrors
         {
             if (card.Preview.Affliction is Bound)
             {
-                card.ClearAffliction();
+                context.Simulator.ClearAffliction(card);
             }
         }
     }

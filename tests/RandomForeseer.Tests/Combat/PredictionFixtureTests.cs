@@ -15,8 +15,7 @@ namespace RandomForeseer.Tests.Combat;
 /// <see cref="CombatPredictionSession"/>, including source-pile capture and prediction-only generation.
 /// </summary>
 /// <remarks>
-/// Uses the standard headless listener isolation. Guards cover fixture helpers and proxy setters, not arbitrary
-/// writes through raw game references; these tests do not claim eager capture or complete graph isolation.
+/// Arrangement guards apply to fixture helpers. The underlying game objects remain available for source assertions.
 /// </remarks>
 [Collection(GameTestCollection.Name)]
 public sealed class PredictionFixtureTests : GameTestBase
@@ -36,9 +35,6 @@ public sealed class PredictionFixtureTests : GameTestBase
         Assert.Throws<InvalidOperationException>(() => combat.ArrangePower<ArtifactPower>(combat.Enemy, 1));
         Assert.Throws<InvalidOperationException>(() => combat.ArrangeRelic<MummifiedHand>(combat.Player));
         Assert.Throws<InvalidOperationException>(() => combat.ArrangeHistory(source));
-        Assert.Throws<InvalidOperationException>(() => combat.Proxy.Listeners = []);
-        Assert.Throws<InvalidOperationException>(() => combat.Proxy.Allies = []);
-        Assert.Throws<InvalidOperationException>(() => combat.Proxy.Enemies = []);
         Assert.Same(source, Assert.Single(combat.Player.PlayerCombatState!.Hand.Cards));
         Assert.Empty(combat.Enemy.Powers);
         Assert.Empty(CombatManager.Instance.History.Entries);

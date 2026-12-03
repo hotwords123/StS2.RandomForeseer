@@ -1,10 +1,8 @@
-using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Enchantments;
 using RandomForeseer.Common.Mirrors;
-using RandomForeseer.InCombat.Simulation;
 
 namespace RandomForeseer.InCombat.Mirrors.Hooks.TurnEnd;
 
@@ -47,14 +45,10 @@ internal static class BeforeFlushMirrors
 
     private static void HandleSlumberingEssence(SlumberingEssence enchantment, BeforeFlushMirrorContext context)
     {
-        if (context.Player != enchantment.Card.Owner ||
-            context.State.FindCard(enchantment.Card) is not { } card ||
-            card.GetPile(context.State) is not { Type: PileType.Hand })
+        if (context.State.GetPlayerCombatState(context.Player).Hand.Find(enchantment.Card) is { } card)
         {
-            return;
+            card.MutablePreview.EnergyCost.AddUntilPlayed(-1);
         }
-
-        card.MutablePreview.EnergyCost.AddUntilPlayed(-1);
     }
 }
 

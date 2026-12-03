@@ -13,7 +13,7 @@ internal sealed class CombatPredictionSession : IDisposable
 {
     private CombatPredictionSimulator? _simulator;
 
-    public CombatPredictionSession(ICombatState combatState)
+    public CombatPredictionSession(CombatState combatState)
     {
         ArgumentNullException.ThrowIfNull(combatState);
         _simulator = new CombatPredictionSimulator(combatState);

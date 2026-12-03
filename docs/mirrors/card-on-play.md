@@ -117,9 +117,8 @@ These handlers take priority over inference, including when their original IL al
 recipe. `CombatPredictionSimulator.Draw` returns the drawn `PredictedCard` objects for these follow-up mirrors while
 preserving the existing history and hook order.
 
-`Expertise` / 独门技术 and `Joy` / 喜悦 have no exact handler. They follow the general inference/unsupported policy:
-an inferred owner draw does not include RetainHandPower or energy gain. Expertise's hand-retention effect needs a
-complete power/listener domain; it is not approximated with per-card Retain flags.
+`Expertise` / 独门技术 and `Joy` / 喜悦 use the inferred owner-draw recipe. Expertise's RetainHandPower application
+and Joy's energy gain remain unmirrored.
 
 ## Exact card generation and random selection
 
@@ -161,11 +160,11 @@ against `MadScience.OnPlay`, `ExecuteAttack`, `ExecuteSkill`, `ExecutePower` and
 | --- | --- | --- |
 | Attack | Sapping / 削弱 | Covered: attack, then custom Weak and Vulnerable amounts through the shared power boundary. |
 | Attack | Violence / 暴力 | Covered: attacks the selected enemy with `ViolenceHits.IntValue` hits through the shared attack pipeline, including hit-count hooks. |
-| Attack | Choking / 扼杀 | Not mirrored. Needs attack then `StranglePower` application using `ChokingDamage`. Existing Strangle hook mirrors do not make a newly applied power visible to subsequent listener enumeration. |
+| Attack | Choking / 扼杀 | Not mirrored. Needs attack then `StranglePower` application using `ChokingDamage`. |
 | Skill | Energized / 充能 | Not mirrored. Needs block then `EnergizedEnergy.IntValue` energy gain; existing block and energy helpers can execute it. |
 | Skill | Wisdom / 智慧 | Covered: block first, then `WisdomCards.IntValue` draws through shadow piles, shuffle and draw hooks. Does not use the standard `Cards` var. |
 | Skill | Chaos / 混沌 | Covered: block, then generate one random character card, free this turn, into the shadow hand. |
-| Power | Expertise / 专长 | Not mirrored. Needs Strength then Dexterity from custom vars; full follow-up correctness requires shadow power collection/value-hook support. |
+| Power | Expertise / 专长 | Not mirrored. Needs Strength then Dexterity from the variant's custom vars. |
 | Power | Curious / 好奇 | Not mirrored. Needs `CuriousPower` application and prediction-aware cost reduction for subsequent Power cards. |
 | Power | Improvement / 精进 | Not mirrored. Its random deck upgrade runs in `ImprovementPower.AfterCombatEnd`, outside the current card-play simulation boundary. |
 
@@ -207,9 +206,8 @@ Helix Drill subtracts the current unfinished play's actual `Resources.EnergySpen
 It does not subtract the energy value used for X or free-play resolution. Fiend Fire still snapshots and exhausts
 the actual shadow hand before attacking; its new calculated hit-count var does not replace that command sequence.
 
-These handlers never call `CalculatedVar.Calculate` on the detached card. `Dismantle` and `SovereignBlade` still read
-the target/owner's live power collection because power application is not a simulator-owned state domain; an earlier
-unsupported power application already records prediction risk. VFX, SFX and waits are intentionally omitted.
+These handlers read the required hit-count inputs directly. Dismantle checks the target's predicted Vulnerable
+before attacking. Sovereign Blade reads its owner's predicted Parry stacks after the attack to resolve block.
 
 Beat Down retains its own per-selected-card ending check before resolving each random target. Relying only on the
 shared auto-play command would incorrectly consume an extra `CombatTargets` RNG value after an earlier selected card
@@ -223,11 +221,10 @@ attack hooks with the first hit. `WahBlast` / 哇 爆破 attacks all opponents o
 Cho or Ki appears in live plus shadow started-play history. `WahSymphony` / 哇 交响乐 counts Cho or Ki cards in
 the owner's shadow combat piles for its damage multiplier. `WahHammer` / 哇 战锤 shares the
 general attack handler but has an exact damage multiplier adapter that matches original/preview source identity
-and reads the target's current live ImpaledPower.
+and reads the target's predicted ImpaledPower membership.
 
-These arrow-related handlers intentionally freeze arrow and impaled-power state at the real combat state. They do
-not shoot, dislodge or return arrows, update hit counters, or introduce arrow lifecycle callbacks. A chain
-that would change those states in vanilla may therefore diverge; missing side-effect hooks retain existing risk.
+Arrow conditions such as Nail's impalement check read live arrow state. Shooting, dislodging, returning arrows
+and their associated hook effects remain outside these handlers, so a chain that moves an arrow can diverge.
 
 `Claw` attacks before increasing the damage of all the owner's Claws in the shadow piles, including the copy in play.
 `Rampage`, `TheBall` and `TheScythe` increase the damage of the played preview only.
@@ -252,7 +249,7 @@ semantics. The spread excludes the original selected target, matching vanilla ev
 - Direct `Cards.IntValue` recipes reuse `Cards.BaseValue` when the cached action executes. Vanilla card-count vars are integral, but a Mod card with a fractional value could differ because the simulator applies draw-count ceiling instead of first truncating to `IntValue`.
 - `WahChoKi` / 哇 啾 叽 uses the inferred attack, block and draw actions in order. `MyShinies` / 我的小钱钱 and `TheTower` / 高塔 use their original dynamic vars through the inferred attack path.
 - The inferred recipes cover attack, block, supported draws and selected Weak/Vulnerable applications. Fixed `Sadness` generation from `Jest` / 说笑, `SorrowfulStrike` / 哀伤打击 and `Vitriol` / 刻薄 is outside those recipes.
-- The power-application boundary mirrors hook order and prediction-owned listener effects but does not yet maintain a complete shadow power collection. It therefore supports existing Artifact/Vicious state while recording mirror risk for unregistered power lifecycle or action-hook overrides.
+- Power application dispatches amount modifiers and lifecycle hooks. Unregistered gameplay callbacks record prediction risk.
 - Arrow conditions use the current live state. Melody queries combine live and shadow card-play history. The
   transformations used by `Florescence` / 怒放, `Growth` / 生长, `MourningBlow` / 悲痛一击 and `PunchOfJoy` /
   喜悦之拳 need shadow card replacement and listener updates before their resulting hand can be predicted.

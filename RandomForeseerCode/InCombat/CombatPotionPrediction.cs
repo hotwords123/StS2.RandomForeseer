@@ -44,7 +44,7 @@ internal static class CombatPotionPrediction
     public static CombatPredictionProjection? Predict(PotionModel potion, Creature? target)
     {
         if (!CombatManager.Instance.IsInProgress ||
-            potion.Owner.Creature.CombatState is not { } combatState ||
+            potion.Owner.Creature.CombatState is not CombatState combatState ||
             (target is not null && target.CombatState != combatState) ||
             !PotionOnUseMirrors.CanMirror(potion))
         {

@@ -26,7 +26,7 @@
 
 ## Mirror registry architecture
 
-- `Mirrors/Hooks/SharedPredictionStates.cs` owns shared model-local flags, counters, power amounts and CardPlay
+- `Mirrors/Hooks/SharedPredictionStates.cs` owns shared model-local flags, counters and CardPlay
   pairs. `RecordCardPlayAmount` and `TryTakeCardPlayAmount` pair an amount by model and exact CardPlay reference, so nested
   occurrences of the same card remain independent. Successful consumption is distinct from a zero or negative
   payload and removes only that occurrence; model-specific compound states remain with their listener domain.
@@ -45,8 +45,23 @@
 - `HookMirrors` facades own context construction, listener enumeration, phase refresh, short-circuiting, result
   chaining, and selected-modifier dispatch. The registry dispatches one listener at a time. Whether a later phase
   starts a fresh pass or directly iterates a returned modifier list follows the original facade.
-- Each listener pass excludes powers removed earlier in the prediction. New passes see removals immediately.
-  During an ongoing combat pass, removing a creature also excludes its remaining power and monster callbacks.
+- Each combat pass snapshots listeners in vanilla order. New powers follow their owner's existing powers.
+  Card listeners come from the predicted hand, draw, discard, exhaust and play piles in that order. A fresh pass
+  sees cards moved or created by earlier callbacks. A creature leaving combat skips its remaining power and
+  monster callbacks in the current pass.
+- The predicted piles determine which cards enter the snapshot and in what order. Each card keeps its source
+  model as the callback receiver. For a card generated in the prediction, the generated instance is its source.
+  Before dispatch, the simulator checks the card's predicted removal state and its current owner's hook status.
+  Afflictions and enchantments come from the preview at collection time. Dispatch checks the captured attachment's
+  `HasCard`. Clearing an affliction also marks its source instance as removed for passes that captured it before
+  the card was copied. Reapplying the same affliction creates a distinct listener for subsequent passes.
+  Orb listeners come from the predicted orb queue in slot order.
+- Run hooks process the run deck and run subscribers before taking the combat snapshot, so a power attached
+  during a run callback participates in the combat portion of that pass. Combat subscribers follow the combat
+  snapshot. Both subscriber lists come from the game's `ModHelper`. Mods that patch the original enumerators,
+  including RitsuLib's capability listeners, require separate integration.
+- Whole hooks forwarded to vanilla, including `ShouldFlush` and `ShouldTakeExtraTurn`, still use the game's
+  own listener enumeration.
 - `Common/CompatibilityUtils.FilterHookListeners` provides the shared compatibility filter. When enabled, it preserves
   ordering while excluding listeners outside the base-game assembly. Facades retain their own enumeration rules;
   deliberate filtering exceptions are documented on the relevant hook page.

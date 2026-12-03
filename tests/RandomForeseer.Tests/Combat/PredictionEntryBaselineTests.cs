@@ -2,8 +2,6 @@ using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
-using MegaCrit.Sts2.Core.Entities.Creatures;
-using MegaCrit.Sts2.Core.Models.Monsters;
 using MegaCrit.Sts2.Core.Models.Potions;
 using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
@@ -19,9 +17,8 @@ namespace RandomForeseer.Tests.Combat;
 /// <see cref="CombatPredictionSimulator.SimulateEndPlayerTurn"/> and <see cref="CombatPredictionSimulator.Shuffle"/>.
 /// </summary>
 /// <remarks>
-/// Uses the existing headless fixture, including its simplified listener enumeration and source-pile arrangement before explicit prediction startup.
-/// Does not replace attack/draw commands, exercise Godot UI or feature gates, prove native listener order, or validate
-/// the complete live object graph. Potion removal/hooks and final hand flush remain outside these baseline assertions.
+/// Runs the attack and draw commands against a headless <see cref="CombatState"/> with arranged source piles.
+/// Potion removal/hooks and the final hand flush remain outside these baseline assertions.
 /// </remarks>
 [Collection(GameTestCollection.Name)]
 public sealed class PredictionEntryBaselineTests : GameTestBase
@@ -88,10 +85,7 @@ public sealed class PredictionEntryBaselineTests : GameTestBase
     public void EndTurnResolvesHandDamageThenEnemyHitsWithoutChangingLiveHp()
     {
         using var combat = new TestCombat();
-        ModelDb.Inject(typeof(TenHpMonster));
-        var monster = ModelDb.Monster<TenHpMonster>().ToMutable();
-        var enemy = new Creature(monster, CombatSide.Enemy, null) { CombatState = combat.Source };
-        combat.Proxy.Enemies = [enemy];
+        var monster = combat.Enemy.Monster!;
         var move = new MoveState("HITS", _ => Task.CompletedTask, new MultiAttackIntent(3, 2));
         TestCombat.SetBackingField(monster, nameof(MonsterModel.NextMove), move);
         var sourceFirst = combat.ArrangeCard<Burn>();

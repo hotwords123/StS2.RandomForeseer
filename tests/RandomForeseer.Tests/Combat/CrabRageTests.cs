@@ -32,7 +32,7 @@ public sealed class CrabRageTests : GameTestBase
         var owner = simulator.State.GetCreature(combat.Enemy);
 
         // Vanilla CrabRagePower does not test wasRemovalPrevented.
-        HookMirrors.AfterDeath(simulator, combat.Proxy.Enemies[1], wasRemovalPrevented);
+        HookMirrors.AfterDeath(simulator, combat.Source.Enemies[1], wasRemovalPrevented);
 
         Assert.Equal(99, owner.Block);
         Assert.True(simulator.Snapshot().HasRisk);
@@ -41,7 +41,7 @@ public sealed class CrabRageTests : GameTestBase
         Assert.Equal(21, hit.UnblockedDamage);
         Assert.Equal(79, owner.CurrentHp);
 
-        HookMirrors.AfterDeath(simulator, combat.Proxy.Enemies[2], wasRemovalPrevented: false);
+        HookMirrors.AfterDeath(simulator, combat.Source.Enemies[2], wasRemovalPrevented: false);
         Assert.Equal(0, owner.Block);
         Assert.Equal(0, combat.Enemy.Block);
         Assert.Equal(100, combat.Enemy.CurrentHp);
@@ -50,7 +50,7 @@ public sealed class CrabRageTests : GameTestBase
 
         using var freshSession = new CombatPredictionSession(combat.Source);
         var freshPrediction = freshSession.Simulator;
-        HookMirrors.AfterDeath(freshPrediction, combat.Proxy.Enemies[1], wasRemovalPrevented: false);
+        HookMirrors.AfterDeath(freshPrediction, combat.Source.Enemies[1], wasRemovalPrevented: false);
         Assert.Equal(99, freshPrediction.State.GetCreature(combat.Enemy).Block);
     }
 
@@ -70,7 +70,7 @@ public sealed class CrabRageTests : GameTestBase
         Assert.Equal(0, combat.Simulator.State.GetCreature(combat.Enemy).Block);
         Assert.False(combat.Simulator.Snapshot().HasRisk);
 
-        HookMirrors.AfterDeath(combat.Simulator, combat.Proxy.Enemies[1], wasRemovalPrevented: false);
+        HookMirrors.AfterDeath(combat.Simulator, combat.Source.Enemies[1], wasRemovalPrevented: false);
         Assert.Equal(37, combat.Simulator.State.GetCreature(combat.Enemy).Block);
     }
 }

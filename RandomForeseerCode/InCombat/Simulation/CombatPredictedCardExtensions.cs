@@ -56,17 +56,6 @@ internal static class CombatPredictedCardExtensions
         previewCard.Affliction._amount = (int)amount;
     }
 
-    // Mirrors CardModel.ClearAfflictionInternal without firing live-model side effects.
-    public static void ClearAffliction(this PredictedCard card)
-    {
-        if (card.Preview.Affliction != null)
-        {
-            var previewCard = card.MutablePreview;
-            previewCard.Affliction!.ClearInternal();
-            previewCard.Affliction = null;
-        }
-    }
-
     // Mirrors CardModel.GeneratePlayCount.
     public static int GeneratePlayCount(this PredictedCard card, CombatPredictionSimulator simulator, Creature? target)
     {

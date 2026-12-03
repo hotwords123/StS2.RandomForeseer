@@ -74,8 +74,8 @@ has left combat, vanilla skips this listener pass and only the power's own reten
 | `MagicBombPower` | 魔法炸弹 | Removes the bomb when its applier dies. | Removes the power on non-prevented applier death, ending its side-end damage. |
 | `ReattachPower` | 接续 | Revives/reattaches segment state. | Deferred: requires coherent segment revive/transition, combat-ending and hittability state. Retains unsupported risk. |
 | `RavenousPower` | 饥饿 | Triggers when another ally dies and its removal proceeds. | Stuns the surviving owner and applies Strength equal to the power amount. |
-| `PossessStrengthPower` | 抢夺力量 | Restores stolen Strength on owner death. | Deferred: restoring Strength needs power application/collection state shared with later value consumers. Retains unsupported risk. |
-| `PossessSpeedPower` | 抢夺速度 | Restores stolen Dexterity on owner death. | Deferred: restoring Dexterity needs power application/collection state shared with later value consumers. Retains unsupported risk. |
+| `PossessStrengthPower` | 抢夺力量 | Restores stolen Strength on owner death. | The death hook records risk and skips the Strength restoration. |
+| `PossessSpeedPower` | 抢夺速度 | Restores stolen Dexterity on owner death. | The death hook records risk and skips the Dexterity restoration. |
 | `ShrinkPower` | 缩小 | Removes itself when its non-player applier dies. | Removes the power on non-prevented death. Side-end preserves negative infinite duration. |
 | `Melancholy` | 忧郁 | On a non-prevented death, reduces this card's cost while it is in a combat pile. | Implemented for shadow hand/draw/discard/exhaust/play pile cards. |
 | `SurroundedPower` | 遭到包围 | Encounter positioning/side behavior on death. | Missing; combat-structure/position support needed. |
@@ -102,7 +102,7 @@ has left combat, vanilla skips this listener pass and only the power's own reten
 - `ShouldStopCombatFromEnding` and `ShouldCreatureBeRemovedFromCombatAfterDeath` preserve vanilla's direct unguarded
   enumeration and short-circuit rules through `HookMirrors`; compatibility filtering removes Mod listeners only when
   explicitly enabled.
-- New powers applied during prediction still lack collection membership. Full creature revival, monster move transitions, player hook deactivation and combat-loss teardown also remain partial.
+- Creature revival, monster move transitions, player hook deactivation and combat-loss teardown remain partial.
 - New model-specific death listeners require a separate content audit and use the registry's normal risk fallback.
 - `HeistPower` and `SwipePower` are intentionally ignored because they only affect combat rewards/deck return, which is outside the current prediction scope.
 

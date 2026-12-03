@@ -47,7 +47,7 @@ target loop if a nested response kills the dealer. Wuppy and Osty redirection al
 | `Crusher` | 碾碎爪 | Plays hurt animation on own HP loss. | Ignorable. VFX only. |
 | `Rocket` | 火箭 | Plays hurt animation on own HP loss. | Ignorable. VFX only. |
 | `Wuppy` | 瓦皮 | Copies pet HP into the relic counter and saved HP. | Ignored in current-combat prediction; pet HP is already maintained by SimCreatureState and used for subsequent redirection. |
-| `RedSkull` | 红头骨 | Applies/removes Strength when owner's HP crosses threshold. | Marked risky when the shadow HP threshold would require applying/removing Strength. Apply/remove Power unsupported. |
+| `RedSkull` | 红头骨 | Applies/removes Strength when owner's HP crosses threshold. | The listener records risk when crossing the HP threshold would apply or remove Strength. |
 | `NecroMasteryPower` | 亡灵精通 | When owner's Osty loses HP, damages enemies based on HP lost. | Implemented with simulator `Damage` against current shadow hittable enemies. |
 | `MeatOnTheBone` | 带骨肉 | Updates active status based on owner's HP threshold. | Ignorable for current predictions; heal is room-end/start behavior, not damage-chain effect. |
 

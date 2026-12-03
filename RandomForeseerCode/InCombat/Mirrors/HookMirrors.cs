@@ -667,8 +667,6 @@ internal static class HookMirrors
             Creator = creator
         };
 
-        // Prediction-local generated cards are not included as later listeners until simulated
-        // hook iteration owns prediction-local card listeners.
         foreach (var listener in IterateCombatHookListeners(simulator))
         {
             AfterCardGeneratedForCombatMirrors.Invoke(listener, context);

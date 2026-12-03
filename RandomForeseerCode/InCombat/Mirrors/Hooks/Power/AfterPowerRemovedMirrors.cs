@@ -174,7 +174,7 @@ internal static class AfterPowerRemovedMirrors
         {
             if (card.Preview.Affliction is T)
             {
-                card.ClearAffliction();
+                context.Simulator.ClearAffliction(card);
             }
         }
     }

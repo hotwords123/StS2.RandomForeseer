@@ -81,7 +81,7 @@ between `BeforeAttack` and the per-hit target loop.
 | `GigantificationPower` | 超巨化 | Clears the recorded command and decrements one stack if this was the selected attack. | Implemented by clearing the prediction-local command and decrementing its shared shadow amount. |
 | `PainfulStabsPower` | 疼痛戳刺 | If owner dealt powered unblocked attack damage to player creatures, adds `Wound` cards to each affected player's discard pile based on unblocked hit count. | Implemented by generating prediction-local `Wound` cards and inserting them into simulated discard piles. |
 | `SkittishPower` | 胆小 | Once per turn, when owner receives unblocked `Move` damage from a card attack, owner gains block. | Implemented with prediction-local per-turn trigger state initialized from live `HasGainedBlockThisTurn`, then simulator `GainBlock`. |
-| `SuckPower` | 吮吸 | For each hit where owner dealt powered unblocked attack damage, applies Strength to owner. Pet/Osty trample duplicate results are collapsed before counting. | Triggered cases are marked risky. Apply Power unsupported until shadow power application exists. |
+| `SuckPower` | 吮吸 | For each hit where owner dealt powered unblocked attack damage, applies Strength to owner. Pet/Osty trample duplicate results are collapsed before counting. | The listener records risk for a qualifying hit because it skips the Strength application. |
 | `VigorPower` | 活力 | Removes the amount of Vigor that existed when the attack started. | Implemented by consuming the snapshotted amount from shared shadow state, so later chained attacks no longer reuse it. |
 
 ## Current attack simulation gaps
