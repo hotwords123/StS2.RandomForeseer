@@ -36,6 +36,7 @@ Mirror files:
 
 | Model | 中文名 | Original effect | Current mirror status |
 | --- | --- | --- | --- |
+| `DexterityPower` | 敏捷 | Modifies powered card or monster move Block by the owner's Dexterity. | Reads the card owner's predicted Dexterity, or the target's Dexterity when there is no source card. |
 | `StretchPower` | 拉伸 | Adds the starting Stretch amount to qualifying block throughout the selected owner CardPlay, including block from Adroit, then consumes that starting amount after the play. | Exact adapter checks powered block and ownership and shares the selected occurrence and starting amount with before/after card hooks. Null-play previews read the remaining amount when `GainsBlock` accepts the preview card or its enchantment. Nested different plays receive no bonus. The original live gaveBonusBlock write is isolated. |
 
 ## ModifyBlockMultiplicative listeners

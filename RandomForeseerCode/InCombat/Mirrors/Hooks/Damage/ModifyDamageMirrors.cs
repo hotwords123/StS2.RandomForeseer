@@ -87,6 +87,7 @@ internal static class ModifyDamageMirrors
 
         registry.Register<OneForAllPower>(HandleOneForAllPower);
         registry.Register<PhantomBladesPower>(HandlePhantomBladesPower);
+        registry.Register<StrengthPower>(HandleStrengthPower);
         registry.Register<VigorPower>(VigorPowerMirrors.ModifyDamageAdditive);
 
         return registry;
@@ -101,7 +102,9 @@ internal static class ModifyDamageMirrors
         registry.Register<LethalityPower>(HandleLethalityPower);
         registry.Register<SlowPower>(HandleSlowPower);
         registry.Register<SurroundedPower>(HandleSurroundedPower);
+        registry.Register<VulnerablePower>(HandleVulnerablePower);
         registry.Register<WahHammer>(HandleWahHammer);
+        registry.Register<WeakPower>(HandleWeakPower);
 
         registry.Register<PenNib>(HandlePenNib);
 
@@ -147,6 +150,13 @@ internal static class ModifyDamageMirrors
             context.History.OfType<CombatPredictionCardPlayFinishedEntry>().Any(entry =>
                 entry.CardPlay.Player == power.Owner.Player && entry.Card.Preview.Tags.Contains(CardTag.Shiv));
         return shivFinished ? 0 : power.Amount;
+    }
+
+    private static decimal HandleStrengthPower(StrengthPower power, ModifyDamageMirrorContext context)
+    {
+        return context.Dealer == power.Owner && context.Props.IsPoweredAttack()
+            ? context.State.GetPowerAmount(power)
+            : 0;
     }
 
     private static decimal HandleInterceptPower(InterceptPower power, ModifyDamageMirrorContext context)
@@ -212,6 +222,63 @@ internal static class ModifyDamageMirrors
                 when context.State.HasPower<BackAttackRightPower>(context.Dealer) => 1.5m,
             _ => 1
         };
+    }
+
+    private static decimal HandleVulnerablePower(VulnerablePower power, ModifyDamageMirrorContext context)
+    {
+        var target = power.Owner;
+        if (context.Target != target || !context.Props.IsPoweredAttack())
+        {
+            return 1;
+        }
+
+        var multiplier = power.DynamicVars["DamageIncrease"].BaseValue;
+        var source = context.CardSource?.Preview;
+        if (context.Dealer is { } dealer)
+        {
+            if (dealer.Player?.GetRelic<PaperPhrog>() is { } phrog)
+            {
+                multiplier = phrog.ModifyVulnerableMultiplier(target, multiplier, context.Props, dealer, source);
+            }
+
+            var cruelty = context.State.GetPower<CrueltyPower>(dealer) ??
+                (dealer.PetOwner is { } owner ? context.State.GetPower<CrueltyPower>(owner.Creature) : null);
+            if (cruelty is not null && cruelty.Owner != target)
+            {
+                multiplier += context.State.GetPowerAmount(cruelty) / 100m;
+            }
+        }
+
+        if (context.State.GetPower<DebilitatePower>(target) is { } debilitate)
+        {
+            multiplier = debilitate.ModifyVulnerableMultiplier(
+                target, multiplier, context.Props, context.Dealer, source);
+        }
+
+        return multiplier;
+    }
+
+    private static decimal HandleWeakPower(WeakPower power, ModifyDamageMirrorContext context)
+    {
+        var dealer = power.Owner;
+        if (context.Dealer != dealer || !context.Props.IsPoweredAttack())
+        {
+            return 1;
+        }
+
+        var multiplier = power.DynamicVars["DamageDecrease"].BaseValue;
+        var source = context.CardSource?.Preview;
+        if (context.Target is { } target && target.Player?.GetRelic<PaperKrane>() is { } krane)
+        {
+            multiplier = krane.ModifyWeakMultiplier(target, multiplier, context.Props, dealer, source);
+        }
+
+        if (context.State.GetPower<DebilitatePower>(dealer) is { } debilitate)
+        {
+            multiplier = debilitate.ModifyWeakMultiplier(dealer, multiplier, context.Props, dealer, source);
+        }
+
+        return multiplier;
     }
 
     private static decimal HandlePenNib(PenNib relic, ModifyDamageMirrorContext context)

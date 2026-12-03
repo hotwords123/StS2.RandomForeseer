@@ -69,6 +69,7 @@ internal static class ModifyBlockMirrors
     private static Registry CreateAdditiveRegistry()
     {
         var registry = new Registry(ModifyBlockAdditive);
+        registry.Register<DexterityPower>(HandleDexterityPower);
         registry.Register<StretchPower>(HandleStretchPower);
         return registry;
     }
@@ -82,6 +83,14 @@ internal static class ModifyBlockMirrors
         registry.Register<UnmovablePower>(HandleUnmovablePower);
 
         return registry;
+    }
+
+    private static decimal HandleDexterityPower(DexterityPower power, ModifyBlockMirrorContext context)
+    {
+        var source = context.CardSource?.Preview.Owner.Creature ?? context.Target;
+        return source == power.Owner && context.Props.IsPoweredCardOrMonsterMoveBlock()
+            ? context.State.GetPowerAmount(power)
+            : 0;
     }
 
     private static decimal HandleStretchPower(StretchPower power, ModifyBlockMirrorContext context)

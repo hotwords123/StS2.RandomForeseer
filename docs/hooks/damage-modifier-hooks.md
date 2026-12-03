@@ -95,7 +95,7 @@ consumers documented below.
 | `OneForAllPower` | 一心化万 | Owner's powered non-X attacks gain flat damage when manual play spends zero energy or autoplay has zero EnergyValue; null-play previews check current modified cost. | Exact additive adapter distinguishes manual EnergySpent from autoplay EnergyValue; the null-play branch uses prediction-aware modified cost. |
 | `PhantomBladesPower` | 幻影之刃 | Owner's first Shiv attack this turn gains flat damage. | Exact additive adapter combines live current-turn and predicted finished-card history, filtered by player and Shiv tag. Started-but-unfinished Shivs do not consume the bonus. |
 | `StrikeDummy` | 打击木偶 | Owner Strike-tag attacks gain flat damage. | Implemented by original hook. |
-| `StrengthPower` | 力量 | Owner powered attacks gain flat damage; negative amounts reduce damage. | Implemented by original hook. |
+| `StrengthPower` | 力量 | Owner powered attacks gain flat damage; negative amounts reduce damage. | Reads the predicted Strength amount of the dealer. |
 | `TaintedPower` | 污染 | Powered attacks against owner gain flat damage. | Implemented by original hook. |
 | `VigorPower` | 活力 | Owner's next powered attack gains flat damage, usually scoped by `BeforeAttack`/`AfterAttack`. | Implemented by a prediction-aware additive adapter using the selected attack and shadow amount shared with the attack hooks. |
 | `AimPower` | 瞄准 | Adds Aim to the selected powered arrow attack, including HeavyShot scaling. | Deferred with the arrow domain. Predictions still read live command/amount state for Aim, Impaled and arrow slots. |
@@ -126,8 +126,8 @@ consumers documented below.
 | `TrackingPower` | 跟踪 | Owner or pet powered card attacks against Weak targets are multiplied. | Implemented by original hook. |
 | `UndyingSigil` | 不死符文 | Incoming powered attacks from dealers whose Doom is at least their HP are reduced. | Original hook retained. Enemy attacks are outside the current prediction scope, so no dedicated shadow-HP adapter is needed. |
 | `VitruvianMinion` | 维特鲁威仆从 | Owner Minion-tag card attacks are doubled. | Implemented by original hook. |
-| `VulnerablePower` | 易伤 | Powered attacks against owner are multiplied, with Paper Phrog, dealer or pet owner's Cruelty, and Debilitate adjustments. | Implemented by original hook. StS2 v0.109.0 made attacking pets inherit their owner's Cruelty adjustment. |
-| `WeakPower` | 虚弱 | Owner's powered attacks are reduced, with Paper Krane and Debilitate adjustments. | Implemented by original hook. |
+| `VulnerablePower` | 易伤 | Powered attacks against the owner gain damage. | Applies Paper Phrog, then the dealer's predicted Cruelty stacks (falling back to the pet owner's), then the target's predicted Debilitate. |
+| `WeakPower` | 虚弱 | The owner's powered attacks deal less damage. | Applies the target's Paper Krane before checking the dealer's predicted Debilitate. |
 
 ### ModifyDamageMultiplicativeLate listeners
 
