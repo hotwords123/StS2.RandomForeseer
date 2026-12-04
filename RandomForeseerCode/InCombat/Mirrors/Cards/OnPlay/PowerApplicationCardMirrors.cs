@@ -9,13 +9,29 @@ namespace RandomForeseer.InCombat.Mirrors.Cards.OnPlay;
 
 internal static class PowerApplicationCardMirrors
 {
-    public static void ShockwaveOnPlay(Shockwave card, CardOnPlayMirrorContext context)
+    public static void BraceOnPlay(Brace card, CardOnPlayMirrorContext context)
     {
-        var amount = card.DynamicVars["Power"].IntValue;
-        foreach (var target in context.State.HittableEnemies)
+        var count = context.ResolveEnergyXValue();
+        for (var i = 0; i < count; i++)
         {
-            ApplyWeakAndVulnerable(context, target, amount, amount);
+            context.ApplyPower<AimPower>(card.Owner.Creature);
         }
+    }
+
+    public static void BubbleBubbleOnPlay(BubbleBubble card, CardOnPlayMirrorContext context)
+    {
+        var target = context.Target;
+        if (context.State.HasPower<PoisonPower>(target))
+        {
+            context.ApplyPower<PoisonPower>(target);
+        }
+    }
+
+    public static void DominateOnPlay(Dominate card, CardOnPlayMirrorContext context)
+    {
+        context.ApplyPower<VulnerablePower>(context.Target);
+        var vulnerable = context.State.GetPowerAmount<VulnerablePower>(context.Target);
+        context.ApplyPower<StrengthPower>(card.Owner.Creature, vulnerable);
     }
 
     public static void ExposeOnPlay(Expose card, CardOnPlayMirrorContext context)
@@ -26,11 +42,15 @@ internal static class PowerApplicationCardMirrors
         context.ApplyPower<VulnerablePower>(context.Target, amount);
     }
 
-    public static void DominateOnPlay(Dominate card, CardOnPlayMirrorContext context)
+    public static void GoForTheEyesOnPlay(GoForTheEyes card, CardOnPlayMirrorContext context)
     {
-        context.ApplyPower<VulnerablePower>(context.Target);
-        var vulnerable = context.State.GetPowerAmount<VulnerablePower>(context.Target);
-        context.ApplyPower<StrengthPower>(card.Owner.Creature, vulnerable);
+        context.AttackSingle();
+
+        var target = context.Target;
+        if (target.Monster?.IntendsToAttack == true && !context.State.GetCreature(target).NextMoveIsStunned)
+        {
+            context.ApplyPower<WeakPower>(target);
+        }
     }
 
     public static void HighFiveOnPlay(HighFive card, CardOnPlayMirrorContext context)
@@ -46,6 +66,26 @@ internal static class PowerApplicationCardMirrors
             .Simulate(context.Simulator);
 
         context.ApplyPower<VulnerablePower>(context.State.HittableEnemies);
+    }
+
+    public static void MadScienceSappingOnPlay(MadScience card, CardOnPlayMirrorContext context)
+    {
+        context.AttackSingle();
+
+        ApplyWeakAndVulnerable(
+            context,
+            context.Target,
+            card.DynamicVars["SappingWeak"].BaseValue,
+            card.DynamicVars["SappingVulnerable"].BaseValue);
+    }
+
+    public static void MalaiseOnPlay(Malaise card, CardOnPlayMirrorContext context)
+    {
+        var amount = context.ResolveEnergyXValue() + (card.IsUpgraded ? 1 : 0);
+        var target = context.Target;
+
+        context.ApplyPower<StrengthPower>(target, -amount);
+        context.ApplyPower<WeakPower>(target, amount);
     }
 
     public static void MoltenFistOnPlay(MoltenFist card, CardOnPlayMirrorContext context)
@@ -77,6 +117,15 @@ internal static class PowerApplicationCardMirrors
         ApplyWeakAndVulnerable(context, context.Target, amount, amount);
     }
 
+    public static void ShockwaveOnPlay(Shockwave card, CardOnPlayMirrorContext context)
+    {
+        var amount = card.DynamicVars["Power"].IntValue;
+        foreach (var target in context.State.HittableEnemies)
+        {
+            ApplyWeakAndVulnerable(context, target, amount, amount);
+        }
+    }
+
     public static void UprootOnPlay(Uproot card, CardOnPlayMirrorContext context)
     {
         if (!ArrowCmd.CreatureIsImpaledByPlayersArrow(context.Target, card.Owner))
@@ -87,17 +136,6 @@ internal static class PowerApplicationCardMirrors
         // ArrowCmd.DislodgeArrow would mutate arrows/powers and dispatch their lifecycle before this application.
         context.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
         context.ApplyPower<VulnerablePower>(context.Target);
-    }
-
-    public static void MadScienceSappingOnPlay(MadScience card, CardOnPlayMirrorContext context)
-    {
-        context.AttackSingle();
-
-        ApplyWeakAndVulnerable(
-            context,
-            context.Target,
-            card.DynamicVars["SappingWeak"].BaseValue,
-            card.DynamicVars["SappingVulnerable"].BaseValue);
     }
 
     private static void ApplyWeakAndVulnerable(

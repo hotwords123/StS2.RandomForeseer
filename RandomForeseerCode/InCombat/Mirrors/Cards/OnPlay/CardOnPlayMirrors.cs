@@ -77,13 +77,17 @@ internal static class CardOnPlayMirrors
         registry.Register<DeathsDoor>(BlockCardMirrors.DeathsDoorOnPlay);
         registry.Register<EvilEye>(BlockCardMirrors.EvilEyeOnPlay);
 
+        registry.Register<Brace>(PowerApplicationCardMirrors.BraceOnPlay);
+        registry.Register<BubbleBubble>(PowerApplicationCardMirrors.BubbleBubbleOnPlay);
         registry.Register<Dominate>(PowerApplicationCardMirrors.DominateOnPlay);
         registry.Register<Expose>(PowerApplicationCardMirrors.ExposeOnPlay);
+        registry.Register<GoForTheEyes>(PowerApplicationCardMirrors.GoForTheEyesOnPlay);
         registry.Register<HighFive>(PowerApplicationCardMirrors.HighFiveOnPlay);
+        registry.Register<Malaise>(PowerApplicationCardMirrors.MalaiseOnPlay);
         registry.Register<MoltenFist>(PowerApplicationCardMirrors.MoltenFistOnPlay);
         registry.Register<Nail>(PowerApplicationCardMirrors.NailOnPlay);
-        registry.Register<Uproot>(PowerApplicationCardMirrors.UprootOnPlay);
         registry.Register<Shockwave>(PowerApplicationCardMirrors.ShockwaveOnPlay);
+        registry.Register<Uproot>(PowerApplicationCardMirrors.UprootOnPlay);
 
         registry.Register<CalculatedGamble>(CardDrawCardMirrors.CalculatedGambleOnPlay);
         registry.Register<CompileDriver>(CardDrawCardMirrors.CompileDriverOnPlay);

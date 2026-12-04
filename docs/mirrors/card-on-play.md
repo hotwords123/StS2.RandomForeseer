@@ -41,7 +41,7 @@ For power applications, the amount comes from an IL constant or from the exact p
 dynamic vars. `BaseValue` preserves the decimal value and `IntValue` preserves the integer conversion. When a
 supported local or state-machine field supplies the amount, its value is captured at the original store and reused
 by its consumers. For example, `Putrefy` reads its amount once before applying Weak and Vulnerable. An unsupported
-target or amount skips the application. Arithmetic such as the X-based amounts of `Malaise` needs a separate recipe.
+target or amount skips the application. The exact `Malaise` mirror resolves energy X once for both applications.
 
 This covers `Comet`, `FallingStar`, `GammaBlast`, `Uppercut`, `KnowThyPlace`, `Putrefy` and `MeteorShower` without exact
 registrations. Meteor Shower's two group applications retain Weak on all enemies before Vulnerable on all enemies.
@@ -78,13 +78,17 @@ These cards need command ordering, conditions or dependent amounts beyond genera
 
 | Cards / 中文名 | Exact coverage |
 | --- | --- |
-| `Shockwave` / 震荡波 | Weak then Vulnerable for each enemy. |
-| `Expose` / 暴露 | Lose shadow block, remove Artifact from the target's predicted powers, then apply Vulnerable. |
+| `Brace` / 绷紧 | Grants Aim to the owner once per modified energy X, dispatching power hooks separately for each application. |
+| `BubbleBubble` / 咕嘟冒泡 | Applies Poison only when the selected enemy already has Poison in the prediction. |
 | `Dominate` / 主宰 | Apply Vulnerable, then grant Strength using the target's predicted Vulnerable stacks after application hooks resolve. |
+| `Expose` / 暴露 | Lose shadow block, remove Artifact from the target's predicted powers, then apply Vulnerable. |
+| `GoForTheEyes` / 眼部攻击 | Attacks, then applies Weak if the selected enemy still intends to attack or use Death Blow after accounting for predicted stuns. |
 | `HighFive` / 击掌 | Skip the entire effect without living Osty; otherwise attack from Osty and apply Vulnerable to all enemies. |
-| `MoltenFist` / 熔融之拳 | Attack, then double existing shadow Vulnerable only if the target survives and has positive stacks. |
 | `MadScience` / 疯狂科学 | Attack + Sapping variant uses its custom Weak/Vulnerable variables after attacking. All nine event variants are listed below. |
+| `Malaise` / 萎靡 | Applies negative Strength and then Weak based on modified energy X, plus one for the upgraded card. |
+| `MoltenFist` / 熔融之拳 | Attack, then double existing shadow Vulnerable only if the target survives and has positive stacks. |
 | `Nail` / 钉住 | Attacks, then applies Weak and Vulnerable only when the selected target is currently impaled. Reads live arrow/power state without changing it. |
+| `Shockwave` / 震荡波 | Weak then Vulnerable for each enemy. |
 | `Uproot` / 连根拔起 | Applies Vulnerable only when the selected target currently holds the owner's arrow. Dislodging arrows and its hooks are intentionally omitted with incomplete risk. |
 
 A later card in the same prediction sees powers applied by earlier cards. For example, Molten Fist can double
