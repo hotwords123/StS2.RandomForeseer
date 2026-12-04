@@ -14,6 +14,8 @@ Coverage is based on StS2 v0.111.0. Command-level differences and limitations ar
 | `AfterModifyingPowerAmountGiven` | Unregistered overrides | Side effects of given modifiers. | Unsupported overrides record risk. |
 | `AfterModifyingPowerAmountReceived` | `ArtifactPower` / 人工制品 | Decrements itself after blocking a debuff. | Runs the simulated decrement command, including nested amount hooks and removal at zero. |
 | `AfterModifyingPowerAmountReceived` | Other overrides | Side effects of received modifiers. | Unsupported overrides record risk. |
+| `AfterPowerAmountChanged` | `ShroudPower` / 厄运之衣 | Grants Block when its owner is the applier of a Doom change. | Grants unpowered Block equal to the owner's predicted Shroud stacks. |
+| `AfterPowerAmountChanged` | `SleightOfFleshPower` / 血肉戏法 | Damages an enemy when the owner causes a nonzero power change classified as a debuff by `GetTypeForAmount(delta)`. | Deals unpowered damage equal to the owner's predicted Sleight of Flesh stacks. Changes to `ITemporaryPower` instances are skipped. |
 | `AfterPowerAmountChanged` | `ViciousPower` / 凶恶 | Draws cards when its owner applies a positive Vulnerable change. | Supported using the shadow amount and simulated draw. |
 | `AfterPowerAmountChanged` | `TemporaryStrengthPower`, `TemporaryDexterityPower`, `TemporaryFocusPower`, `TemporaryThornsPower` | Adjust the underlying power when this temporary instance gains or loses stacks. | Compares the delta with the instance's current predicted stacks. An equal delta is skipped because `BeforeApplied` already applied the initial amount. |
 | `AfterPowerAmountChanged` | Other overrides | Model-specific responses to amount changes. | Unsupported overrides record risk. |

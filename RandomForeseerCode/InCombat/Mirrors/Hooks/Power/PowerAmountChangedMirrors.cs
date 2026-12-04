@@ -1,7 +1,9 @@
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.ValueProps;
 using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
 
@@ -64,6 +66,8 @@ internal static class PowerAmountChangedMirrors
         registry.Register<TemporaryFocusPower>(TemporaryPowerMirrors.AfterPowerAmountChanged);
         registry.Register<TemporaryThornsPower>(TemporaryPowerMirrors.AfterPowerAmountChanged);
         registry.Register<ViciousPower>(HandleVicious);
+        registry.Register<ShroudPower>(HandleShroud);
+        registry.Register<SleightOfFleshPower>(HandleSleightOfFlesh);
         // Sandpit only updates creature positions and encounter audio when its amount changes.
         registry.RegisterIgnored<SandpitPower>();
         return registry;
@@ -84,6 +88,30 @@ internal static class PowerAmountChangedMirrors
             vicious.Owner.Player is { } player)
         {
             context.Simulator.Draw(player, context.State.GetPowerAmount(vicious));
+        }
+    }
+
+    private static void HandleShroud(ShroudPower shroud, PowerAmountChangedMirrorContext context)
+    {
+        if (context.Applier == shroud.Owner && context.Power is DoomPower)
+        {
+            context.Simulator.GainBlock(shroud.Owner, context.State.GetPowerAmount(shroud), ValueProp.Unpowered);
+        }
+    }
+
+    private static void HandleSleightOfFlesh(SleightOfFleshPower sleightOfFlesh, PowerAmountChangedMirrorContext context)
+    {
+        if (context.Amount != 0m &&
+            context.Power.GetTypeForAmount(context.Amount) == PowerType.Debuff &&
+            context.Target.IsEnemy &&
+            context.Applier == sleightOfFlesh.Owner &&
+            context.Power is not ITemporaryPower)
+        {
+            context.Simulator.Damage(
+                context.Target,
+                context.State.GetPowerAmount(sleightOfFlesh),
+                ValueProp.Unpowered,
+                sleightOfFlesh.Owner);
         }
     }
 
