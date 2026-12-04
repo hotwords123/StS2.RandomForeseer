@@ -108,6 +108,8 @@ triggered by an end-of-turn draw.
 | `JossPaper` | 金纸 | Adds the Ethereal exhaust count to its counter and draws for each completed threshold after the hand flush. | Implemented with prediction-state counters and simulator `Draw`; threshold and remainder use the vanilla dynamic-var values. |
 | `MagicBombPower` | 魔法炸弹 | If the owner is a participant and its applier is alive, deals `Amount` unpowered damage to the owner, then removes itself. | Implemented with the living-applier guard and simulator `Damage`. Removes the power after damage resolves. |
 | `ParryingShield` | 招架盾 | If its player owner is participating and has at least the relic's block threshold, chooses a random hittable enemy and deals its damage value. | Implemented using shadow block, cloned `CombatTargets` RNG, and simulator `Damage`. |
+| `MonologuePower` | 独白 | Expires when its owner participates in turn end. | Removes this instance, then subtracts its accumulated Strength, including the amount recorded before prediction began. |
+| `TenderPower` | 柔嫩 | Restores Strength and Dexterity when its owner participates in turn end. | Restores each stat by the owner's card count, including earlier plays this turn, then resets the predicted count. |
 | `NoDrawPower` | 不可抽牌 | Removes the power when its owner participates in side-end. | Removes the instance before later deferred draws and autoplay. |
 | `BurstPower` | 爆发 | Removes the power when its owner participates in side-end. | Removes the instance before later deferred draws and autoplay. |
 | `DuplicationPower` | 复制 | Removes the power when its owner participates in side-end. | Removes the instance before later deferred draws and autoplay. |
@@ -155,8 +157,8 @@ turns. A skipped effect can still change the result of another callback in the s
 - Turn counters, durations, reset flags, and presentation: `AsleepPower`, `ColossusPower`, `ConquerorPower`,
   `DebilitatePower`, `EscapeArtistPower`, `FrailPower`, `HatchPower`, `IntangiblePower`, `NoBlockPower`, `RetainHandPower`,
   `SkittishPower`, `SlumberPower`, `WeakPower`, `VulnerablePower`, and `ArtOfWar`.
-- Next-turn resources, stats, or card state: `HighVoltagePower`, `MonologuePower`, `NemesisPower`, `RitualPower`,
-  `TenderPower`, `TerritorialPower`, and `LunarPastry`.
+- Next-turn resources, stats, or card state: `HighVoltagePower`, `NemesisPower`, `RitualPower`,
+  `TerritorialPower`, and `LunarPastry`.
 - `BattlewornDummyTimeLimitPower` sets the event encounter's `RanOutOfTime` flag and escapes its owner at timeout.
   Its owner is an enemy, so it runs at that enemy side's end rather than the current player-side end. It can change
   that special encounter's result, but is outside the current damage-only EndTurnPrediction payload; supporting it

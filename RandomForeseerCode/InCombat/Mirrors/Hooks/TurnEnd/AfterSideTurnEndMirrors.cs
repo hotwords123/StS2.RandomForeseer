@@ -60,6 +60,7 @@ internal static class AfterSideTurnEndMirrors
         registry.Register<JugglingPower>(HandleJugglingPower);
         registry.Register<KiVersePower>(RemovePowerIfParticipant);
         registry.Register<MagicBombPower>(HandleMagicBombPower);
+        registry.Register<MonologuePower>(HandleMonologuePower);
         registry.Register<NoDrawPower>(RemovePowerIfParticipant);
         registry.Register<OneTwoPunchPower>(RemovePowerIfParticipant);
         registry.Register<PanachePower>(HandlePanachePower);
@@ -67,6 +68,7 @@ internal static class AfterSideTurnEndMirrors
         registry.Register<ShrinkPower>(HandleShrinkPower);
         registry.Register<SmoggyPower>(HandleSmoggyPower);
         registry.Register<TangledPower>(RemovePowerIfParticipant);
+        registry.Register<TenderPower>(HandleTenderPower);
         registry.Register<TemporaryStrengthPower>(TemporaryPowerMirrors.AfterSideTurnEnd);
         registry.Register<TemporaryDexterityPower>(TemporaryPowerMirrors.AfterSideTurnEnd);
         registry.Register<TemporaryFocusPower>(TemporaryPowerMirrors.AfterSideTurnEnd);
@@ -191,6 +193,17 @@ internal static class AfterSideTurnEndMirrors
         context.Simulator.RemovePower(power);
     }
 
+    private static void HandleMonologuePower(MonologuePower power, SideTurnEndMirrorContext context)
+    {
+        if (context.Participants.Contains(power.Owner))
+        {
+            context.Simulator.RemovePower(power);
+
+            var state = context.StateStore.Get(power, () => new MonologuePredictionState(power));
+            context.Simulator.ApplyPower<StrengthPower>(power.Owner, -state.StrengthApplied, power.Owner, null);
+        }
+    }
+
     private static void HandlePanachePower(PanachePower power, SideTurnEndMirrorContext context)
     {
         if (context.Participants.Contains(power.Owner))
@@ -221,6 +234,25 @@ internal static class AfterSideTurnEndMirrors
             {
                 context.Simulator.ClearAffliction(card);
             }
+        }
+    }
+
+    private static void HandleTenderPower(TenderPower power, SideTurnEndMirrorContext context)
+    {
+        if (context.Participants.Contains(power.Owner))
+        {
+            var state = context.StateStore.Get(power, () => new TenderPredictionState(power));
+            context.Simulator.ApplyPower<StrengthPower>(
+                power.Owner,
+                state.CardsPlayedThisTurn,
+                power.Applier,
+                null);
+            context.Simulator.ApplyPower<DexterityPower>(
+                power.Owner,
+                state.CardsPlayedThisTurn,
+                power.Applier,
+                null);
+            state.CardsPlayedThisTurn = 0;
         }
     }
 

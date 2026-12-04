@@ -71,7 +71,7 @@ internal static class AfterCardPlayedMirrors
         registry.Register<CurlUpPower>(HandleCurlUpPower);
         registry.Register<DevourLifePower>(HandleDevourLifePower);
         registry.RegisterIgnored<EchoFormPower>();
-        registry.RegisterIgnored<EnragePower>();
+        registry.Register<EnragePower>(HandleEnragePower);
         registry.Register<EncorePower>(HandleEncorePower);
         registry.Register<EnsemblePower>(HandleEnsemblePower);
         registry.Register<GalvanicPower>(HandleGalvanicPower);
@@ -609,6 +609,18 @@ internal static class AfterCardPlayedMirrors
         }
     }
 
+    private static void HandleEnragePower(EnragePower power, AfterCardPlayedMirrorContext context)
+    {
+        if (context.PreviewCard.Type == CardType.Skill)
+        {
+            context.Simulator.ApplyPower<StrengthPower>(
+                power.Owner,
+                context.State.GetPowerAmount(power),
+                power.Owner,
+                null);
+        }
+    }
+
     private static void HandleGalvanicPower(GalvanicPower power, AfterCardPlayedMirrorContext context)
     {
         if (context.PreviewCard.Affliction is Galvanized)
@@ -696,9 +708,13 @@ internal static class AfterCardPlayedMirrors
 
     private static void HandleMonologuePower(MonologuePower power, AfterCardPlayedMirrorContext context)
     {
-        if (TryTakeCardPlayAmount(power, context, out _))
+        if (context.PreviewCard.Owner == power.Owner.Player &&
+            TryTakeCardPlayAmount(power, context, out var amount))
         {
-            context.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+            context.Simulator.ApplyPower<StrengthPower>(power.Owner, amount, power.Owner, null);
+
+            var state = context.StateStore.Get(power, () => new MonologuePredictionState(power));
+            state.StrengthApplied += power.DynamicVars.Strength.IntValue;
         }
     }
 
@@ -829,7 +845,11 @@ internal static class AfterCardPlayedMirrors
     {
         if (context.PreviewCard.Owner == power.Owner.Player)
         {
-            context.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+            var state = context.StateStore.Get(power, () => new TenderPredictionState(power));
+            state.CardsPlayedThisTurn++;
+
+            context.Simulator.ApplyPower<StrengthPower>(power.Owner, -1, power.Applier, null);
+            context.Simulator.ApplyPower<DexterityPower>(power.Owner, -1, power.Applier, null);
         }
     }
 
@@ -992,6 +1012,16 @@ internal sealed class PanachePredictionState(PanachePower power)
     public bool AlreadyApplied { get; set; } = power.GetInternalData<PanachePower.Data>().alreadyApplied;
 
     public int CardsLeft { get; set; } = power.DynamicVars["CardsLeft"].IntValue;
+}
+
+internal sealed class MonologuePredictionState(MonologuePower power)
+{
+    public decimal StrengthApplied { get; set; } = power.DynamicVars[MonologuePower.strengthAppliedKey].BaseValue;
+}
+
+internal sealed class TenderPredictionState(TenderPower power)
+{
+    public int CardsPlayedThisTurn { get; set; } = power._cardsPlayedThisTurn;
 }
 
 internal sealed class RainbowRingPredictionState(RainbowRing relic)
