@@ -2,6 +2,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using RandomForeseer.Common;
@@ -68,6 +69,7 @@ internal static class PowerAmountChangedMirrors
         registry.Register<ViciousPower>(HandleVicious);
         registry.Register<ShroudPower>(HandleShroud);
         registry.Register<SleightOfFleshPower>(HandleSleightOfFlesh);
+        registry.Register<SwordSagePower>(HandleSwordSage);
         // Sandpit only updates creature positions and encounter audio when its amount changes.
         registry.RegisterIgnored<SandpitPower>();
         return registry;
@@ -112,6 +114,25 @@ internal static class PowerAmountChangedMirrors
                 context.State.GetPowerAmount(sleightOfFlesh),
                 ValueProp.Unpowered,
                 sleightOfFlesh.Owner);
+        }
+    }
+
+    private static void HandleSwordSage(SwordSagePower swordSage, PowerAmountChangedMirrorContext context)
+    {
+        if (context.Power is not SwordSagePower ||
+            context.Power.Owner != swordSage.Owner ||
+            swordSage.Owner.Player is not { PlayerCombatState: not null } player)
+        {
+            return;
+        }
+
+        var amount = (int)context.Amount;
+        foreach (var card in context.State.GetPlayerCombatState(player).AllCards)
+        {
+            if (card.Preview is SovereignBlade blade && blade.Owner == player)
+            {
+                card.MutablePreview.BaseReplayCount += amount;
+            }
         }
     }
 

@@ -16,6 +16,7 @@ Coverage is based on StS2 v0.111.0. Command-level differences and limitations ar
 | `AfterModifyingPowerAmountReceived` | Other overrides | Side effects of received modifiers. | Unsupported overrides record risk. |
 | `AfterPowerAmountChanged` | `ShroudPower` / 厄运之衣 | Grants Block when its owner is the applier of a Doom change. | Grants unpowered Block equal to the owner's predicted Shroud stacks. |
 | `AfterPowerAmountChanged` | `SleightOfFleshPower` / 血肉戏法 | Damages an enemy when the owner causes a nonzero power change classified as a debuff by `GetTypeForAmount(delta)`. | Deals unpowered damage equal to the owner's predicted Sleight of Flesh stacks. Changes to `ITemporaryPower` instances are skipped. |
+| `AfterPowerAmountChanged` | `SwordSagePower` / 剑圣 | Adjusts Replay on the owner's `SovereignBlade` / 君王之剑 cards by the change in stacks. | Adds the signed integer delta to the mutable preview of each matching card in the owner's simulated combat piles. |
 | `AfterPowerAmountChanged` | `ViciousPower` / 凶恶 | Draws cards when its owner applies a positive Vulnerable change. | Supported using the shadow amount and simulated draw. |
 | `AfterPowerAmountChanged` | `TemporaryStrengthPower`, `TemporaryDexterityPower`, `TemporaryFocusPower`, `TemporaryThornsPower` | Adjust the underlying power when this temporary instance gains or loses stacks. | Compares the delta with the instance's current predicted stacks. An equal delta is skipped because `BeforeApplied` already applied the initial amount. |
 | `AfterPowerAmountChanged` | Other overrides | Model-specific responses to amount changes. | Unsupported overrides record risk. |
@@ -24,6 +25,9 @@ Coverage is based on StS2 v0.111.0. Command-level differences and limitations ar
 
 The amount-change pass sees newly attached powers. A value hook that calls the original creature power
 queries can still observe live membership or stacks.
+
+When a `SovereignBlade` enters combat with Sword Sage already active, the immediate Replay bonus depends on
+[`AfterCardEnteredCombat`](after-card-entered-combat.md), which the simulator currently skips.
 
 `Expose` removes the existing Artifact from the predicted collection before applying Vulnerable. The subsequent
 hook pass skips that Artifact. The removed instance retains its last predicted amount.
