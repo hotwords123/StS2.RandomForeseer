@@ -29,6 +29,17 @@ Hook coverage is documented in [Power amount hooks](../hooks/power-amount-hooks.
 Successful power applications and nonzero integer amount changes retain `MethodMirrorIncomplete` risk.
 Vanilla hooks that query the live creature's powers or combat history can still read the state from before the prediction.
 
+## Temporary powers
+
+Temporary Strength, Dexterity, Focus and Thorns apply their underlying power in `BeforeApplied`, using the
+target, modified amount, applier and card source of the temporary effect. Strength, Dexterity and Focus use
+the sign defined by the temporary power. Thorns uses the amount directly. Later changes to the temporary
+power's stacks flow through [the amount-change hook](../hooks/power-amount-hooks.md). Expiry happens during
+[side turn end](../hooks/turn-end-hooks.md#aftersideturnend-listeners).
+
+Orb value calculation still reads live Focus. A Focus change during prediction can therefore leave the displayed
+orb damage or block at its previous value.
+
 ## AfterRemoved
 
 | Removed power | Prediction effect |

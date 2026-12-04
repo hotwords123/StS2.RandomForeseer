@@ -15,6 +15,7 @@ Coverage is based on StS2 v0.111.0. Command-level differences and limitations ar
 | `AfterModifyingPowerAmountReceived` | `ArtifactPower` / 人工制品 | Decrements itself after blocking a debuff. | Runs the simulated decrement command, including nested amount hooks and removal at zero. |
 | `AfterModifyingPowerAmountReceived` | Other overrides | Side effects of received modifiers. | Unsupported overrides record risk. |
 | `AfterPowerAmountChanged` | `ViciousPower` / 凶恶 | Draws cards when its owner applies a positive Vulnerable change. | Supported using the shadow amount and simulated draw. |
+| `AfterPowerAmountChanged` | `TemporaryStrengthPower`, `TemporaryDexterityPower`, `TemporaryFocusPower`, `TemporaryThornsPower` | Adjust the underlying power when this temporary instance gains or loses stacks. | Compares the delta with the instance's current predicted stacks. An equal delta is skipped because `BeforeApplied` already applied the initial amount. |
 | `AfterPowerAmountChanged` | Other overrides | Model-specific responses to amount changes. | Unsupported overrides record risk. |
 
 ## Known limitations

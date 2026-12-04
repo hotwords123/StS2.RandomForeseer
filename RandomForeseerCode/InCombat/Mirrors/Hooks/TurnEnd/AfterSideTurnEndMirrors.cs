@@ -8,8 +8,8 @@ using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.ValueProps;
 using RandomForeseer.Common.Mirrors;
 using RandomForeseer.InCombat.Mirrors.Hooks.Card;
+using RandomForeseer.InCombat.Mirrors.Hooks.Power;
 using RandomForeseer.InCombat.Mirrors.Shared;
-using RandomForeseer.InCombat.Simulation;
 
 namespace RandomForeseer.InCombat.Mirrors.Hooks.TurnEnd;
 
@@ -67,6 +67,10 @@ internal static class AfterSideTurnEndMirrors
         registry.Register<ShrinkPower>(HandleShrinkPower);
         registry.Register<SmoggyPower>(HandleSmoggyPower);
         registry.Register<TangledPower>(RemovePowerIfParticipant);
+        registry.Register<TemporaryStrengthPower>(TemporaryPowerMirrors.AfterSideTurnEnd);
+        registry.Register<TemporaryDexterityPower>(TemporaryPowerMirrors.AfterSideTurnEnd);
+        registry.Register<TemporaryFocusPower>(TemporaryPowerMirrors.AfterSideTurnEnd);
+        registry.Register<TemporaryThornsPower>(TemporaryPowerMirrors.AfterSideTurnEndThorns);
         registry.Register<JossPaper>(JossPaperMirrors.AfterSideTurnEnd);
 
         registry.Register<Kusarigama>(HandleKusarigama);

@@ -124,6 +124,11 @@ triggered by an end-of-turn draw.
 | `RingingPower`, `TangledPower` | 昏眩、缠结 | Remove themselves at their owner's side end. | Removal clears the corresponding afflictions on preview cards before subsequent callbacks. |
 | `PaleBlueDotPower` | 暗淡蓝点 | Resets the once-per-turn flag for next-turn draw. | Intentionally not registered: its only gameplay consequence is next-turn draw, outside the current-turn scope. |
 
+Temporary Strength, Dexterity and Focus expire when their owner is among the ending turn's participants.
+Each removes itself, then applies the opposite signed amount to the underlying stat. Temporary Thorns expires
+when the opposing side ends and subtracts its stacks only if the owner still has Thorns. Player Thorns therefore
+remains active during the enemy attacks covered by the end-turn preview.
+
 ## AfterSideTurnEndLate listeners
 
 | Model | 中文名 | Original effect | Current mirror status |
@@ -151,8 +156,7 @@ turns. A skipped effect can still change the result of another callback in the s
   `DebilitatePower`, `EscapeArtistPower`, `FrailPower`, `HatchPower`, `IntangiblePower`, `NoBlockPower`, `RetainHandPower`,
   `SkittishPower`, `SlumberPower`, `WeakPower`, `VulnerablePower`, and `ArtOfWar`.
 - Next-turn resources, stats, or card state: `HighVoltagePower`, `MonologuePower`, `NemesisPower`, `RitualPower`,
-  `TenderPower`, `TemporaryDexterityPower`, `TemporaryFocusPower`, `TemporaryStrengthPower`,
-  `TerritorialPower`, and `LunarPastry`.
+  `TenderPower`, `TerritorialPower`, and `LunarPastry`.
 - `BattlewornDummyTimeLimitPower` sets the event encounter's `RanOutOfTime` flag and escapes its owner at timeout.
   Its owner is an enemy, so it runs at that enemy side's end rather than the current player-side end. It can change
   that special encounter's result, but is outside the current damage-only EndTurnPrediction payload; supporting it

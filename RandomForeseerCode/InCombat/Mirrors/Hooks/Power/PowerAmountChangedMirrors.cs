@@ -1,4 +1,3 @@
-using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
@@ -60,6 +59,10 @@ internal static class PowerAmountChangedMirrors
     private static Registry CreateAfterRegistry()
     {
         var registry = new Registry(AfterPowerAmountChanged);
+        registry.Register<TemporaryStrengthPower>(TemporaryPowerMirrors.AfterPowerAmountChanged);
+        registry.Register<TemporaryDexterityPower>(TemporaryPowerMirrors.AfterPowerAmountChanged);
+        registry.Register<TemporaryFocusPower>(TemporaryPowerMirrors.AfterPowerAmountChanged);
+        registry.Register<TemporaryThornsPower>(TemporaryPowerMirrors.AfterPowerAmountChanged);
         registry.Register<ViciousPower>(HandleVicious);
         // Sandpit only updates creature positions and encounter audio when its amount changes.
         registry.RegisterIgnored<SandpitPower>();

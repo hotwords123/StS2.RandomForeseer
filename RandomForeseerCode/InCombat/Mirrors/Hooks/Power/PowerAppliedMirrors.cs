@@ -26,8 +26,18 @@ internal static class PowerAppliedMirrors
         ReflectionFlags.PublicInstance,
         [typeof(Creature), typeof(CardModel)]);
 
-    private static readonly Registry BeforeRegistry = new(BeforeApplied);
+    private static readonly Registry BeforeRegistry = CreateBeforeRegistry();
     private static readonly Registry AfterRegistry = CreateAfterRegistry();
+
+    private static Registry CreateBeforeRegistry()
+    {
+        var registry = new Registry(BeforeApplied);
+        registry.Register<TemporaryStrengthPower>(TemporaryPowerMirrors.BeforeApplied);
+        registry.Register<TemporaryDexterityPower>(TemporaryPowerMirrors.BeforeApplied);
+        registry.Register<TemporaryFocusPower>(TemporaryPowerMirrors.BeforeApplied);
+        registry.Register<TemporaryThornsPower>(TemporaryPowerMirrors.BeforeApplied);
+        return registry;
+    }
 
     private static Registry CreateAfterRegistry()
     {
