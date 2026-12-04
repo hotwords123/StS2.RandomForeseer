@@ -12,7 +12,7 @@ internal static class DoomPowerMirrors
     {
         if (context.Side != CombatSide.Player && ShouldDoomTrigger(power, context))
         {
-            KillDoomedCreatures(context.Simulator, context.Side);
+            KillDoomedCreatures(context.Simulator, context.State.GetCreaturesOnSide(context.Side));
         }
     }
 
@@ -20,7 +20,7 @@ internal static class DoomPowerMirrors
     {
         if (context.Side != CombatSide.Enemy && ShouldDoomTrigger(power, context))
         {
-            KillDoomedCreatures(context.Simulator, context.Side);
+            KillDoomedCreatures(context.Simulator, context.State.GetCreaturesOnSide(context.Side));
         }
     }
 
@@ -33,12 +33,13 @@ internal static class DoomPowerMirrors
                context.Participants.Contains(power.Owner) &&
                context.State.GetCreature(power.Owner).IsAlive &&
                IsOwnerDoomed(context.State, power) &&
-               GetDoomedCreatures(context.State, context.Side).First() == power.Owner;
+               GetDoomedCreatures(context.State, context.State.GetCreaturesOnSide(context.Side)).First() == power.Owner;
     }
 
-    private static void KillDoomedCreatures(CombatPredictionSimulator simulator, CombatSide side)
+    /// <summary>See <see cref="DoomPower.DoomKill"/>.</summary>
+    public static void KillDoomedCreatures(CombatPredictionSimulator simulator, IReadOnlyList<Creature> candidates)
     {
-        var creatures = GetDoomedCreatures(simulator.State, side).ToArray();
+        var creatures = GetDoomedCreatures(simulator.State, candidates).ToArray();
         if (creatures.Length == 0)
         {
             return;
@@ -58,10 +59,13 @@ internal static class DoomPowerMirrors
         // TODO: Hook.AfterDiedToDoom
     }
 
-    private static IEnumerable<Creature> GetDoomedCreatures(CombatPredictionState state, CombatSide side)
+    /// <summary>Mirrors <see cref="DoomPower.GetDoomedCreatures(IReadOnlyList{Creature})"/>.</summary>
+    private static IEnumerable<Creature> GetDoomedCreatures(
+        CombatPredictionState state,
+        IReadOnlyList<Creature> candidates)
     {
-        return state.GetCreaturesOnSide(side)
-            .Where(creature => state.GetPower<DoomPower>(creature) is { } power && IsOwnerDoomed(state, power));
+        return candidates.Where(creature =>
+            state.GetPower<DoomPower>(creature) is { } power && IsOwnerDoomed(state, power));
     }
 
     private static bool IsOwnerDoomed(CombatPredictionState state, DoomPower power)

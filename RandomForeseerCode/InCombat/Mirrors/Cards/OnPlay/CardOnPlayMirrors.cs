@@ -77,15 +77,22 @@ internal static class CardOnPlayMirrors
         registry.Register<DeathsDoor>(BlockCardMirrors.DeathsDoorOnPlay);
         registry.Register<EvilEye>(BlockCardMirrors.EvilEyeOnPlay);
 
+        registry.Register<BouncingFlask>(PowerApplicationCardMirrors.BouncingFlaskOnPlay);
         registry.Register<Brace>(PowerApplicationCardMirrors.BraceOnPlay);
         registry.Register<BubbleBubble>(PowerApplicationCardMirrors.BubbleBubbleOnPlay);
+        registry.Register<CrushUnder>(PowerApplicationCardMirrors.CrushUnderOnPlay);
         registry.Register<Dominate>(PowerApplicationCardMirrors.DominateOnPlay);
+        registry.Register<DyingStar>(PowerApplicationCardMirrors.DyingStarOnPlay);
+        registry.Register<EndOfDays>(PowerApplicationCardMirrors.EndOfDaysOnPlay);
         registry.Register<Expose>(PowerApplicationCardMirrors.ExposeOnPlay);
         registry.Register<GoForTheEyes>(PowerApplicationCardMirrors.GoForTheEyesOnPlay);
         registry.Register<HighFive>(PowerApplicationCardMirrors.HighFiveOnPlay);
         registry.Register<Malaise>(PowerApplicationCardMirrors.MalaiseOnPlay);
         registry.Register<MoltenFist>(PowerApplicationCardMirrors.MoltenFistOnPlay);
         registry.Register<Nail>(PowerApplicationCardMirrors.NailOnPlay);
+        registry.Register<NegativePulse>(PowerApplicationCardMirrors.NegativePulseOnPlay);
+        registry.Register<PiercingWail>(PowerApplicationCardMirrors.PiercingWailOnPlay);
+        registry.Register<Resonance>(PowerApplicationCardMirrors.ResonanceOnPlay);
         registry.Register<Shockwave>(PowerApplicationCardMirrors.ShockwaveOnPlay);
         registry.Register<Uproot>(PowerApplicationCardMirrors.UprootOnPlay);
 

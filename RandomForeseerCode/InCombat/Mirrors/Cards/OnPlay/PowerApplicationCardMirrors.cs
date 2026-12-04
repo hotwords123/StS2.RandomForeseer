@@ -3,12 +3,24 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Powers;
 using RandomForeseer.Common;
+using RandomForeseer.InCombat.Mirrors.Hooks.TurnEnd;
 using RandomForeseer.InCombat.Simulation;
 
 namespace RandomForeseer.InCombat.Mirrors.Cards.OnPlay;
 
 internal static class PowerApplicationCardMirrors
 {
+    public static void BouncingFlaskOnPlay(BouncingFlask card, CardOnPlayMirrorContext context)
+    {
+        for (var i = 0; i < card.DynamicVars.Repeat.IntValue; i++)
+        {
+            if (context.Rng.CombatTargets.NextItem(context.State.HittableEnemies) is { } target)
+            {
+                context.ApplyPower<PoisonPower>(target, card.DynamicVars.Poison.BaseValue);
+            }
+        }
+    }
+
     public static void BraceOnPlay(Brace card, CardOnPlayMirrorContext context)
     {
         var count = context.ResolveEnergyXValue();
@@ -27,11 +39,40 @@ internal static class PowerApplicationCardMirrors
         }
     }
 
+    public static void CrushUnderOnPlay(CrushUnder card, CardOnPlayMirrorContext context)
+    {
+        var enemies = context.State.HittableEnemies;
+
+        context.AttackAllOpponents();
+        context.ApplyPower<CrushUnderPower>(enemies, card.DynamicVars["StrengthLoss"].BaseValue);
+    }
+
+    public static void DyingStarOnPlay(DyingStar card, CardOnPlayMirrorContext context)
+    {
+        var enemies = context.State.HittableEnemies;
+
+        context.AttackAllOpponents();
+        foreach (var enemy in enemies)
+        {
+            context.ApplyPower<DyingStarPower>(enemy, card.DynamicVars["StrengthLoss"].BaseValue);
+        }
+    }
+
     public static void DominateOnPlay(Dominate card, CardOnPlayMirrorContext context)
     {
         context.ApplyPower<VulnerablePower>(context.Target);
         var vulnerable = context.State.GetPowerAmount<VulnerablePower>(context.Target);
         context.ApplyPower<StrengthPower>(card.Owner.Creature, vulnerable);
+    }
+
+    public static void EndOfDaysOnPlay(EndOfDays card, CardOnPlayMirrorContext context)
+    {
+        foreach (var target in context.State.HittableEnemies)
+        {
+            context.ApplyPower<DoomPower>(target);
+        }
+
+        DoomPowerMirrors.KillDoomedCreatures(context.Simulator, context.State.HittableEnemies);
     }
 
     public static void ExposeOnPlay(Expose card, CardOnPlayMirrorContext context)
@@ -115,6 +156,30 @@ internal static class PowerApplicationCardMirrors
 
         var amount = card.DynamicVars["Power"].BaseValue;
         ApplyWeakAndVulnerable(context, context.Target, amount, amount);
+    }
+
+    public static void NegativePulseOnPlay(NegativePulse card, CardOnPlayMirrorContext context)
+    {
+        context.GainBlock(card.Owner.Creature);
+
+        foreach (var target in context.State.HittableEnemies)
+        {
+            context.ApplyPower<DoomPower>(target);
+        }
+    }
+
+    public static void PiercingWailOnPlay(PiercingWail card, CardOnPlayMirrorContext context)
+    {
+        foreach (var target in context.State.HittableEnemies)
+        {
+            context.ApplyPower<PiercingWailPower>(target, card.DynamicVars["StrengthLoss"].BaseValue);
+        }
+    }
+
+    public static void ResonanceOnPlay(Resonance card, CardOnPlayMirrorContext context)
+    {
+        context.ApplyPower<StrengthPower>(card.Owner.Creature, card.DynamicVars["StrengthPower"].IntValue);
+        context.ApplyPower<StrengthPower>(context.State.HittableEnemies, -1m);
     }
 
     public static void ShockwaveOnPlay(Shockwave card, CardOnPlayMirrorContext context)

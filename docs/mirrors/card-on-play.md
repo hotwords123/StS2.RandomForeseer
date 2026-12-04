@@ -80,9 +80,12 @@ These cards need command ordering, conditions or dependent amounts beyond genera
 
 | Cards / 中文名 | Exact coverage |
 | --- | --- |
+| `BouncingFlask` / 弹跳药瓶 | Picks a target from the current hittable enemies for each bounce using the predicted combat target RNG, then applies Poison. |
 | `Brace` / 绷紧 | Grants Aim to the owner once per modified energy X, dispatching power hooks separately for each application. |
 | `BubbleBubble` / 咕嘟冒泡 | Applies Poison only when the selected enemy already has Poison in the prediction. |
+| `CrushUnder` / 下砸, `DyingStar` / 星灭 | Capture hittable enemies before attacking. Crush Under applies its power to the captured list in one command. Dying Star reads the amount and applies its power separately for each enemy. |
 | `Dominate` / 主宰 | Apply Vulnerable, then grant Strength using the target's predicted Vulnerable stacks after application hooks resolve. |
+| `EndOfDays` / 末日降临 | Applies Doom to each hittable enemy, then checks the current hittable enemies for lethal Doom. |
 | `Expose` / 暴露 | Lose shadow block, remove Artifact from the target's predicted powers, then apply Vulnerable. |
 | `GoForTheEyes` / 眼部攻击 | Attacks, then applies Weak if the selected enemy still intends to attack or use Death Blow after accounting for predicted stuns. |
 | `HighFive` / 击掌 | Skip the entire effect without living Osty; otherwise attack from Osty and apply Vulnerable to all enemies. |
@@ -90,6 +93,9 @@ These cards need command ordering, conditions or dependent amounts beyond genera
 | `Malaise` / 萎靡 | Applies negative Strength and then Weak based on modified energy X, plus one for the upgraded card. |
 | `MoltenFist` / 熔融之拳 | Attack, then double existing shadow Vulnerable only if the target survives and has positive stacks. |
 | `Nail` / 钉住 | Attacks, then applies Weak and Vulnerable only when the selected target is currently impaled. Reads live arrow/power state without changing it. |
+| `NegativePulse` / 负能量脉冲 | Gains Block before applying Doom to each hittable enemy. |
+| `PiercingWail` / 尖啸 | Applies temporary Strength loss separately to each hittable enemy. |
+| `Resonance` / 共鸣 | Grants Strength to the owner before reducing each hittable enemy's Strength by one. |
 | `Shockwave` / 震荡波 | Weak then Vulnerable for each enemy. |
 | `Uproot` / 连根拔起 | Applies Vulnerable only when the selected target currently holds the owner's arrow. Dislodging arrows and its hooks are intentionally omitted with incomplete risk. |
 
