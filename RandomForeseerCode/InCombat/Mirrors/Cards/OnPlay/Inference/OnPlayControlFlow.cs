@@ -367,6 +367,17 @@ internal sealed class OnPlayControlFlow
                 var equal = code[index + 2].opcode == OpCodes.Beq || code[index + 2].opcode == OpCodes.Beq_S;
                 index = (state == value) == equal ? targets[comparison] : index + 3;
             }
+            else if (index + 4 < code.Count && HarmonyIl.TryGetInt32(branch, out var firstState) &&
+                     code[index + 2].opcode == OpCodes.Sub && HarmonyIl.TryGetInt32(code[index + 3], out var span) &&
+                     (code[index + 4].opcode == OpCodes.Ble_Un || code[index + 4].opcode == OpCodes.Ble_Un_S) &&
+                     code[index + 4].operand is Label rangeTarget)
+            {
+                // ldloc state; ldc.i4 firstState; sub; ldc.i4 span; ble.un[.s] nestedDispatch
+                // Misery uses firstState = 1 and span = 1 to route states 1 and 2 into its nested loops.
+                // IL sub wraps at 32 bits, so the initial state -1 falls outside this unsigned range.
+                var inRange = unchecked((uint)(state - firstState)) <= unchecked((uint)span);
+                index = inRange ? targets[rangeTarget] : index + 5;
+            }
             else
             {
                 return index;
