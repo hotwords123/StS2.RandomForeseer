@@ -72,9 +72,9 @@ the state machine's suspension and resume paths to match the supported shapes.
 Attack and Block retain their direct-call checks.
 The draw argument matcher checks the `Owner` getter without tracing its receiver back to the played card.
 
-## Exact Vulnerable mirrors
+## Exact power application mirrors
 
-These v0.111.0 cards need command ordering, conditions or dependent amounts beyond general inference:
+These cards need command ordering, conditions or dependent amounts beyond general inference:
 
 | Cards / 中文名 | Exact coverage |
 | --- | --- |

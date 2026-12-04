@@ -23,7 +23,7 @@ internal static class MiscCardMirrors
         switch (card)
         {
             case { TinkerTimeType: CardType.Attack, TinkerTimeRider: TinkerTime.RiderEffect.Sapping }:
-                VulnerableCardMirrors.MadScienceSappingOnPlay(card, context);
+                PowerApplicationCardMirrors.MadScienceSappingOnPlay(card, context);
                 break;
 
             case { TinkerTimeType: CardType.Attack, TinkerTimeRider: TinkerTime.RiderEffect.Violence }:

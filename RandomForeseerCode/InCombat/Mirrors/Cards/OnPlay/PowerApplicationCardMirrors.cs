@@ -7,7 +7,7 @@ using RandomForeseer.InCombat.Simulation;
 
 namespace RandomForeseer.InCombat.Mirrors.Cards.OnPlay;
 
-internal static class VulnerableCardMirrors
+internal static class PowerApplicationCardMirrors
 {
     public static void ShockwaveOnPlay(Shockwave card, CardOnPlayMirrorContext context)
     {
