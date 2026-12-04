@@ -72,6 +72,11 @@ internal static class CardOnPlayMirrors
         registry.Register<MadScience>(MiscCardMirrors.MadScienceOnPlay);
         registry.Register<SecondWind>(MiscCardMirrors.SecondWindOnPlay);
 
+        registry.Register<ChoFirm>(BlockCardMirrors.ChoFirmOnPlay);
+        registry.Register<ChoLimbs>(BlockCardMirrors.ChoLimbsOnPlay);
+        registry.Register<DeathsDoor>(BlockCardMirrors.DeathsDoorOnPlay);
+        registry.Register<EvilEye>(BlockCardMirrors.EvilEyeOnPlay);
+
         registry.Register<Dominate>(VulnerableCardMirrors.DominateOnPlay);
         registry.Register<Expose>(VulnerableCardMirrors.ExposeOnPlay);
         registry.Register<HighFive>(VulnerableCardMirrors.HighFiveOnPlay);
@@ -127,10 +132,13 @@ internal static class CardOnPlayMirrors
         registry.Register<TearAsunder>(MultiHitAttackCardMirrors.TearAsunderOnPlay);
         registry.Register<TwinStrike>(GeneralCardMirrors.GeneralAttackOnPlay);
 
+        registry.Register<BoneShards>(SpecialAttackCardMirrors.BoneShardsOnPlay);
         registry.Register<Claw>(SpecialAttackCardMirrors.ClawOnPlay);
         registry.Register<GoldAxe>(SpecialAttackCardMirrors.GoldAxeOnPlay);
         registry.Register<EchoingSlash>(SpecialAttackCardMirrors.EchoingSlashOnPlay);
+        registry.Register<MementoMori>(SpecialAttackCardMirrors.MementoMoriOnPlay);
         registry.Register<Omnislice>(SpecialAttackCardMirrors.OmnisliceOnPlay);
+        registry.Register<PactsEnd>(SpecialAttackCardMirrors.PactsEndOnPlay);
         registry.Register<Rampage>(SpecialAttackCardMirrors.RampageOnPlay);
         registry.Register<TheBall>(SpecialAttackCardMirrors.TheBallOnPlay);
         registry.Register<TheScythe>(SpecialAttackCardMirrors.TheScytheOnPlay);

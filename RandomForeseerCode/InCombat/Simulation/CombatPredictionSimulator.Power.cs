@@ -109,8 +109,7 @@ internal sealed partial class CombatPredictionSimulator
         if (modifiedAmount != 0m)
         {
             State.AttachPower(power, target, (int)modifiedAmount);
-            // PowerReceived history and hooks that query live creature powers remain unmodeled.
-            History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+            History.PowerReceived(power, modifiedAmount, applier);
         }
 
         if (target.Side == CombatSide.Player && State.CurrentSide == CombatSide.Enemy &&
@@ -155,13 +154,9 @@ internal sealed partial class CombatPredictionSimulator
         var modifiedOffset = ResolvePowerAmountChange(
             power, owner, offset, applier, cardSource, out var givenModifiers, out var receivedModifiers);
 
-        // PowerReceived history and value hooks that read live amounts remain unmodeled.
+        History.PowerReceived(power, modifiedOffset, applier);
         var newAmount = State.GetPowerAmount(power) + (int)modifiedOffset;
         State.SetPowerAmount(power, newAmount);
-        if ((int)modifiedOffset != 0)
-        {
-            History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
-        }
 
         AfterModifyingPowerAmount(power, givenModifiers, receivedModifiers);
         if ((int)modifiedOffset != 0)

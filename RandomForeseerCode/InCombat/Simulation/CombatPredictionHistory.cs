@@ -78,6 +78,11 @@ internal sealed class CombatPredictionHistory(CombatPredictionSimulator simulato
         });
     }
 
+    public void CardExhausted(PredictedCard card)
+    {
+        Record(new CombatPredictionCardExhaustedEntry { Actor = card.Preview.Owner.Creature });
+    }
+
     public CombatPredictionCardDrawnEntry CardDrawn(PredictedCard card, bool fromHandDraw)
     {
         return Record(new CombatPredictionCardDrawnEntry
@@ -214,6 +219,16 @@ internal sealed class CombatPredictionHistory(CombatPredictionSimulator simulato
     public void OrbChanneled(OrbModel orb)
     {
         Record(new CombatPredictionOrbChanneledEntry { Orb = orb });
+    }
+
+    public void PowerReceived(PowerModel power, decimal amount, Creature? applier)
+    {
+        Record(new CombatPredictionPowerReceivedEntry
+        {
+            Power = power,
+            Amount = amount,
+            Applier = applier
+        });
     }
 
     public void BlockGained(Creature creature, int amount, CardPlay? cardPlay, ValueProp props)

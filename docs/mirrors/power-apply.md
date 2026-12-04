@@ -16,8 +16,9 @@ Hook coverage is documented in [Power amount hooks](../hooks/power-amount-hooks.
   removed instances from new listener passes and stacking lookups. Hooks that read live amounts or collections
   directly can still see the starting state.
 - **History and duration:** new debuffs applied to player-side creatures during the enemy turn set
-  `SkipNextDurationTick` on the prediction-owned instance. Consumers of `PowerReceived` history still need
-  prediction-aware implementations.
+  `SkipNextDurationTick` on the prediction-owned instance. The simulator records `PowerReceived` for nonzero
+  new applications and existing stack adjustments, including adjustments modified to zero. Death's Door reads
+  those entries alongside live history.
 - **Lifecycle:** Newly applied enemy Plating stores the run's player count as its turn-start decrement.
   `PhantomBladesPower.AfterApplied` is explicitly ignored because it only notifies existing Shivs to flash changed
   keywords. Retain comes from the original read-only `TryModifyKeywordsInCombat` hook; no local keyword is written.
@@ -26,9 +27,6 @@ Hook coverage is documented in [Power amount hooks](../hooks/power-amount-hooks.
   `Creature.CombatState` intact. This represents vanilla's default removal behavior, not removal with
   `unattach: false`, which retains the combat reference.
 - **Presentation:** visual events, waits and intent presentation are intentionally omitted.
-
-Successful power applications and nonzero integer amount changes retain `MethodMirrorIncomplete` risk.
-Vanilla hooks that query the live creature's powers or combat history can still read the state from before the prediction.
 
 ## Temporary powers
 

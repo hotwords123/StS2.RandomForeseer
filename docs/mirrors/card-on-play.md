@@ -206,6 +206,18 @@ ends combat.
 
 ## Special exact handlers
 
+| Card | Prediction behavior |
+| --- | --- |
+| `ChoLimbs` / 啾 四肢 | Gains Block twice. The separate [energy cost mirror](../hooks/card-play-hooks.md#trymodifyenergycostincombat-listeners) handles the Wah or Ki Melody discount. |
+| `ChoFirm` / 啾 坚定 | Gains Block once, plus a second gain if the owner has an available Arrow in the live combat state. |
+| `EvilEye` / 邪眼 | Gains Block once, plus a second gain if the owner exhausted a card this turn. Reads live history and exhausts recorded by the simulation. |
+| `DeathsDoor` / 死亡之门 | Gains Block once, plus `Repeat` separate gains if the owner applied Doom this turn. Reads live and predicted power receipt history, matching the applier rather than the recipient. |
+| `MementoMori` / 铭记死亡 | Attacks the hittable enemy with the lowest predicted current HP, keeping combat order on ties. Target selection consumes no RNG. |
+| `PactsEnd` / 契约终结 | Attacks all opponents when the owner's predicted Exhaust Pile meets the card's threshold. |
+| `BoneShards` / 碎骨 | If Osty is alive in the prediction, Osty attacks all opponents, the owner gains Block, and the simulator kills Osty if he is still alive. |
+
+Each repeated Block gain dispatches the Block hooks separately in effect order.
+
 `Timber` / 大树将倾 groups its selected-target hit and its conditional follow-up in the same `SimAttackContext`.
 The follow-up hits all currently hittable opponents when the first hit reports a kill, sharing one pair of
 attack hooks with the first hit. `WahBlast` / 哇 爆破 attacks all opponents once or twice according to whether

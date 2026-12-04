@@ -58,6 +58,20 @@ internal sealed class CombatPredictionCardPlayFinishedEntry : CombatPredictionHi
     public required bool WasEthereal { get; init; }
 }
 
+/// <summary>Mirrors <see cref="CardExhaustedEntry"/>.</summary>
+internal sealed class CombatPredictionCardExhaustedEntry : CombatPredictionHistoryEntry
+{
+    public required Creature Actor { get; init; }
+}
+
+/// <summary>Mirrors <see cref="PowerReceivedEntry"/>.</summary>
+internal sealed class CombatPredictionPowerReceivedEntry : CombatPredictionHistoryEntry
+{
+    public required PowerModel Power { get; init; }
+    public required decimal Amount { get; init; }
+    public required Creature? Applier { get; init; }
+}
+
 internal sealed class CombatPredictionDamageReceivedEntry : CombatPredictionHistoryEntry
 {
     public required Creature Receiver { get; init; }

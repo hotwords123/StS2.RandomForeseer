@@ -11,6 +11,25 @@ namespace RandomForeseer.InCombat.Mirrors.Cards.OnPlay;
 
 internal static class SpecialAttackCardMirrors
 {
+    public static void BoneShardsOnPlay(BoneShards card, CardOnPlayMirrorContext context)
+    {
+        if (card.Owner.Osty is not { } osty || !context.State.GetCreature(osty).IsAlive)
+        {
+            return;
+        }
+
+        DamageCmd.Attack(card.DynamicVars.OstyDamage.BaseValue)
+            .FromOsty(osty, card, context.CardPlay)
+            .TargetingAllOpponents(context.CombatState)
+            .Simulate(context.Simulator);
+
+        context.GainBlock(card.Owner.Creature);
+        if (context.State.GetCreature(osty).IsAlive)
+        {
+            context.Simulator.Kill(osty, cardSource: context.Card);
+        }
+    }
+
     public static void ClawOnPlay(Claw card, CardOnPlayMirrorContext context)
     {
         context.AttackSingle();
@@ -55,6 +74,20 @@ internal static class SpecialAttackCardMirrors
             .Simulate(context.Simulator);
     }
 
+    public static void MementoMoriOnPlay(MementoMori card, CardOnPlayMirrorContext context)
+    {
+        var target = context.State.HittableEnemies.MinBy(creature => context.State.GetCreature(creature).CurrentHp);
+        if (target is null)
+        {
+            return;
+        }
+
+        DamageCmd.Attack(card.DynamicVars.Damage.IntValue)
+            .FromCard(card, context.CardPlay)
+            .Targeting(target)
+            .Simulate(context.Simulator);
+    }
+
     public static void OmnisliceOnPlay(Omnislice card, CardOnPlayMirrorContext context)
     {
         using var attackContext = context.Simulator.CreateAttackContext(context.CardPlay);
@@ -90,6 +123,14 @@ internal static class SpecialAttackCardMirrors
             context.Card,
             context.CardPlay,
             ModifyDamageHookType.Cap));
+    }
+
+    public static void PactsEndOnPlay(PactsEnd card, CardOnPlayMirrorContext context)
+    {
+        if (context.OwnerState.ExhaustPile.Cards.Count >= card.DynamicVars.Cards.IntValue)
+        {
+            context.AttackAllOpponents();
+        }
     }
 
     public static void RampageOnPlay(Rampage card, CardOnPlayMirrorContext context)
