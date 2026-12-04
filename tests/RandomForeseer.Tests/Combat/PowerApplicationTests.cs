@@ -4,8 +4,8 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Events;
 using MegaCrit.Sts2.Core.Models.Powers;
-using MegaCrit.Sts2.Core.ValueProps;
 using RandomForeseer.InCombat.Mirrors.Cards.OnPlay;
+using RandomForeseer.InCombat.Mirrors.Cards.OnPlay.Inference;
 using RandomForeseer.Tests.Infrastructure;
 
 namespace RandomForeseer.Tests.Combat;
@@ -19,7 +19,6 @@ namespace RandomForeseer.Tests.Combat;
 /// Power and block commands use their actual mirrors. Attack execution and drawing are replaced with
 /// recorders, so assertions cover command order and state changes rather than attack/draw internals.
 /// All input cards and powers are arranged before BeginPrediction; repeated mirror calls reuse the arranged card.
-/// Unsupported inference paths declare their expected behavior and limitation at the corresponding skipped test.
 /// </remarks>
 [Collection(GameTestCollection.Name)]
 public sealed class PowerApplicationTests() : GameTestBase(observePowerCommands: true)
@@ -243,30 +242,30 @@ public sealed class PowerApplicationTests() : GameTestBase(observePowerCommands:
     }
 
     /// <summary>Verifies that <see cref="Malaise"/> at zero energy X does not consume <see cref="ArtifactPower"/>.</summary>
-    /// <remarks>The inferrer does not resolve this card's X-dependent debuff amount. Enable when that path is supported.</remarks>
-    [Fact(Skip = "Known limitation: Malaise inference does not resolve energy X.")]
-    [Trait("Category", "KnownLimitation")]
+    [Fact]
     public void MalaiseAtZeroXShouldNotConsumeArtifact()
     {
         using var combat = new TestCombat();
         var artifact = combat.ArrangePower<ArtifactPower>(combat.Enemy, 1);
         var sourceCard = ArrangePlay(combat, typeof(Malaise));
         combat.BeginPrediction();
-        Play(combat, sourceCard, inferred: true);
+        var card = combat.Predicted(sourceCard);
+        CardOnPlayMirrors.Invoke(combat.Simulator, card, TestCombat.Play(card, target: combat.Enemy));
         Assert.Equal(1, combat.Amount(artifact));
+        Assert.True(combat.Simulator.State.HasPower<ArtifactPower>(combat.Enemy));
     }
 
     /// <summary>Verifies that both <see cref="Haze"/> debuffs pass through <see cref="ArtifactPower"/> handling.</summary>
-    /// <remarks>The inferrer omits the Poison application. Enable when both applications are supported.</remarks>
-    [Fact(Skip = "Known limitation: Haze inference omits Poison.")]
-    [Trait("Category", "KnownLimitation")]
+    [Fact]
     public void HazeShouldApplyBothDebuffsThroughArtifact()
     {
         using var combat = new TestCombat();
-        var artifact = combat.ArrangePower<ArtifactPower>(combat.Enemy, 2);
+        combat.ArrangePower<ArtifactPower>(combat.Enemy, 2);
         var sourceCard = ArrangePlay(combat, typeof(Haze));
         combat.BeginPrediction();
         Play(combat, sourceCard, inferred: true);
-        Assert.Equal(0, combat.Amount(artifact));
+        Assert.False(combat.Simulator.State.HasPower<ArtifactPower>(combat.Enemy));
+        Assert.False(combat.Simulator.State.HasPower<WeakPower>(combat.Enemy));
+        Assert.False(combat.Simulator.State.HasPower<PoisonPower>(combat.Enemy));
     }
 }

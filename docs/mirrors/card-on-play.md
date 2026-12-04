@@ -27,21 +27,21 @@ resolutions when changed so subsequent plays follow the updated policy.
 
 The inferrer inspects original IL through RitsuLib's `GetOriginalIl()`. Async `OnPlay` methods resolve to their generated `MoveNext` body, and the returned ordered direct call targets form a Type-level classification that the registry caches with its handler. Instance values such as upgrade state, dynamic vars and selected target are resolved only when the cached handler runs.
 
-The general inferrer currently recognizes five direct templates:
+The general inferrer recognizes four direct templates:
 
 | Candidate | Recognized IL shape | Mirrored behavior |
 | --- | --- | --- |
 | Attack | Direct `AttackCommand.Execute` call | Builds an attack from `CalculatedDamage`, `Damage` or `OstyDamage`, reads optional `HitCount`, `Repeat` or `CalculatedHits` in that priority order (otherwise energy/star X), and targets a single, all or random enemy according to the card. |
 | Block | Direct `CreatureCmd.GainBlock` call | Uses `CalculatedBlock` or `Block`. Self-target cards and enemy-targeting attack cards gain block on the owner; `AnyAlly` uses the selected ally; `AllAllies` uses all living player teammates. |
 | Owner draw | A supported `CardPileCmd.Draw` call-site recipe | Draws a fixed one card or the standard `Cards` value for the owner from shadow piles, including shuffle and draw hooks. |
-| Vulnerable application | A direct, unguarded `PowerCmd.Apply<VulnerablePower>` call | Resolves the standard `VulnerablePower`/`Power` amount and target shape, then enters the shared shadow `PowerCmd.Apply` boundary. Artifact can consume the application before `AfterPowerAmountChanged`; an active Vicious then draws through the existing shadow draw pipeline. |
-| Weak application | A direct, unguarded `PowerCmd.Apply<WeakPower>` call | Resolves the standard `WeakPower`/`Power` amount and target shape through the same power boundary, including Artifact consumption. |
+| Power application | A supported generic `PowerCmd.Apply<T>` call with the card owner as applier and the played card as source | Applies `T` to the owner, the selected creature or the current hittable enemies according to the target argument at that call. |
 
-Candidates are deduplicated by effect kind and executed in their first direct-call order, so multiple direct calls of
-the same recognized kind produce one general effect. Weak and Vulnerable are distinct kinds, preserving their direct
-call order. Unsupported targets and an unavailable Osty skip the affected general action and retain incomplete risk.
-Missing attack/block/draw vars also skip that action; power inference retains its one-stack fallback when neither the
-power-specific var nor `Power` exists.
+Each recognized call contributes a step at its own IL position, including repeated calls of the same kind.
+For power applications, the amount comes from an IL constant or from the exact property or string key read on the preview card's
+dynamic vars. `BaseValue` preserves the decimal value and `IntValue` preserves the integer conversion. When a
+supported local or state-machine field supplies the amount, its value is captured at the original store and reused
+by its consumers. For example, `Putrefy` reads its amount once before applying Weak and Vulnerable. An unsupported
+target or amount skips the application. Arithmetic such as the X-based amounts of `Malaise` needs a separate recipe.
 
 This covers `Comet`, `FallingStar`, `GammaBlast`, `Uppercut`, `KnowThyPlace`, `Putrefy` and `MeteorShower` without exact
 registrations. Meteor Shower's two group applications retain Weak on all enemies before Vulnerable on all enemies.
@@ -58,7 +58,7 @@ used by cards such as `Prepared`. The player slot must end in a `CardModel.Owner
 `fromHandDraw` flag must be false. `DrawWithoutBlockingOnOtherPlayers`, target-player draws, calculated counts and
 nonstandard vars are rejected.
 
-Draw, Weak and Vulnerable also require the call site to execute exactly once on every normally completing path
+Draw and power applications also require the call site to execute exactly once on every normally completing path
 through `OnPlay`. The check follows the first entry into an async method and treats a recognized await as
 continuing at its result. A gameplay branch that bypasses the command or a loop that can repeat it excludes
 that call site. For example, the successful-arrow branch of `HobblingShot` guards both debuffs across two
@@ -232,11 +232,11 @@ semantics. The spread excludes the original selected target, matching vanilla ev
 
 - Only calls directly present in the original `OnPlay`/`MoveNext` body are considered. Same-card helpers, virtual/interface dispatch, delegates, reflection and arbitrary transitive calls are not followed.
 - Original IL does not include behavior introduced by Harmony prefixes, postfixes or transpilers.
-- Direct attack and block calls may still be conditional. General inference does not reconstruct arbitrary control flow, so a structurally inferred candidate may execute in a state where vanilla would skip it. The draw check rejects only a narrow adjacent-branch shape; reviewed conditional draw cards use exact mirrors.
+- Direct attack and block calls may still be conditional. Their inferred actions can run in a state where vanilla would skip them. Draw and power applications use the exactly-once check described above.
 - General attack, block and owner-draw parameter resolution is intentionally limited to standard dynamic-var, count and target templates. Calculated special values, dependent command results and nonstandard targeting require exact mirrors.
 - Direct `Cards.IntValue` recipes reuse `Cards.BaseValue` when the cached action executes. Vanilla card-count vars are integral, but a Mod card with a fractional value could differ because the simulator applies draw-count ceiling instead of first truncating to `IntValue`.
 - `WahChoKi` / 哇 啾 叽 uses the inferred attack, block and draw actions in order. `MyShinies` / 我的小钱钱 and `TheTower` / 高塔 use their original dynamic vars through the inferred attack path.
-- The inferred recipes cover attack, block, supported draws and selected Weak/Vulnerable applications. Fixed `Sadness` generation from `Jest` / 说笑, `SorrowfulStrike` / 哀伤打击 and `Vitriol` / 刻薄 is outside those recipes.
+- The inferred recipes cover attack, block, supported draws and power applications. Fixed `Sadness` generation from `Jest` / 说笑, `SorrowfulStrike` / 哀伤打击 and `Vitriol` / 刻薄 is outside those recipes.
 - Power application dispatches amount modifiers and lifecycle hooks. Unregistered gameplay callbacks record prediction risk.
 - Arrow conditions use the current live state. Melody queries combine live and shadow card-play history. The
   transformations used by `Florescence` / 怒放, `Growth` / 生长, `MourningBlow` / 悲痛一击 and `PunchOfJoy` /

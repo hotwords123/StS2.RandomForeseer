@@ -4,6 +4,9 @@
 
 ### feat
 
+- 出牌预测现在支持更多卡牌施加的能力。<br>
+  Card previews now account for powers applied by more cards.
+
 - 新增结束回合后敌方伤害预测，支持自定义玩家回合与敌方回合的血条伤害预览颜色。<br>
   Preview incoming enemy damage after ending your turn. You can customize the health bar damage preview colors for player and enemy turns separately.
 

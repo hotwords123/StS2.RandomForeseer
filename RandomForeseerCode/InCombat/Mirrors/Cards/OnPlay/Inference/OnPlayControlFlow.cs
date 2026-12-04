@@ -4,7 +4,7 @@ using System.Runtime.CompilerServices;
 using HarmonyLib;
 using STS2RitsuLib.Utils.HarmonyIl;
 
-namespace RandomForeseer.InCombat.Mirrors.Cards.OnPlay;
+namespace RandomForeseer.InCombat.Mirrors.Cards.OnPlay.Inference;
 
 /// <summary>
 /// Models normal control flow for one complete OnPlay invocation, including continuations
