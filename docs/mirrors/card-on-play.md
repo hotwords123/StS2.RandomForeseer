@@ -38,7 +38,9 @@ The general inferrer recognizes four direct templates:
 
 Each recognized call contributes a step at its own IL position, including repeated calls of the same kind.
 For power applications, the amount comes from an IL constant or from the exact property or string key read on the preview card's
-dynamic vars. `BaseValue` preserves the decimal value and `IntValue` preserves the integer conversion. When a
+dynamic vars. `BaseValue` preserves the decimal value and `IntValue` preserves the integer conversion.
+`Friendship` and `SharedFate` negate a `BaseValue` before applying Strength; the recipe reads the preview
+card's current value and applies the same sign. When a
 supported local or state-machine field supplies the amount, its value is captured at the original store and reused
 by its consumers. For example, `Putrefy` reads its amount once before applying Weak and Vulnerable. An unsupported
 target or amount skips the application. The exact `Malaise` mirror resolves energy X once for both applications.

@@ -8,6 +8,9 @@ namespace RandomForeseer.InCombat.Mirrors.Cards.OnPlay.Inference;
 
 internal sealed partial class CardOnPlayInferrer
 {
+    private static readonly MethodInfo DecimalNegate =
+        typeof(decimal).GetMethod("op_UnaryNegation", [typeof(decimal)])!;
+
     /// <summary>
     /// Reads the amount expression backwards. A capture index identifies the original store, which the caller
     /// must verify runs before the application and use as the snapshot point.
@@ -117,6 +120,8 @@ internal sealed partial class CardOnPlayInferrer
             return true;
         }
 
+        // -DynamicVars[key].BaseValue ends with get_BaseValue; call decimal.op_UnaryNegation(decimal).
+        var negate = type == typeof(decimal) && TryReadCall(code, ref cursor, DecimalNegate);
         if (!TryReadDynamicVarGetter(code, ref cursor, type, out var varGetter) || cursor < 0)
         {
             return false;
@@ -145,9 +150,17 @@ internal sealed partial class CardOnPlayInferrer
             return false;
         }
 
-        amount = type == typeof(int)
-            ? new(card => readVar(card.DynamicVars).IntValue)
-            : new(card => readVar(card.DynamicVars).BaseValue);
+        if (negate)
+        {
+            amount = new(card => -readVar(card.DynamicVars).BaseValue);
+        }
+        else
+        {
+            amount = type == typeof(int)
+                ? new(card => readVar(card.DynamicVars).IntValue)
+                : new(card => readVar(card.DynamicVars).BaseValue);
+        }
+
         return true;
     }
 }
