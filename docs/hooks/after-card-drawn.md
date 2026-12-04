@@ -12,7 +12,7 @@ Mirror files: `InCombat/Mirrors/HookMirrors.cs` and
 
 | Model | 中文名 | Original effect | Current mirror status |
 | --- | --- | --- | --- |
-| `HellraiserPower` | 地狱狂徒 | When owner draws a Strike, auto-plays it; when all hittable enemies have infinite HP, limits these auto-plays per turn. | Implemented for trigger predicates, prediction-local infinite-target counter/reset, cap handling, and simulator autoplay. Generic card `OnPlay` bodies remain risk-marked by `AutoPlay`; Hellraiser's autoplay-only attack presentation changes are omitted. |
+| `HellraiserPower` | 地狱狂徒 | When owner draws a Strike, auto-plays it; when all hittable enemies have infinite HP, limits these auto-plays per turn. | Implements the trigger predicates, infinite-target counter and reset, and autoplay limit. |
 
 ## AfterCardDrawn listeners
 

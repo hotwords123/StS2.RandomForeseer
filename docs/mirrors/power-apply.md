@@ -18,12 +18,9 @@ Hook coverage is documented in [Power amount hooks](../hooks/power-amount-hooks.
 - **History and duration:** new debuffs applied to player-side creatures during the enemy turn set
   `SkipNextDurationTick` on the prediction-owned instance. Consumers of `PowerReceived` history still need
   prediction-aware implementations.
-- **Lifecycle:** `BeforeApplied` and `AfterApplied` use registries; unsupported overrides record risk.
-  `PhantomBladesPower.AfterApplied` is explicitly ignored because it only notifies existing Shivs to flash changed
+- **Lifecycle:** `PhantomBladesPower.AfterApplied` is explicitly ignored because it only notifies existing Shivs to flash changed
   keywords. Retain comes from the original read-only `TryModifyKeywordsInCombat` hook; no local keyword is written.
   `RemovePower` detaches the instance in the prediction before dispatching `AfterRemoved` with its old owner. The removed instance retains its last predicted amount.
-  The `AfterRemoved` registry records risk for unsupported overrides.
-  BurrowedPower clears the old owner's remaining block. SandpitPower force-kills its target if both the old owner and target are alive.
 - **Combat membership:** eligibility uses prediction-side membership because shadow removal leaves the live
   `Creature.CombatState` intact. This represents vanilla's default removal behavior, not removal with
   `unattach: false`, which retains the combat reference.

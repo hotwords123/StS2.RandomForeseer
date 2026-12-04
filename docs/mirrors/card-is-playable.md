@@ -4,25 +4,8 @@ Mirror files: `InCombat/Mirrors/Cards/CardIsPlayableMirrors.cs` and
 `InCombat/Simulation/CombatPredictionSimulator.Card.cs`.
 
 Fair-mode card prediction evaluates `CardModel.IsPlayable` after prediction-aware keyword, resource, and
-`Hook.ShouldPlay` checks. The protected virtual getter can read live piles or creature state through a detached preview,
-so reviewed vanilla overrides use exact-runtime-type handlers backed by `CombatPredictionState`.
-
-## Method spec
-
-- `CardModel.IsPlayable.get`
-
-## Dispatch policy
-
-`CardIsPlayableMirrors` uses `MethodMirrorRegistry<CardModel, CardIsPlayableMirrorContext, bool>` and
-`TryInvokeRegistered`:
-
-1. An exact registered type returns its prediction-aware result.
-2. Every other type calls the original virtual getter on the current preview card.
-
-The fallback deliberately records no unsupported mirror risk. Cards inheriting the base implementation return true,
-and unregistered Mod overrides retain their original behavior. A Mod override that derives its result from live piles,
-creatures, combat history, or other state changed only in the prediction may still disagree with shadow state and
-should receive an exact handler when support is added.
+`Hook.ShouldPlay` checks. For a card that uses its original getter, reads of live piles, creatures or combat history
+can disagree with the predicted state. The overrides below use shadow state for those checks.
 
 ## Vanilla card coverage
 
@@ -36,6 +19,3 @@ should receive an exact handler when support is added.
 
 - An empty hand satisfies `Clash`, matching vanilla `Enumerable.All` behavior.
 - `HighFive` returns false when the owner has no Osty or shadow damage has killed Osty.
-- Exact handlers read only prediction-owned pile and creature state and do not invoke the original override.
-- The original fallback is intentional for compatibility, but it is only as prediction-aware as the unregistered
-  override itself.

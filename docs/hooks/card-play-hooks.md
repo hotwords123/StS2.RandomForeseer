@@ -13,24 +13,9 @@ Mirror files: `InCombat/Mirrors/HookMirrors.cs`,
 `InCombat/Simulation/CombatPredictionHistory.cs`, and
 `InCombat/Simulation/CombatPredictionSimulator.Card.cs`.
 
-The simulator dispatches the paired hook lifecycle in vanilla order and records both shadow `CardPlayStarted` and
-`CardPlayFinished` entries. Every reviewed non-Mock vanilla override has an exact handled or ignored registration;
-unsupported prediction-relevant portions record risk from their exact trigger instead of relying on the registry's
-unconditional unsupported fallback.
-
-Current implementation coverage (excluding the Mock listener):
-
-- Supported override occurrences are mirrored with current simulator primitives (`Glam`, both
-  `ImitationLearningPower` phases, and the current-turn portion of `CurlUpPower` proved feasible with detached
-  enchantment/card/listener-consumption state);
-- **Ignorable** occurrences are registered as explicit no-ops or exact no-risk handlers;
-- cards created in predicted combat piles participate in subsequent passes. For example, a generated `Stomp`
-  reduces its cost when its owner next plays an Attack;
-- **Cross-hook feasible** occurrences are mirrored through shared shadow state and selective cost,
-  `ShouldPlay`, damage, and block hook mirrors;
-- partial/blocked occurrences have exact handlers: safe portions run where available, and
-  `MethodMirrorIncomplete` is recorded only when an unsupported prediction-relevant trigger actually occurs. A
-  listener that only commits state for an already-unsupported power application does not add a duplicate warning.
+Reviewed vanilla listeners with partial coverage record `MethodMirrorIncomplete` when their unsupported effect
+triggers. When a later listener only commits state for an already reported power application, it skips the duplicate
+warning.
 
 ## Hook specs
 
@@ -47,9 +32,6 @@ Current implementation coverage (excluding the Mock listener):
 
 `Hook.AfterCardPlayed` is the facade for both after phases, so this document treats
 `AfterCardPlayedLate` as part of the same hook family.
-
-Supporting card resolution calls for X values, affliction permission, and combat keywords now use manually enumerated
-`HookMirrors` facades with compatibility filtering.
 
 `PhantomBladesPower.TryModifyKeywordsInCombat` grants Retain to the owner's Shivs through the original read-only
 keyword hook. Generated Shivs inherit this contribution while Phantom Blades is present in the predicted
@@ -94,7 +76,7 @@ tracking and downgrade replay likewise use the original detached mutable-card im
   state would not change the original hook's live-state read.
 - **Partial / blocked**: part of the effect is modelable, but exact behavior needs an unsupported state domain or an
   independently missing model mirror.
-- **Ignorable**: no state relevant to the current-player-turn prediction surface; use an explicit no-op registration.
+- **Ignorable**: no state relevant to the current-player-turn prediction surface.
 
 The labels remain useful for architecture, while each row now records its implemented status or trigger-risk policy.
 
@@ -234,9 +216,6 @@ The labels remain useful for architecture, while each row now records its implem
 
 ## ShouldPlay listeners
 
-Exact prediction-aware registrations replace listeners that consume shadow state; `SmoggyPower` uses its
-original read-only predicate with the predicted card as its argument.
-
 | Model | 中文名 | Original effect | Prediction status |
 | --- | --- | --- | --- |
 | `Enthralled` | 执迷 | While in the owner's hand, prevents manual plays of cards other than Enthralled; auto-plays are allowed. | **Implemented.** Resolves the listener's shadow pile; removed cards no longer block play. |
@@ -278,24 +257,6 @@ on an entering card.
 | `VoidFormPower` | 虚空形态 | Makes the owner's cards free until its play-count limit is reached. | Exact adapter reads the shadow non-auto-play counter shared with AfterCardPlayed. |
 | `BrilliantScarf` | 艳丽围巾 | Makes the owner's configured sixth manual card free. | Exact adapter reads the shadow manual-play counter; the same counter feeds star-cost modification. |
 
-## Implemented slices
-
-1. Add hook contexts/registries and exact vanilla dispatch order. Add shadow `CardPlayStarted` before `OnPlay`; keep
-   `CardPlayFinished` before both after phases. Preserve the before guarded / after unguarded distinction against
-   simulated combat-ending state.
-2. First cover local effects that can change the current card or immediate projection: `PenNib`, pre-play block/stars,
-   post-play block/damage/draw/energy/orbs, and paired RNG effects.
-3. Add selective hook mirrors for the four cross-hook families: damage modifiers (`PenNib`, `SlowPower`,
-   `SurroundedPower`), block modifiers (`PaelsLegion`, `Vambrace`), cost modifiers (free-card powers,
-   `BrilliantScarf`, `VeilpiercerPower`, `VoidFormPower`), and `ShouldPlay` (`ChainsOfBindingPower`, `SlothPower`,
-   `VelvetChoker`). `ShouldPlay` additionally adapts `Enthralled`, `Normality`, and `RingingPower` to shadow piles
-   and started history. Calling the original hooks after only updating prediction state would still read stale live state.
-4. Add shadow counters/history consumers and card-listener mutation (`Stomp`, `BansheesCry`, `Pinpoint`,
-   `MakeItSo`, `RightHandHand`). Centralize live-plus-shadow card-play counts instead of duplicating the helper already
-   present in `CardDrawCardMirrors`.
-5. Register explicit no-ops for ignorable listeners and explicit risk handlers for Apply/Remove Power, summon, and
-   monster-state effects. Do not silently no-op a trigger that can alter a later nested action.
-
 ## Parity and risk notes
 
 - The simulator clears an out-of-play `TransformIntoAfterPlay`, matching vanilla. If a mirror sets it while playing,
@@ -304,12 +265,6 @@ on an entering card.
 - Gameplay clones of dupes copy the source card's prediction state rather than the temporary dupe state.
 - `MusicBox` and `MasterPlannerPower` keyword changes use the detached card's `AddKeyword` helper, preserving outside
   keyword-source tracking for later downgrade operations without invoking live card events.
-- The former simulator TODOs were lifecycle gaps rather than merely missing visible bonus effects. The completed
-  lifecycle and hook mirrors now advance shadow cost, `ShouldPlay`, block, and damage state through chained plays.
-- Selective hook mirrors preserve original listener order while replacing only exact listeners that consume card-play
-  shadow state. Other cost, predicate, damage, and block value listeners continue to call their original read-only
-  methods; those selective registry misses bypass unsupported lookup and do not record mirror risk. Side-effect hooks
-  such as `AfterModifyingBlockAmount` retain normal action-registry unsupported-risk handling.
 - Multi-play cards run both hook phases once per play index. Pair state should use `CardPlay` occurrence identity or
   an equivalent stack-safe key, not only card identity; nested play can interleave another card before the outer after
   phase.
@@ -334,8 +289,7 @@ These counts classify override occurrences, so a paired model such as `Afterimag
 phase.
 
 The totals describe the earlier content audit. `VelvetChoker.AfterCardPlayed` is UI-only in the current API,
-with its gameplay gate using started-play history. New content listeners remain a separate audit; unregistered
-action overrides retain unsupported risk.
+with its gameplay gate using started-play history. New content listeners remain a separate audit.
 
 ## Mock model list
 

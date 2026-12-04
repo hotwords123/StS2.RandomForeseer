@@ -13,7 +13,7 @@ Mirror files:
 - `InCombat/Simulation/SimAttackContext.cs`
 - `InCombat/Simulation/CombatPredictionHistory.cs`
 
-`CombatPredictionSimulator.ExecuteAttack(AttackCommand)` mirrors the prediction-relevant `AttackCommand.Execute` target loop and dispatches targeted attack hook mirrors through `HookMirrors`. Per-hit damage is still delegated to `CombatPredictionSimulator.Damage`. Callers supply a card or monster attack trace. End-turn previews use the monster's single- or multi-hit intent to construct a monster command with a fixed base damage per hit. The method itself only pushes hook listener sources through the method registries.
+`CombatPredictionSimulator.ExecuteAttack(AttackCommand)` mirrors the `AttackCommand.Execute` target loop, applying each hit through `CombatPredictionSimulator.Damage`. Callers supply a card or monster attack trace. End-turn previews use the monster's single- or multi-hit intent to construct a monster command with a fixed base damage per hit.
 
 Per-hit `CreatureCmd.Damage` modifier and result hooks are documented in `damage-modifier-hooks.md` and `damage-hooks.md`.
 
@@ -65,12 +65,9 @@ activation. A monster still performing a move completes cleanup after the move. 
 
 | Model | 中文名 | Original effect | Current status and feasibility |
 | --- | --- | --- | --- |
-| `Thumbscrew` | 拇指夹 | Adds one hit when the incoming count exceeds one and the command comes from its owner's Attack card. | Uses the original-method fallback through `InvokeOriginal`; preserves the original read-only conditions and listener-to-listener chaining. |
+| `Thumbscrew` | 拇指夹 | Adds one hit when the incoming count exceeds one and the command comes from its owner's Attack card. | Uses the original method. |
 
-The attack mirror uses a selective result registry for this hook, currently with no exact registrations.
-Unregistered listeners call their original methods without unsupported-risk recording, including Mod overrides
-that pass the compatibility filter. Each listener's result chains into the next invocation like vanilla,
-between `BeforeAttack` and the per-hit target loop.
+Between `BeforeAttack` and the per-hit target loop, each listener receives the hit count returned by the previous listener.
 
 ## AfterAttack listeners
 

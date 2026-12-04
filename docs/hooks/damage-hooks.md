@@ -95,7 +95,7 @@ target loop if a nested response kills the dealer. Wuppy and Osty redirection al
 
 | Model | 中文名 | Original effect | Current status and feasibility |
 | --- | --- | --- | --- |
-| None | - | No vanilla listener currently overrides late phase. | Registry still runs to catch modded late overrides as unsupported risk. |
+| None | - | No vanilla listener currently overrides the late phase. | The late listener pass still runs. |
 
 ## Parity notes
 

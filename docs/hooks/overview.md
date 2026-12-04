@@ -30,10 +30,14 @@
   pairs. `RecordCardPlayAmount` and `TryTakeCardPlayAmount` pair an amount by model and exact CardPlay reference, so nested
   occurrences of the same card remain independent. Successful consumption is distinct from a zero or negative
   payload and removes only that occurrence; model-specific compound states remain with their listener domain.
-- `Common/Mirrors/MethodMirrorRegistry.cs` centralizes exact-type registration and dispatch, override detection,
-  lookup caching, trace scoping, and unsupported-risk recording. Action registries can infer unregistered gameplay
-  overrides and record incomplete risk; result registries require handlers that supply a return value and do not infer.
-- Selective read-only value and predicate mirrors use `TryInvokeRegistered` for exact prediction-state overrides.
+- `Common/Mirrors/MethodMirrorRegistry.cs` checks the receiver's exact runtime type first. On a miss, it resolves the
+  effective override and checks only the type that declares it for a handled or ignored registration. A derived
+  model that inherits the override can reuse that registration. A model with a new override follows its own
+  registration or fallback, even when its implementation calls the base method.
+- Full dispatch caches its resolution by runtime type and owns trace scoping and unsupported-risk recording.
+  Action registries can infer unregistered gameplay overrides and record incomplete risk. Result registries require
+  handlers that supply a return value.
+- Selective read-only value and predicate mirrors use `TryInvokeRegistered` to apply explicit registrations.
   A miss neither caches an unsupported lookup nor records risk; the facade calls the original listener in the same
   pass. Original forwarding is centralized in phase-specific `InvokeOriginal...` helpers, shared by fallback paths
   and explicit registrations that can safely reuse vanilla behavior. Side-effect hooks use the full action registry:
@@ -41,7 +45,8 @@
   gameplay overrides record risk instead of running against live models.
 - `IMethodMirrorContext<TBase>` is a dispatcher-only contract. Contexts select the appropriate trace source identity
   for the receiver, keeping original card identity separate from detached previews and using shadow receivers where
-  appropriate. Typed handlers use the context's `History` alias for explicit risk reasons.
+  appropriate. For enchantment and affliction `OnPlay`, an unchanged attachment uses the original as its trace
+  source. A preview-only attachment is its own source. Typed handlers use the context's `History` alias for explicit risk reasons.
 - `HookMirrors` facades own context construction, listener enumeration, phase refresh, short-circuiting, result
   chaining, and selected-modifier dispatch. The registry dispatches one listener at a time. Whether a later phase
   starts a fresh pass or directly iterates a returned modifier list follows the original facade.

@@ -16,8 +16,7 @@ Mirror files: `InCombat/Mirrors/HookMirrors.cs` and
 
 ## Parity notes
 
-- `ShouldDrawMirrors` uses the result registry, and `HookMirrors.ShouldDraw` stops at the first
-  listener returning `false` while returning that listener as the modifier, matching vanilla.
+- `ShouldDraw` stops at the first listener returning `false` and returns that listener as the modifier.
 - Both listeners are mirrored manually instead of calling original methods, so future flash/status side effects in originals will not leak into prediction.
 
 ## Mock model list

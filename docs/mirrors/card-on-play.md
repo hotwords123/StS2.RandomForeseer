@@ -4,39 +4,24 @@
 
 The game calls each concrete `CardModel.OnPlay(PlayerChoiceContext, CardPlay)` from the card-play lifecycle. The lifecycle owns resource spending, play/result piles, wrapper hooks, enchantments, afflictions and history. The model-specific `OnPlay` body issues the card's commands.
 
-Combat prediction never invokes the real virtual method. `CombatPredictionSimulator.ManualPlay` creates a shadow `CardPlay`, then `CardOnPlayMirrors` dispatches the exact or inferred mirror against the mutable predicted card without mutating the real card, piles, creatures or RNG.
+After the card's own effect, prediction resolves the preview's [enchantment](enchantment-on-play.md) and then
+its [affliction](affliction-on-play.md). If the owner dies during any of these effects, the remaining steps are skipped.
 
-After that dispatch, the simulator invokes the mutable preview's `EnchantmentModel.OnPlay` and `AfflictionModel.OnPlay` mirrors in vanilla order, including the owner-death boundary after each method. Their registrations and limitations are documented in [enchantment-on-play.md](enchantment-on-play.md) and [affliction-on-play.md](affliction-on-play.md).
+## Inference settings and card-play lifecycle
 
-## Dispatch priority
+`InferCardOnPlayEffectsEnabled` is enabled by default under card resolution scope. It allows
+`CardOnPlayInferrer` to inspect unregistered gameplay overrides. See the
+[shared mirror registry rules](../hooks/overview.md#mirror-registry-architecture).
 
-`CardOnPlayMirrors` uses one exact-runtime-type `MethodMirrorRegistry<CardModel, CardOnPlayMirrorContext>` with this fixed priority:
+Subject to the usual prediction, compatibility, targeting and playability checks, a card can enter the shadow
+card-play lifecycle even when its `OnPlay` body is skipped. The simulator still spends resources, moves the card
+to its result pile, and runs exhaust hooks and other supported lifecycle effects. Disabling inference also preserves
+that lifecycle for unregistered gameplay overrides.
 
-1. An explicitly registered exact handler is `Handled`.
-2. A reviewed non-gameplay mod override is `Ignored`.
-3. `CardOnPlayInferrer` may classify an unregistered gameplay override as `Inferred`; when
-   `PredictBaseGameCardsOnly` is enabled, it rejects non-base-game runtime types before inspecting their IL.
-4. Every other gameplay override is `Unsupported`.
-
-Exact handlers always win and are never combined with inferred behavior. `InferCardOnPlayEffectsEnabled` is a regular,
-default-enabled setting under card resolution scope; it controls the registry's `AllowInference` policy. The
-combat-card prediction entry does not require an exact registration. `CanMirror` only queries exact registrations
-and is not used to gate that entry.
-
-Every dispatch kind may enter the shadow card-play lifecycle, subject to the usual prediction, compatibility,
-targeting and playability checks. `Inferred` executes its inferred handler and records `MethodMirrorIncomplete`;
-`Unsupported` skips the unknown `OnPlay` body and records `MethodNotMirrored`; `NotOverridden` has no override to
-simulate, and `Ignored` is intentionally skipped. Disabling inference leaves unregistered gameplay overrides
-unsupported; it does not prevent their surrounding lifecycle from running. Resource spending, result-pile movement,
-exhaust hooks and other supported lifecycle effects still run around those bodies.
-
-The settings are synchronized at runtime. Changing the general inference switch updates `AllowInference`, which clears
-resolved Type lookups only when its value changes. Changing `PredictBaseGameCardsOnly` explicitly invalidates the
-inference lookup cache because the inferrer reads that external policy. Root Mod cards are rejected at the combat-card
-prediction entry before a session or simulator is created. Nested Mod card plays still execute their surrounding
-shadow lifecycle, but their unregistered `OnPlay` overrides resolve as `Unsupported` instead of using best-effort
-inference. Clearing the cache in both policy paths prevents previously cached inferred or unsupported results from
-bypassing the current setting.
+With `PredictBaseGameCardsOnly` enabled, the combat-card prediction entry rejects root Mod cards before creating a
+session or simulator. Nested Mod card plays still run their shadow lifecycle. The inferrer checks the runtime type
+before reading IL, so an unregistered nested Mod override remains unsupported. Both settings invalidate cached
+resolutions when changed so subsequent plays follow the updated policy.
 
 ## General inference
 
@@ -113,9 +98,8 @@ Draw shapes outside the owner-only rule remain exact registrations:
 | Discard then draw | `CalculatedGamble`, `WheelOfFortune` / 命运之轮 | Snapshots the current shadow hand before discard hooks and their nested effects. Wheel of Fortune uses its fixed draw count, including when the hand is empty. |
 | Exhaust then draw | `Optimism` / 乐观 | Snapshots and exhausts each `Sadness` in the shadow hand, then draws once for the original count. |
 
-These handlers take priority over inference, including when their original IL also happens to match an owner-draw
-recipe. `CombatPredictionSimulator.Draw` returns the drawn `PredictedCard` objects for these follow-up mirrors while
-preserving the existing history and hook order.
+`CombatPredictionSimulator.Draw` returns the drawn `PredictedCard` objects for these follow-up mirrors and
+preserves the existing history and hook order.
 
 `Expertise` / 独门技术 and `Joy` / 喜悦 use the inferred owner-draw recipe. Expertise's RetainHandPower application
 and Joy's energy gain remain unmirrored.
@@ -259,10 +243,8 @@ These limits are intentional. Expanding inference should add narrowly named, off
 
 ## Maintenance
 
-Keep exact registrations in `CardOnPlayMirrors.CreateRegistry` and register the single general inferrer after them.
-`InferCardOnPlayEffectsEnabled` controls whether the registry may infer unregistered types; the compatibility setting
-is checked inside the inferrer and additionally blocks root Mod-card prediction. Any new setting read by the inferrer must
-explicitly invalidate its lookup cache when changed. When adding an inferred template, match an unambiguous original
-command, define conservative instance-time parameter and target resolution, preserve call order where RitsuLib exposes
-it, add positive and negative offline samples, and document omitted control flow. New templates must continue to clone
-RNG and mutate only prediction-owned state.
+If the inferrer starts reading another external setting, invalidate its cached resolutions when that setting changes.
+
+When adding an inferred template, match an unambiguous original command and define conservative parameter and target
+resolution. Preserve call order where RitsuLib exposes it, add positive and negative offline samples, and document
+omitted control flow. New templates must continue to clone RNG and mutate only prediction-owned state.

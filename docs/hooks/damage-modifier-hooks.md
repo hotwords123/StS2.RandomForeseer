@@ -79,8 +79,7 @@ after the result loop. See [Damage hooks](damage-hooks.md) for details of the pr
 
 Current mirror status: the simulator preserves vanilla additive, ordinary multiplicative, late multiplicative, and
 cap passes. `ModifyDamageHookType` controls the enchantment and listener phases; cap-only damage preserves caps
-without applying bonuses again. It calls original read-only listener methods except for the prediction-state
-consumers documented below.
+without applying bonuses again.
 
 ### ModifyDamageAdditive listeners
 
@@ -135,8 +134,7 @@ consumers documented below.
 ### ModifyDamageMultiplicativeLate listeners
 
 A fresh listener pass runs after ordinary multiplication and before caps, with the same unfiltered run-listener
-enumeration as the other damage value passes. Vanilla currently has no concrete override; Mod value hooks follow
-the normal read-only fallback policy.
+enumeration as the other damage value passes. Vanilla currently has no concrete override.
 
 ### ModifyDamageCap listeners
 
@@ -145,10 +143,6 @@ the normal read-only fallback policy.
 | `IntangiblePower` | 无实体 | Damage against owner is capped at 1 for block loss and previews. | Implemented by original hook. |
 
 ## ModifyHpLost listeners
-
-Current mirror status: the phase-aware `HookMirrors.ModifyHpLost` mirrors the original phase flag and all four
-BeforeOsty/AfterOsty listener passes. Exact registered consumers read prediction state while all other listeners
-continue through their original read-only methods.
 
 `HpLossHookPhase.BeforeWuppy` currently executes no HP-loss modifier in vanilla. The mirror references phases by
 enum names rather than their numeric bit values.
@@ -184,7 +178,7 @@ dealer, and returns the context's nullable pre-block target.
 
 `WuppysLoyaltyPower` / 瓦皮的忠诚 has an exact adapter: powered attacks against its owner's player creature
 redirect to Wuppy while its shadow HP is positive. A listener that does not redirect preserves the previous
-nullable target; unregistered overrides retain unsupported risk.
+nullable target.
 
 The simulator calculates the pre-block target's HP loss using the BeforeWuppy phase for the original target. Only
 that result's overkill reaches the block, BeforeOsty, Osty redirect and AfterOsty passes. The prediction runs
@@ -200,8 +194,7 @@ recovery remain outside this current-combat damage path; prediction starts from 
 ## ModifyUnblockedDamageTarget listeners
 
 Current mirror status: `HookMirrors.ModifyUnblockedDamageTarget` preserves the original unguarded listener pass
-and chains each returned target into the next listener. The exact registered adapter replaces the live liveness
-read; unregistered listeners still call their original method in order.
+and chains each returned target into the next listener.
 
 | Model | 中文名 | Original effect | Current mirror status |
 | --- | --- | --- | --- |
@@ -254,12 +247,11 @@ shadow amount read by its late value hook. The BeforeOsty callbacks only flash i
 
 ## Parity notes
 
-- The simulator preserves the original `Hook.Modify*` passes, replacing exact listeners where a read-only original method would nevertheless read stale live state.
 - StS2 v0.108.0 added `CardPlay?` to damage modifiers. Real card execution passes the active `CardPlay`; hover forecasts and other vanilla previews pass `null`. The simulator forwards `AttackCommand.CardPlay` through `ExecuteAttack(AttackCommand)` for simulated card-play/autoplay attacks, but direct `Damage` calls and helper-created attacks without a `CardPlay` still pass `null`.
 - StS2 v0.109.0 deleted `DiamondDiademPower`; `DiamondDiadem` no longer contributes a
   multiplicative damage listener.
 - Exact adapters cover the history, cost, HP, facing, attack-selection and amount consumers identified in the tables.
-  Registry misses retain the original listener without recording unsupported risk. All predicted histories remain
+  All predicted histories remain
   local; live history supplies only the pre-existing current-turn plays. Lethality uses started entries; Phantom Blades
   uses finished entries. Simulated history is already scoped to the current turn; only live entries need turn
   filtering. Both bonuses use predicted stack counts.

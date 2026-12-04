@@ -18,8 +18,7 @@ Mirror files: `InCombat/Mirrors/HookMirrors.cs`,
 `AfterModifyingCardPlayResultLocation` before generating the card's play count.
 
 The simulator preserves the value pass and then directly dispatches that modifier list without re-enumerating hook
-listeners. Unregistered value listeners continue through their original read-only method; unregistered selected after
-listeners record unsupported risk rather than mutating live model state.
+listeners.
 
 ## Vanilla listeners
 

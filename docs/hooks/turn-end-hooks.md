@@ -37,7 +37,7 @@ Mirror files:
 | --- | --- | --- | --- |
 | `HowlFromBeyond` | 彼岸咆哮 | If in exhaust pile, auto-plays for owner. | Implemented for immediate auto-play damage through simulator `AutoPlay` and the shared `CardOnPlayMirrors` handler. |
 | `IAmInvincible` | 所向无敌 | If top of owner draw pile, auto-plays from draw pile. | Implemented for draw-pile selection, play-pile movement, and immediate block gain through simulator `AutoPlayFromDrawPile` and the shared `CardOnPlayMirrors` handler. |
-| `StampedePower` | 惊逃 | Auto-plays playable Attacks in hand. | Selects candidates with cloned `CombatCardSelection` RNG, records each selection, and calls simulator `AutoPlay`; unsupported generic `OnPlay` bodies retain risk. |
+| `StampedePower` | 惊逃 | Auto-plays playable Attacks in hand. | Selects candidates with cloned `CombatCardSelection` RNG, records each selection, and calls simulator `AutoPlay`. |
 | `SimpletonPower` | 傻瓜 | Repeatedly chooses a lowest-energy-cost playable hand card at random and auto-plays it. | Recomputes shadow hand candidates and prediction-aware costs before each selection; energy X uses vanilla's high sentinel. Uses cloned CombatCardSelection, records each selection, and calls AutoPlay without prefiltering candidates for resource affordability. |
 
 ## BeforeSideTurnEndVeryEarly listeners
@@ -79,7 +79,7 @@ Mirror files:
 
 `ShouldFlush` returns true when the simulated combat is ending or over, matching vanilla's empty listener pass. During active combat it forwards to `Hook.ShouldFlush`.
 Vanilla then dispatches `BeforeFlush` and `BeforeFlushLate` for each ending player before phase two. The simulator
-preserves those as separate listener passes. `BeforeFlushLate` currently has a placeholder registry.
+preserves those as separate listener passes. `BeforeFlushLate` has no mirrored listeners.
 
 | Model | 中文名 | Original effect | Current mirror status |
 | --- | --- | --- | --- |
@@ -90,18 +90,13 @@ The simulator then moves non-retained shadow hand cards to the discard pile and 
 Vanilla also runs `EndOfTurnCleanup`; prediction intentionally skips it to avoid cloning every combat card on each
 refresh. This performance tradeoff can leave turn-local costs or flags active in uncommon deferred-draw/autoplay chains.
 
-`AfterFlush` receives predicted flushed and retained cards. Unknown overrides record `MethodNotMirrored` risk
-and are not invoked against live state.
+`AfterFlush` receives predicted flushed and retained cards.
 
 ## AfterSideTurnEnd listeners
 
 Vanilla calls `AfterSideTurnEnd` in player turn phase two, after each ending player's hand is flushed and
-`PlayerCombatState.EndOfTurnCleanup` runs. It then calls `AfterSideTurnEndLate` as a separate pass. The simulator
-dispatches both passes through exact-type registries. Only listeners with explicit handlers run; an unregistered
-listener is silently skipped, its vanilla body is not called, and no risk is recorded. This keeps the registry focused
-on supported behavior while full power removal/duration mirrors are unavailable, accepting uncommon chained-effect
-differences as a temporary implementation tradeoff. The rows below identify
-effects that can contribute to the current damage/health projection or to damage reached through an end-of-turn draw.
+`PlayerCombatState.EndOfTurnCleanup` runs. It then calls `AfterSideTurnEndLate` as a separate pass. The simulator runs the effects listed below in their respective passes. These include damage
+triggered by an end-of-turn draw.
 
 | Model | 中文名 | Original effect | Current mirror status |
 | --- | --- | --- | --- |
@@ -169,7 +164,6 @@ When extending phase two, preserve listener order and carry state that later cal
 
 ## Parity notes
 
-- StS2 v0.108.0 renamed the side-wide turn-end hooks from `BeforeTurnEnd` / `AfterTurnEnd` to `BeforeSideTurnEnd` / `AfterSideTurnEnd`. The simulator mirrors the player phase-one `BeforeSideTurnEnd` path and dispatches phase-two `AfterFlush`, `AfterSideTurnEnd`, and `AfterSideTurnEndLate` through registries.
 - StS2 v0.109.0 removed `DiamondDiadem` from `BeforeSideTurnEnd` and deleted
   `DiamondDiademPower`. The relic now grants block and Blur at the first side-turn start, outside
   the current end-turn damage and card-selection displays, so it is no longer registered here.
@@ -188,21 +182,18 @@ When extending phase two, preserve listener order and carry state that later cal
   independently stops after its orb triggers when the shadow combat is already over or ending. This preserves
   vanilla's task boundary without running ethereal exhaust or turn-end card effects after combat-ending damage.
 - After all per-player phase-one turn-end tasks, vanilla calls `BeforeFlush` and `BeforeFlushLate` for each ending
-  player, then checks for combat end before phase two. The simulator dispatches both passes; `BeforeFlush` mirrors
-  `SlumberingEssence` (沉眠精华), while unknown and late overrides record `MethodNotMirrored` risk.
+  player, then checks for combat end before phase two.
 - Phase two mirrors `FlushPlayerHand` for each ending player, checks `ShouldFlush`, moves shadow cards,
   and dispatches `AfterFlush`; it then dispatches regular and late side-end passes. `EndOfTurnCleanup` is intentionally
   skipped to avoid cloning all combat cards, including the `ExtraReplayThisTurn` reset. This remains part of the
   documented deferred-draw boundary rather than later-turn simulation support. Keep
-  participant selection aligned with `PlayersTakingExtraTurn` and the actual ending players. `AfterFlush` explicitly mirrors Bookmark; unknown overrides still record risk; regular and late side-end passes invoke only exact
-  registered handlers and silently skip all other listeners without risk.
+  participant selection aligned with `PlayersTakingExtraTurn` and the actual ending players.
 - Remaining side-end work includes modeling `AfterDiedToDoom` consequences and other death recursion that can follow a
   Doom batch kill. Before each queued Doom kill, the simulator rechecks shadow liveness and combat membership because
   an earlier death can remove another queued creature. Deferred Ethereal draws for `DarkEmbracePower` and `JossPaper` flow through
   `CombatPredictionSimulator.Draw`, including prediction-aware draw hooks that can cause more draws, autoplay, RNG use,
   and damage.
-- Ethereal resolution uses `HookMirrors.ShouldEtherealTrigger`, preserving the original guarded all-must-allow
-  predicate while applying compatibility filtering to Mod listeners.
+- Ethereal resolution runs `ShouldEtherealTrigger` in a guarded pass and proceeds only when every listener allows it.
 
 ## Mock model list
 

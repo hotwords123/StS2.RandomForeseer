@@ -33,9 +33,8 @@ gap. The resulting clamped star delta is recorded in prediction history so Radia
 | --- | --- | --- | --- |
 | `NoEnergyGainPower` | 无法获得能量 | Sets owner energy gain to 0. | Implemented by `HookMirrors.ModifyEnergyGain`. The after hook is intentionally omitted because it only flashes UI. |
 
-There are currently no vanilla overrides of `ShouldPayExcessEnergyCostWithStars`. The manual facade preserves the
-original short-circuit and listener order; compatibility filtering may intentionally omit Mod listeners. A future
-listener that consumes prediction-local model state will require a selective mirror.
+`ShouldPayExcessEnergyCostWithStars` has no vanilla overrides. The listener pass short-circuits on the first
+affirmative result.
 
 ## Energy state callers
 

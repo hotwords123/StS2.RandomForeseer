@@ -11,6 +11,7 @@ internal class MirrorMethodSpec
 {
     private readonly BindingFlags _lookupFlags;
     private readonly Type[] _parameterTypes;
+    private readonly Dictionary<Type, MethodInfo?> _overrideCache = [];
 
     public string Name { get; }
 
@@ -23,15 +24,10 @@ internal class MirrorMethodSpec
         Type[] parameterTypes)
     {
         Name = name;
-        _lookupFlags = bindingFlags & ~BindingFlags.DeclaredOnly;
+        _lookupFlags = bindingFlags | BindingFlags.DeclaredOnly;
         _parameterTypes = parameterTypes;
-        BaseMethod = declaringType.GetMethod(
-                name,
-                _lookupFlags | BindingFlags.DeclaredOnly,
-                binder: null,
-                parameterTypes,
-                modifiers: null)
-            ?? throw new MissingMethodException(declaringType.FullName, name);
+        BaseMethod = declaringType.GetMethod(name, _lookupFlags, parameterTypes)
+                     ?? throw new MissingMethodException(declaringType.FullName, name);
     }
 
     public static MirrorMethodSpec Hook(string name, Type[] parameterTypes)
@@ -41,19 +37,26 @@ internal class MirrorMethodSpec
 
     public bool TryGetOverride(Type receiverType, [NotNullWhen(true)] out MethodInfo? overrideMethod)
     {
-        overrideMethod = receiverType.GetMethod(
-            Name,
-            _lookupFlags,
-            binder: null,
-            _parameterTypes,
-            modifiers: null);
-
-        if (overrideMethod is null || overrideMethod.DeclaringType == BaseMethod.DeclaringType)
+        if (!_overrideCache.TryGetValue(receiverType, out overrideMethod))
         {
-            overrideMethod = null;
-            return false;
+            overrideMethod = FindOverride(receiverType);
+            _overrideCache.Add(receiverType, overrideMethod);
         }
 
-        return true;
+        return overrideMethod is not null;
+    }
+
+    private MethodInfo? FindOverride(Type receiverType)
+    {
+        for (var type = receiverType; type != null && type != BaseMethod.DeclaringType; type = type.BaseType)
+        {
+            var candidate = type.GetMethod(Name, _lookupFlags, _parameterTypes);
+            if (candidate?.GetBaseDefinition() == BaseMethod)
+            {
+                return candidate;
+            }
+        }
+
+        return null;
     }
 }

@@ -96,13 +96,13 @@ has left combat, vanilla skips this listener pass and only the power's own reten
 - `CrabRagePower` preserves the original owner/side checks, including triggering when `wasRemovalPrevented` is true.
   Its block uses the normal block modifiers/hooks and shadow dead/combat-ending guards. Removal ends its participation in later death callbacks.
   `CrabRageTests` covers Strength gain, following-hit mitigation, trigger guards, one-time consumption and live-state isolation.
-- `CombatPredictionSimulator` updates shadow liveness, runs before/after death registries, records shadow creature removal for supported enemy death paths, mirrors selected player death cleanup, and records the pending-loss boundary when all shadow players are dead.
+- The simulator updates shadow liveness, records creature removal for supported enemy death paths, mirrors selected player death cleanup, and records pending loss when all shadow players are dead.
 - The simulator derives combat-ending state from shadow primary-enemy liveness and `ShouldStopCombatFromEnding`; guarded hook dispatch stops at that boundary while death hooks remain unguarded. Full victory/loss teardown only occurs when a caller invokes the prediction safe-point `CheckWinCondition`.
-- `ShouldStopCombatFromEnding` and `ShouldCreatureBeRemovedFromCombatAfterDeath` preserve vanilla's direct unguarded
-  enumeration and short-circuit rules through `HookMirrors`; compatibility filtering removes Mod listeners only when
-  explicitly enabled.
+- Both predicates use unguarded listener passes. Any listener can stop combat from ending through
+  `ShouldStopCombatFromEnding`. Removing a dead creature requires every listener to allow
+  `ShouldCreatureBeRemovedFromCombatAfterDeath`.
 - Creature revival, monster move transitions, player hook deactivation and combat-loss teardown remain partial.
-- New model-specific death listeners require a separate content audit and use the registry's normal risk fallback.
+- New model-specific death listeners require a separate content audit.
 - `HeistPower` and `SwipePower` are intentionally ignored because they only affect combat rewards/deck return, which is outside the current prediction scope.
 
 ## Mock model list

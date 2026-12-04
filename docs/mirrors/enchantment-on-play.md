@@ -4,7 +4,8 @@
 
 StS2 v0.111.0 calls `EnchantmentModel.OnPlay(PlayerChoiceContext, CardPlay?)` after the card's own `OnPlay` body and before the card's affliction. `CardModel.OnPlayWrapper` stops the remaining lifecycle if the owner dies during the enchantment effect.
 
-Combat prediction dispatches the mutable preview enchantment through `EnchantmentOnPlayMirrors` at the same point. The registry uses exact runtime types, and the context maps an unchanged preview enchantment back to the original enchantment for trace ownership. Preview-only enchantments remain their own trace source.
+If the owner dies during the enchantment effect, prediction skips the affliction, the finished-play history entry
+and the after-play hooks.
 
 ## Registrations
 
@@ -20,7 +21,3 @@ Combat prediction dispatches the mutable preview enchantment through `Enchantmen
 `Sown` and `Swift` write the detached enchantment's `_status` field directly from their `AfterCardPlayed` mirrors.
 Their OnPlay effects leave it normal during nested actions. Calling the original `Status` setter could invoke a
 `StatusChanged` delegate copied from the live model and leak a UI side effect out of prediction.
-
-## Dispatch and risk policy
-
-Unregistered gameplay overrides follow the shared method-mirror policy and record `MethodNotMirrored`. Non-overrides use the empty base implementation without opening a method frame. The simulator checks shadow owner death immediately after dispatch and returns before affliction, finished history, and after-play hooks, matching vanilla's lifecycle boundary.

@@ -6,11 +6,10 @@ StS2 v0.109.0 executes `PotionModel.OnUse(PlayerChoiceContext, Creature?)` insid
 
 `PotionModel.EnqueueManualUse` supplies the owner creature when the caller omits a target and that owner is valid, while `PotionModel.IsValidTarget` defines potion-specific target semantics. In particular, potion `TargetType.Self` receives the owner creature rather than the null target used by self-targeting cards.
 
-## Prediction entry and dispatch
+## Prediction entry
 
-`PotionOnUseMirrors` uses one `MethodMirrorRegistry<PotionModel, PotionOnUseMirrorContext>` for exact-runtime-type dispatch. `CanMirror` is a read-only query; `Invoke` opens a method frame sourced by the original potion, executes a registered handler, or records `MethodNotMirrored` risk for an unsupported gameplay override.
-
-`CombatPredictionSimulator.ManualUse` mirrors only target completion, target validation, the root `PredictionActionKind.PotionUse` frame and dispatch of the `OnUse` body. It does not call the real virtual method, `OnUseWrapper`, commands or an async choice context, so it cannot remove or queue the real potion, advance real RNG, mutate real combat state or run wrapper hooks. The returned root frame is a stable identity that must be paired only with the same simulator history.
+Combat potion previews require an explicit `OnUse` handler. After target validation, the preview covers the
+potion's effect body. Pair the returned `PredictionActionKind.PotionUse` frame with the same simulator's history.
 
 ## Implemented handlers
 
@@ -36,11 +35,8 @@ StS2 v0.109.0 executes `PotionModel.OnUse(PlayerChoiceContext, Creature?)` insid
 
 ## Unsupported and intentionally omitted behavior
 
-`CrystallineEuphoria` has no exact registration. Its fixed Joy/Sadness generation and resulting hooks are not
-simulated; it follows the same unsupported boundary as other unregistered potions.
+Prediction omits the Joy/Sadness generation from `CrystallineEuphoria` and its resulting hooks.
 
-All unregistered exact potion runtime types remain unsupported and are rejected by `CanMirror`; direct invocation records `MethodNotMirrored` risk. `Hook.BeforePotionUsed` and `Hook.AfterPotionUsed` are not mirrored and must not be assumed to run around a predicted potion use. Potion removal, VFX, waits, combat effect bookkeeping, vanilla potion-use history, run history, empty-hand checks, potion-slot mutation and UI cost animations are intentionally outside this entry.
-
-## Maintenance
-
-Keep every concrete registration in the single `PotionOnUseMirrors` index and group implementations by result domain. When adding a handler, reproduce RNG consumption and prediction-relevant shadow state in vanilla order, use semantic history entries rather than presentation DTOs, and record explicit risk for any omitted behavior that can change a surfaced result. Every exact runtime type must be reviewed independently; inherited or modded overrides must not silently reuse another type's handler. Wrapper hooks or additional wrapper state must be reviewed and documented separately rather than added implicitly to `ManualUse`.
+The prediction excludes the `OnUseWrapper` lifecycle, including `Hook.BeforePotionUsed`, `Hook.AfterPotionUsed`,
+potion removal, combat effect bookkeeping, potion-use and run history, and the empty-hand check. Potion-slot
+mutation, VFX, waits and UI cost animations are also outside this entry.

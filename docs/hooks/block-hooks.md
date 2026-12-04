@@ -30,7 +30,7 @@ Mirror files:
 
 | Model | 中文名 | Original effect | Current mirror status |
 | --- | --- | --- | --- |
-| None | - | No vanilla listener currently overrides this hook. | Empty registry is correct. |
+| None | - | No vanilla listener currently overrides this hook. | — |
 
 ## ModifyBlockAdditive listeners
 
@@ -80,16 +80,12 @@ Mirror files:
   target is already dead in shadow state.
 - Card-sourced block gains forward the simulated source and `CardPlay` to the prediction-aware block modifier path,
   matching vanilla modifiers that inspect the current card play.
-- The prediction-aware block hook mirrors preserve vanilla enchantment/additive/multiplicative order. Unregistered
-  value listeners call their original read-only methods; exact registrations replace prediction-state-dependent
-  live-state reads without unsupported-risk noise. Their selected-modifier commit shares the exact `CardPlay` with
-  `AfterCardPlayed`, so cooldown and once-per-combat consumption remain occurrence-safe in nested chains.
+- Block modifiers run in vanilla enchantment/additive/multiplicative order. The selected modifiers share the same
+  `CardPlay` with `AfterCardPlayed`, so cooldown and once-per-combat consumption remain occurrence-safe in nested chains.
   `PaelsLegion` doubles only while no play has been selected or the current CardPlay is the selected occurrence;
   nested plays do not borrow the pending outer play's doubling.
-- `AfterModifyingBlockAmount` is a side-effect hook and therefore uses the full action registry for listeners selected
-  by the value passes. The `FastenPower` callback is ignored because it only flashes;
-  `PaelsLegion` and `Vambrace` commit shadow state. An unregistered override is not executed against the live model and
-  records `MethodNotMirrored`, because a Mod listener may change prediction-relevant state.
+- `AfterModifyingBlockAmount` runs for listeners selected by the value passes. `PaelsLegion` and `Vambrace`
+  commit shadow state. The `FastenPower` callback only flashes and is skipped.
 
 ## Mock model list
 

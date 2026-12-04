@@ -5,7 +5,7 @@ using MegaCrit.Sts2.Core.Modding;
 namespace RandomForeseer.Common.Mirrors;
 
 /// <summary>
-/// Describes the exact-runtime-type policy selected for one mirrored virtual method.
+/// Describes the dispatch policy selected for one mirrored virtual method.
 /// </summary>
 internal enum MirrorDispatchKind
 {
@@ -37,9 +37,40 @@ internal readonly record struct MirrorDispatchResult<TResult>(MirrorDispatchKind
 /// handler may resolve instance-dependent values or skip inapplicable candidates, but it must not capture a receiver or
 /// context instance. The registry owns incomplete-risk recording for inferred invocations.
 /// </remarks>
-internal delegate Action<TBase, TContext>? MethodMirrorInferrer<in TBase, in TContext>(Type runtimeType, MethodInfo overrideMethod)
+internal delegate Action<TBase, TContext>? MethodMirrorInferrer<in TBase, in TContext>(
+    Type runtimeType,
+    MethodInfo overrideMethod)
     where TBase : class
     where TContext : IMethodMirrorContext<TBase>;
+
+internal sealed class MirrorRegistrations<TRegistration>(MirrorMethodSpec method)
+{
+    private readonly Dictionary<Type, TRegistration> _entries = [];
+
+    public void Add(Type type, TRegistration registration)
+    {
+        if (!method.TryGetOverride(type, out _))
+        {
+            throw new InvalidOperationException(
+                $"{type.FullName} does not override {method.BaseMethod.DeclaringType?.FullName}.{method.Name}.");
+        }
+
+        _entries.Add(type, registration);
+    }
+
+    public bool TryGetRegistration(Type type, [MaybeNullWhen(false)] out TRegistration registration)
+    {
+        if (_entries.TryGetValue(type, out registration))
+        {
+            return true;
+        }
+
+        return method.TryGetOverride(type, out var implementation) &&
+            implementation.DeclaringType is { } declaringType &&
+            declaringType != type &&
+            _entries.TryGetValue(declaringType, out registration);
+    }
+}
 
 /// <summary>
 /// Dispatches one mirrored virtual action method against the exact runtime type of one receiver.
@@ -54,7 +85,7 @@ internal sealed class MethodMirrorRegistry<TBase, TContext>(MirrorMethodSpec met
 {
     // All registrations must be completed before the first invocation. Registries are built during
     // static initialization and do not support runtime registration.
-    private readonly Dictionary<Type, LookupResult> _registrations = [];
+    private readonly MirrorRegistrations<LookupResult> _registrations = new(method);
     private readonly Dictionary<Type, LookupResult> _lookupCache = [];
 
     private MethodMirrorInferrer<TBase, TContext>? _inferrer;
@@ -91,10 +122,7 @@ internal sealed class MethodMirrorRegistry<TBase, TContext>(MirrorMethodSpec met
     public void Register<TModel>(Action<TModel, TContext> handler)
         where TModel : TBase
     {
-        var type = typeof(TModel);
-        ValidateOverride(type);
-        // Exact type matching is intentional: derived models must be reviewed independently.
-        _registrations.Add(type, new LookupResult(
+        _registrations.Add(typeof(TModel), new LookupResult(
             MirrorDispatchKind.Handled,
             (receiver, context) => handler((TModel)receiver, context)));
     }
@@ -102,9 +130,7 @@ internal sealed class MethodMirrorRegistry<TBase, TContext>(MirrorMethodSpec met
     public void RegisterIgnored<TModel>()
         where TModel : TBase
     {
-        var type = typeof(TModel);
-        ValidateOverride(type);
-        _registrations.Add(type, new LookupResult(MirrorDispatchKind.Ignored, null));
+        _registrations.Add(typeof(TModel), new LookupResult(MirrorDispatchKind.Ignored, null));
     }
 
     /// <summary>
@@ -120,17 +146,16 @@ internal sealed class MethodMirrorRegistry<TBase, TContext>(MirrorMethodSpec met
     }
 
     /// <summary>
-    /// Returns whether the exact runtime type has an explicitly registered handler without resolving or caching a
-    /// fallback lookup.
+    /// Returns whether an explicitly registered handler applies to the receiver.
     /// </summary>
     public bool HasRegisteredHandler(TBase receiver)
     {
-        return _registrations.TryGetValue(receiver.GetType(), out var registration) &&
-            registration.Kind is MirrorDispatchKind.Handled;
+        return _registrations.TryGetRegistration(receiver.GetType(), out var result) &&
+               result.Kind is MirrorDispatchKind.Handled;
     }
 
     /// <summary>
-    /// Invokes only an explicit exact-type registration, without resolving inference or unsupported fallbacks.
+    /// Invokes only an explicit registration for the receiver or its override, without resolving inference or unsupported fallbacks.
     /// </summary>
     /// <remarks>
     /// Selective hook mirrors use this to replace the few listeners that need prediction state while allowing their
@@ -141,21 +166,21 @@ internal sealed class MethodMirrorRegistry<TBase, TContext>(MirrorMethodSpec met
         TContext context,
         out MirrorDispatchResult dispatchResult)
     {
-        if (!_registrations.TryGetValue(receiver.GetType(), out var registration))
+        if (!_registrations.TryGetRegistration(receiver.GetType(), out var result))
         {
             dispatchResult = default;
             return false;
         }
 
-        if (registration.Kind == MirrorDispatchKind.Handled)
+        if (result.Kind is MirrorDispatchKind.Handled)
         {
             using (context.PushDispatchSource(receiver, method))
             {
-                registration.Handler!(receiver, context);
+                result.Handler!(receiver, context);
             }
         }
 
-        dispatchResult = new MirrorDispatchResult(registration.Kind);
+        dispatchResult = new MirrorDispatchResult(result.Kind);
         return true;
     }
 
@@ -195,8 +220,8 @@ internal sealed class MethodMirrorRegistry<TBase, TContext>(MirrorMethodSpec met
 
     private LookupResult Lookup(Type type)
     {
-        if (_registrations.TryGetValue(type, out var result) ||
-            _lookupCache.TryGetValue(type, out result))
+        if (_lookupCache.TryGetValue(type, out var result) ||
+            _registrations.TryGetRegistration(type, out result))
         {
             return result;
         }
@@ -242,15 +267,6 @@ internal sealed class MethodMirrorRegistry<TBase, TContext>(MirrorMethodSpec met
         return !isBaseGame && mod is not null;
     }
 
-    private void ValidateOverride(Type type)
-    {
-        if (!method.TryGetOverride(type, out _))
-        {
-            throw new InvalidOperationException(
-                $"{type.FullName} does not override {method.BaseMethod.DeclaringType?.FullName}.{method.Name}.");
-        }
-    }
-
     private readonly record struct LookupResult(
         MirrorDispatchKind Kind,
         Action<TBase, TContext>? Handler);
@@ -269,32 +285,30 @@ internal sealed class MethodMirrorRegistry<TBase, TContext, TResult>(MirrorMetho
 {
     // All registrations must be completed before the first invocation. Registries are built during
     // static initialization and do not support runtime registration.
-    private readonly Dictionary<Type, LookupResult> _registrations = [];
+    private readonly MirrorRegistrations<LookupResult> _registrations = new(method);
     private readonly Dictionary<Type, LookupResult> _lookupCache = [];
 
     public void Register<TModel>(Func<TModel, TContext, TResult> handler)
         where TModel : TBase
     {
-        var type = typeof(TModel);
-        ValidateOverride(type);
-        _registrations.Add(type, new LookupResult(
+        _registrations.Add(typeof(TModel), new LookupResult(
             MirrorDispatchKind.Handled,
             (receiver, context) => handler((TModel)receiver, context)));
     }
 
     /// <summary>
-    /// Invokes only an explicit exact-type registration, without resolving unsupported fallbacks.
+    /// Invokes only an explicit registration for the receiver or its override, without resolving unsupported fallbacks.
     /// </summary>
     /// <remarks>
     /// The caller owns the strongly typed original-method fallback when this returns <see langword="false"/>.
-    /// No unsupported lookup is cached and no prediction risk is recorded.
+    /// This path records no prediction risk.
     /// </remarks>
     public bool TryInvokeRegistered(
         TBase receiver,
         TContext context,
         out MirrorDispatchResult<TResult> dispatchResult)
     {
-        if (!_registrations.TryGetValue(receiver.GetType(), out var registration))
+        if (!_registrations.TryGetRegistration(receiver.GetType(), out var registration))
         {
             dispatchResult = default;
             return false;
@@ -335,8 +349,8 @@ internal sealed class MethodMirrorRegistry<TBase, TContext, TResult>(MirrorMetho
 
     private LookupResult Lookup(Type type)
     {
-        if (_registrations.TryGetValue(type, out var result) ||
-            _lookupCache.TryGetValue(type, out result))
+        if (_lookupCache.TryGetValue(type, out var result) ||
+            _registrations.TryGetRegistration(type, out result))
         {
             return result;
         }
@@ -354,15 +368,6 @@ internal sealed class MethodMirrorRegistry<TBase, TContext, TResult>(MirrorMetho
 
         _lookupCache.Add(type, result);
         return result;
-    }
-
-    private void ValidateOverride(Type type)
-    {
-        if (!method.TryGetOverride(type, out _))
-        {
-            throw new InvalidOperationException(
-                $"{type.FullName} does not override {method.BaseMethod.DeclaringType?.FullName}.{method.Name}.");
-        }
     }
 
     private readonly record struct LookupResult(
