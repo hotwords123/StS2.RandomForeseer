@@ -124,7 +124,7 @@ The labels remain useful for architecture, while each row now records its implem
 | `BrilliantScarf` | 艳丽围巾 | Counts manual owner cards so the configured sixth card's energy and star costs are zero. | **Implemented cross-hook.** Energy and star cost helpers read the shadow counter and current Cards dynamic var. |
 | `DaughterOfTheWind` | 风的女儿 | Grants block after every owner Attack. | **Local feasible.** Use simulator `GainBlock`. |
 | `GamePiece` | 棋子 | Draws cards after owner plays a Power. | **Local feasible.** Use simulator `Draw`. |
-| `HelicalDart` | 螺线飞镖 | Playing an owner Shiv applies Dexterity. | **Risk on trigger.** Its temporary Dexterity depends on the application and expiry callbacks of HelicalDartPower. |
+| `HelicalDart` | 螺线飞镖 | Playing an owner Shiv grants temporary Dexterity. | **Implemented.** Applies `HelicalDartPower` and uses the shared temporary Dexterity mirror for application, stacking, and expiry. |
 | `IronClub` | 铁棒 | Counts owner cards and draws one every configured interval. | **Local feasible.** Initialize a `StateStore` counter from live state and use simulator `Draw`. |
 | `IvoryTile` | 象牙麻将牌 | If the card spent enough energy, grants energy. | **Local feasible.** `CardPlay.Resources` and simulator `GainEnergy` are sufficient. |
 | `Kunai` | 苦无 | Every configured number of owner Attacks applies Dexterity. | **Implemented.** The predicted attack counter triggers the power application at the configured threshold. |

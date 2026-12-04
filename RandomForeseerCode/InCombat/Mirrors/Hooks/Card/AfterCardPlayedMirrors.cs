@@ -315,7 +315,8 @@ internal static class AfterCardPlayedMirrors
     {
         if (context.PreviewCard.Owner == relic.Owner && context.PreviewCard.Tags.Contains(CardTag.Shiv))
         {
-            context.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+            var owner = relic.Owner.Creature;
+            context.Simulator.ApplyPower<HelicalDartPower>(owner, relic.DynamicVars.Dexterity.IntValue, owner, null);
         }
     }
 
