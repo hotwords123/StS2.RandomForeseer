@@ -181,7 +181,7 @@ The labels remain useful for architecture, while each row now records its implem
 | `StranglePower` | 紧勒 | Consumes the paired snapshot and deals unblockable damage to the power owner. | **Local feasible.** Use simulator `Damage`. |
 | `SubroutinePower` | 子程序 | Consumes the paired snapshot and grants owner energy. | **Local feasible.** Use simulator `GainEnergy`. |
 | `TenderPower` | 柔嫩 | After every owner card, applies negative Strength and Dexterity to owner. | **Implemented.** Increments the owner's predicted card count, then applies −1 Strength followed by −1 Dexterity. |
-| `VitalSparkPower` | 活力火花 | A Tainted card applies TaintedPower to its owner after play. | **Implemented.** A predicted Tainted affliction triggers the application using the current Vital Spark amount. The Tainted damage multiplier still reads live stacks. |
+| `VitalSparkPower` | 活力火花 | A Tainted card applies TaintedPower to its owner after play. | **Implemented.** The application uses current predicted Vital Spark stacks. Subsequent damage uses predicted TaintedPower stacks. |
 | `VoidFormPower` | 虚空形态 | Counts non-auto owner cards on the last play in a series; later cards stop being free at the power amount. | **Implemented cross-hook.** Shadow count feeds both energy- and star-cost helpers. |
 | `WitheringPresencePower` | 凋萎存在 | Counts target-player cards and adds a Wither to hand every six. | **Local feasible.** State-store counter plus fixed generated-card flow. |
 | `EncorePower` | 安可 | Removes a pending owner card and increments the finished-play counter. | **Implemented cross-hook.** Updates the copied pending list and finished counter used by ShouldPlay. Owner side-end deactivates the local limit. |

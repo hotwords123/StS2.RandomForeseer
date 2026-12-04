@@ -18,7 +18,8 @@ Hook coverage is documented in [Power amount hooks](../hooks/power-amount-hooks.
 - **History and duration:** new debuffs applied to player-side creatures during the enemy turn set
   `SkipNextDurationTick` on the prediction-owned instance. Consumers of `PowerReceived` history still need
   prediction-aware implementations.
-- **Lifecycle:** `PhantomBladesPower.AfterApplied` is explicitly ignored because it only notifies existing Shivs to flash changed
+- **Lifecycle:** Newly applied enemy Plating stores the run's player count as its turn-start decrement.
+  `PhantomBladesPower.AfterApplied` is explicitly ignored because it only notifies existing Shivs to flash changed
   keywords. Retain comes from the original read-only `TryModifyKeywordsInCombat` hook; no local keyword is written.
   `RemovePower` detaches the instance in the prediction before dispatching `AfterRemoved` with its old owner. The removed instance retains its last predicted amount.
 - **Combat membership:** eligibility uses prediction-side membership because shadow removal leaves the live

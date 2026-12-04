@@ -1,5 +1,7 @@
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.Models.Relics;
 using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
 
@@ -27,7 +29,7 @@ internal static class ModifyPowerAmountMirrors
 
     private static readonly DecimalRegistry AdditiveRegistry = new(ModifyGivenAdditive);
     private static readonly DecimalRegistry MultiplicativeRegistry = new(ModifyGivenMultiplicative);
-    private static readonly ReceivedRegistry ReceivedRegistry = new(TryModifyReceived);
+    private static readonly ReceivedRegistry ReceivedRegistry = CreateReceivedRegistry();
 
     public static decimal InvokeGivenAdditive(AbstractModel listener, ModifyPowerAmountMirrorContext context)
     {
@@ -50,6 +52,23 @@ internal static class ModifyPowerAmountMirrors
         return ReceivedRegistry.TryInvokeRegistered(listener, context, out var result)
             ? result.Value
             : InvokeOriginalReceived(listener, context);
+    }
+
+    private static ReceivedRegistry CreateReceivedRegistry()
+    {
+        var registry = new ReceivedRegistry(TryModifyReceived);
+        registry.Register<RuinedHelmet>(HandleRuinedHelmet);
+        return registry;
+    }
+
+    private static PowerAmountModification HandleRuinedHelmet(
+        RuinedHelmet relic,
+        ModifyPowerAmountMirrorContext context)
+    {
+        return context.Power is StrengthPower && context.Target == relic.Owner.Creature && context.Amount > 0m &&
+               !context.StateStore.Get(relic, () => new FlagPredictionState(relic._usedThisCombat)).Value
+            ? new PowerAmountModification(true, context.Amount * 2m)
+            : new PowerAmountModification(false, context.Amount);
     }
 
     private static decimal InvokeOriginalGivenAdditive(

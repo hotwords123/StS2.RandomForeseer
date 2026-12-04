@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
@@ -43,7 +44,16 @@ internal static class PowerAppliedMirrors
     {
         var registry = new Registry(AfterApplied);
         registry.RegisterIgnored<PhantomBladesPower>();
+        registry.Register<PlatingPower>(HandlePlatingPower);
         return registry;
+    }
+
+    private static void HandlePlatingPower(PlatingPower power, PowerAppliedMirrorContext context)
+    {
+        if (power.Owner.Side == CombatSide.Enemy)
+        {
+            power.DynamicVars["Decrement"].BaseValue = context.RunState.Players.Count;
+        }
     }
 
     public static void InvokeBefore(

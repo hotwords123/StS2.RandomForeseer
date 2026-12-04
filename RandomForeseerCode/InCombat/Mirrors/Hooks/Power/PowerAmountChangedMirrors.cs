@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.ValueProps;
 using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
@@ -70,6 +71,8 @@ internal static class PowerAmountChangedMirrors
         registry.Register<ShroudPower>(HandleShroud);
         registry.Register<SleightOfFleshPower>(HandleSleightOfFlesh);
         registry.Register<SwordSagePower>(HandleSwordSage);
+        // Stacks gained during enemy actions affect damage on the next enemy turn.
+        registry.RegisterIgnored<VitalSparkPower>();
         // Sandpit only updates creature positions and encounter audio when its amount changes.
         registry.RegisterIgnored<SandpitPower>();
         return registry;
@@ -79,6 +82,7 @@ internal static class PowerAmountChangedMirrors
     {
         var registry = new AfterRegistry(AfterModifyingReceived);
         registry.Register<ArtifactPower>(HandleArtifactConsumed);
+        registry.Register<RuinedHelmet>(HandleRuinedHelmetConsumed);
         return registry;
     }
 
@@ -141,6 +145,14 @@ internal static class PowerAmountChangedMirrors
         AfterModifyingPowerAmountMirrorContext context)
     {
         context.Simulator.DecrementPower(artifact);
+    }
+
+    private static void HandleRuinedHelmetConsumed(
+        RuinedHelmet relic,
+        AfterModifyingPowerAmountMirrorContext context)
+    {
+        var state = context.StateStore.Get(relic, () => new FlagPredictionState(relic._usedThisCombat));
+        state.Value = true;
     }
 }
 
