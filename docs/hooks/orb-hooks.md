@@ -7,6 +7,7 @@ behavior, and `InCombat/Mirrors/Hooks/Orb/` for orb-related `AbstractModel` hook
 
 - `AbstractModel.AfterOrbChanneled(PlayerChoiceContext, Player, OrbModel)`
 - `AbstractModel.AfterOrbEvoked(PlayerChoiceContext, OrbModel, IEnumerable<Creature>)`
+- `AbstractModel.ModifyOrbValue(OrbModel, decimal)`
 - `AbstractModel.ModifyOrbPassiveTriggerCounts(OrbModel, int)`
 - `AbstractModel.AfterModifyingOrbPassiveTriggerCount(OrbModel)`
 
@@ -21,6 +22,19 @@ behavior, and `InCombat/Mirrors/Hooks/Orb/` for orb-related `AbstractModel` hook
 | Model | 中文名 | Original effect | Current mirror status |
 | --- | --- | --- | --- |
 | `ThunderPower` | 雷霆 | When owner evokes Lightning, damages evoke targets. | Implemented. Filters living targets and calls `Damage`; VFX/SFX omitted. |
+
+## ModifyOrbValue listeners
+
+Each listener receives the value returned by the previous listener. Focus (集中) adds the orb owner's predicted
+stacks with a minimum result of zero at its place in the listener order. Infused Core (注能核心) adds its bonus
+to its owner's Lightning orbs.
+
+Lightning and Frost use this calculation for both passive and evoke. Dark uses it for each passive increase and
+evokes the stored total. Glass modifies its current passive value before doubling it for evoke. Plasma grants
+fixed energy.
+
+For values listed above that use `ModifyOrbValue`, a modded orb inheriting the vanilla passive or evoke effect
+also uses its vanilla formula in prediction, even if the mod overrides the corresponding value getter.
 
 ## ModifyOrbPassiveTriggerCounts listeners
 

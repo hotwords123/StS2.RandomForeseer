@@ -15,13 +15,15 @@ internal static class LightningOrbMirrors
     // Mirrors LightningOrb.Passive without VFX/SFX or waits.
     public static void Passive(LightningOrb orb, OrbPassiveMirrorContext context)
     {
-        Damage(orb, context, orb.PassiveVal, context.Target);
+        var value = HookMirrors.ModifyOrbValue(context.Simulator, orb, 3m);
+        Damage(orb, context, value, context.Target);
     }
 
     // Mirrors LightningOrb.Evoke without VFX/SFX or waits.
     public static IReadOnlyList<Creature> Evoke(LightningOrb orb, OrbMirrorContext context)
     {
-        return Damage(orb, context, orb.EvokeVal, target: null);
+        var value = HookMirrors.ModifyOrbValue(context.Simulator, orb, 8m);
+        return Damage(orb, context, value, target: null);
     }
 
     private static IReadOnlyList<Creature> Damage(

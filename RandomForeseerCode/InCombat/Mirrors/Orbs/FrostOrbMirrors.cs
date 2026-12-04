@@ -16,18 +16,18 @@ internal static class FrostOrbMirrors
     // Mirrors FrostOrb.Passive without VFX/SFX or waits.
     public static void Passive(FrostOrb orb, OrbPassiveMirrorContext context)
     {
-        Block(orb, context, orb.PassiveVal);
+        Block(orb, context, 2m);
     }
 
     // Mirrors FrostOrb.Evoke without VFX/SFX or waits.
     public static IReadOnlyList<Creature> Evoke(FrostOrb orb, OrbMirrorContext context)
     {
-        return Block(orb, context, orb.EvokeVal);
+        return Block(orb, context, 5m);
     }
 
-    private static IReadOnlyList<Creature> Block(FrostOrb orb, OrbMirrorContext context, decimal value)
+    private static IReadOnlyList<Creature> Block(FrostOrb orb, OrbMirrorContext context, decimal baseValue)
     {
-        context.Simulator.GainBlock(orb.Owner.Creature, value, ValueProp.Unpowered);
+        context.Simulator.GainBlock(orb.Owner.Creature, GetValue(), ValueProp.Unpowered);
 
         if (!context.State.HasPower<HibernatePower>(orb.Owner.Creature))
         {
@@ -40,10 +40,12 @@ internal static class FrostOrbMirrors
         {
             if (player != orb.Owner)
             {
-                context.Simulator.GainBlock(player.Creature, value, ValueProp.Unpowered);
+                context.Simulator.GainBlock(player.Creature, GetValue(), ValueProp.Unpowered);
             }
         }
 
         return [.. allPlayers.Select(player => player.Creature)];
+
+        decimal GetValue() => HookMirrors.ModifyOrbValue(context.Simulator, orb, baseValue);
     }
 }

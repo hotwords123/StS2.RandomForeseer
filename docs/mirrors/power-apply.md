@@ -37,8 +37,8 @@ the sign defined by the temporary power. Thorns uses the amount directly. Later 
 power's stacks flow through [the amount-change hook](../hooks/power-amount-hooks.md). Expiry happens during
 [side turn end](../hooks/turn-end-hooks.md#aftersideturnend-listeners).
 
-Orb value calculation still reads live Focus. A Focus change during prediction can therefore leave the displayed
-orb damage or block at its previous value.
+[Orb value calculation](../hooks/orb-hooks.md#modifyorbvalue-listeners) uses the Focus stacks present when the
+orb effect resolves.
 
 ## AfterRemoved
 

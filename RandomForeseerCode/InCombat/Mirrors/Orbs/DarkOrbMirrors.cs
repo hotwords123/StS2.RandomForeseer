@@ -15,7 +15,7 @@ internal static class DarkOrbMirrors
     // Mirrors DarkOrb.Passive by mutating only the simulator's cloned orb.
     public static void Passive(DarkOrb orb, OrbPassiveMirrorContext context)
     {
-        orb._evokeVal += orb.PassiveVal;
+        orb._evokeVal += HookMirrors.ModifyOrbValue(context.Simulator, orb, 6m);
     }
 
     // Mirrors DarkOrb.Evoke without VFX/SFX or waits.

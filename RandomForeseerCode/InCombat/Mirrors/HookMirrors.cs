@@ -1328,6 +1328,18 @@ internal static class HookMirrors
         }
     }
 
+    /// <summary>Mirrors <see cref="Hook.ModifyOrbValue"/>.</summary>
+    public static decimal ModifyOrbValue(CombatPredictionSimulator simulator, OrbModel orb, decimal value)
+    {
+        var context = new ModifyOrbValueMirrorContext { Simulator = simulator, Orb = orb, Value = value };
+        foreach (var listener in IterateCombatHookListeners(simulator))
+        {
+            context.Value = ModifyOrbValueMirrors.Invoke(listener, context);
+        }
+
+        return context.Value;
+    }
+
     // Mirrors Hook.ModifyOrbPassiveTriggerCount.
     public static int ModifyOrbPassiveTriggerCount(
         CombatPredictionSimulator simulator,
