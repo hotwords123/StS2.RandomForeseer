@@ -12,6 +12,9 @@
 
 ### fix
 
+- 修复部分卡牌在出牌预览中错误显示条件效果的问题。<br>
+  Fixed card previews sometimes showing effects that might not trigger.
+
 - 修复同一次预测中，后续效果可能漏算新施加的能力、沿用变化前的层数，或继续计入已移除能力的问题。<br>
   Fixed subsequent effects in a preview sometimes missing newly applied powers, using outdated stack counts, or counting powers already removed.
 

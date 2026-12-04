@@ -45,6 +45,9 @@ internal static class CardOnPlayInferrer
             return null;
         }
 
+        OnPlayControlFlow? controlFlow = null;
+        bool ExecutesOnce(int index) => (controlFlow ??= OnPlayControlFlow.Create(body)).ExecutesOnce(index);
+
         HashSet<EffectKind> effects = [];
         List<CardOnPlayAction> actions = [];
 
@@ -71,21 +74,21 @@ internal static class CardOnPlayInferrer
             }
             else if (TryInferOwnerDraw(body.Instructions, i, calledMethod, out var mirror))
             {
-                if (effects.Add(EffectKind.OwnerDraw))
+                if (ExecutesOnce(i) && effects.Add(EffectKind.OwnerDraw))
                 {
                     actions.Add(mirror);
                 }
             }
-            else if (IsPowerApplication<VulnerablePower>(body.Instructions, i, calledMethod))
+            else if (IsPowerApplication<VulnerablePower>(calledMethod))
             {
-                if (effects.Add(EffectKind.VulnerableApplication))
+                if (ExecutesOnce(i) && effects.Add(EffectKind.VulnerableApplication))
                 {
                     actions.Add(GeneralCardMirrors.GeneralPowerApplicationOnPlay<VulnerablePower>);
                 }
             }
-            else if (IsPowerApplication<WeakPower>(body.Instructions, i, calledMethod))
+            else if (IsPowerApplication<WeakPower>(calledMethod))
             {
-                if (effects.Add(EffectKind.WeakApplication))
+                if (ExecutesOnce(i) && effects.Add(EffectKind.WeakApplication))
                 {
                     actions.Add(GeneralCardMirrors.GeneralPowerApplicationOnPlay<WeakPower>);
                 }
@@ -106,18 +109,14 @@ internal static class CardOnPlayInferrer
         };
     }
 
-    private static bool IsPowerApplication<T>(
-        IReadOnlyList<CodeInstruction> instructions,
-        int callIndex,
-        MethodInfo method)
+    private static bool IsPowerApplication<T>(MethodInfo method)
         where T : PowerModel
     {
         return method.DeclaringType == typeof(PowerCmd) &&
                method.Name == nameof(PowerCmd.Apply) &&
                method.IsGenericMethod &&
                method.GetGenericArguments() is [var powerType] &&
-               powerType == typeof(T) &&
-               !IsConditionallyGuarded(instructions, callIndex);
+               powerType == typeof(T);
     }
 
     private static bool TryInferOwnerDraw(
@@ -127,8 +126,7 @@ internal static class CardOnPlayInferrer
         [NotNullWhen(true)] out CardOnPlayAction? action)
     {
         action = null;
-        if (method.DeclaringType != typeof(CardPileCmd) || method.Name != nameof(CardPileCmd.Draw) ||
-            IsConditionallyGuarded(instructions, callIndex))
+        if (method.DeclaringType != typeof(CardPileCmd) || method.Name != nameof(CardPileCmd.Draw))
         {
             return false;
         }
@@ -179,53 +177,6 @@ internal static class CardOnPlayInferrer
         }
 
         return false;
-    }
-
-    private static bool IsConditionallyGuarded(IReadOnlyList<CodeInstruction> instructions, int callIndex)
-    {
-        // A directly guarded draw usually starts its argument preparation like this:
-        //   ... load condition
-        //   brfalse label                   // contextLoadIndex - 2
-        //   ldarg.0                         // contextLoadIndex - 1: async state machine
-        //   ldfld PlayerChoiceContext       // contextLoadIndex
-        //   ... remaining Draw arguments
-        //   call CardPileCmd.Draw           // callIndex
-        // We search backward from Draw for the context field because the count/player recipes have different lengths.
-        var contextLoadIndex = -1;
-        for (var i = callIndex - 1; i >= Math.Max(0, callIndex - 16); i--)
-        {
-            if (instructions[i].operand is FieldInfo { FieldType: var fieldType } &&
-                fieldType == typeof(PlayerChoiceContext))
-            {
-                contextLoadIndex = i;
-                break;
-            }
-        }
-
-        var branchIndex = contextLoadIndex - 2;
-        if (branchIndex < 0 || instructions[branchIndex].opcode.FlowControl != FlowControl.Cond_Branch)
-        {
-            return false;
-        }
-
-        // The initial async state dispatch also branches around the first await. It is compiler control flow,
-        // not a gameplay condition, and always reads the state stored in local 0 near the start of MoveNext.
-        // Typical prefix:
-        //   ldloc.0
-        //   brfalse ...                     // branchIndex
-        // Treat this early local-0 branch as the state-machine switch rather than a conditional card effect.
-        if (branchIndex < 14)
-        {
-            for (var i = Math.Max(0, branchIndex - 2); i < branchIndex; i++)
-            {
-                if (HarmonyIl.TryGetLocalLoadIndex(instructions[i], out var localIndex) && localIndex == 0)
-                {
-                    return false;
-                }
-            }
-        }
-
-        return true;
     }
 
     private static bool IsCardModelOwnerGetter(IReadOnlyList<CodeInstruction> instructions, int index)

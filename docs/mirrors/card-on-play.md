@@ -58,10 +58,16 @@ used by cards such as `Prepared`. The player slot must end in a `CardModel.Owner
 `fromHandDraw` flag must be false. `DrawWithoutBlockingOnOtherPlayers`, target-player draws, calculated counts and
 nonstandard vars are rejected.
 
-This is a narrow local call-site recipe rather than general stack or control-flow interpretation. In particular, it
-does not trace the receiver of the `Owner` getter back to the current card. Its conditional-draw rejection only
-recognizes a conditional branch immediately adjacent to argument preparation (while excluding the compiler's initial
-async state dispatch); outer conditions and loops can be missed.
+Draw, Weak and Vulnerable also require the call site to execute exactly once on every normally completing path
+through `OnPlay`. The check follows the first entry into an async method and treats a recognized await as
+continuing at its result. A gameplay branch that bypasses the command or a loop that can repeat it excludes
+that call site. For example, the successful-arrow branch of `HobblingShot` guards both debuffs across two
+awaits. Both applications are skipped. A branch that rejoins before the command can still qualify.
+
+The analysis accepts a synchronous body without exception handlers or an async body with the compiler's outer
+catch. Additional handlers, including a `foreach` disposal `finally`, skip these candidates for the entire
+method. For example, `TheHermit` draws after such a loop and uses its exact mirror. Attack and Block retain their direct-call checks.
+The draw argument matcher checks the `Owner` getter without tracing its receiver back to the played card.
 
 ## Exact Vulnerable mirrors
 
