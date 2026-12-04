@@ -71,10 +71,10 @@ These v0.111.0 cards need command ordering, conditions or dependent amounts beyo
 | --- | --- |
 | `Shockwave` / 震荡波 | Weak then Vulnerable for each enemy. |
 | `Expose` / 暴露 | Lose shadow block, remove Artifact from the target's predicted powers, then apply Vulnerable. |
-| `Dominate` / 主宰 | Apply Vulnerable, then grant Strength using the resulting shadow amount, including a newly returned instance. |
+| `Dominate` / 主宰 | Apply Vulnerable, then grant Strength using the target's predicted Vulnerable stacks after application hooks resolve. |
 | `HighFive` / 击掌 | Skip the entire effect without living Osty; otherwise attack from Osty and apply Vulnerable to all enemies. |
 | `MoltenFist` / 熔融之拳 | Attack, then double existing shadow Vulnerable only if the target survives and has positive stacks. |
-| `MadScience` / 疯狂科学 | Attack + Sapping variant uses its custom Weak/Vulnerable variables after attacking. Skill + Wisdom and Skill + Chaos are covered separately below; other variants retain incomplete risk. |
+| `MadScience` / 疯狂科学 | Attack + Sapping variant uses its custom Weak/Vulnerable variables after attacking. All nine event variants are listed below. |
 | `Nail` / 钉住 | Attacks, then applies Weak and Vulnerable only when the selected target is currently impaled. Reads live arrow/power state without changing it. |
 | `Uproot` / 连根拔起 | Applies Vulnerable only when the selected target currently holds the owner's arrow. Dislodging arrows and its hooks are intentionally omitted with incomplete risk. |
 
@@ -131,31 +131,29 @@ the general inference/unsupported boundary rather than claiming complete or choi
 selection operations; actual pile shuffling continues to use `Shuffle`. Each auto-play iteration observes pile
 changes and nested effects from the preceding play.
 
+## Orb cards that apply powers
+
+| Card | Order of effects |
+| --- | --- |
+| `ConsumingShadow` / 吞噬暗影 | Channels all Dark orbs, then applies its power to the owner. The end-turn effect can evoke the last orb that same turn. |
+| `Null` / 空值 | Attacks the target, applies Weak to it, then channels Dark. |
+| `Spinner` / 旋转工艺 | The upgraded card channels Glass first. Both versions apply Spinner to the owner. Its next energy-reset trigger falls outside the preview. |
+
 ## Miscellaneous exact mirrors
 
-`MiscCardMirrors` groups the `Alchemize`, `MadScience` and `SecondWind` entry points. Mad Science dispatches its
-supported variants by type and rider: Attack + Sapping to `VulnerableCardMirrors`, Attack + Violence to
-`MultiHitAttackCardMirrors`, Skill + Wisdom to `CardDrawCardMirrors`, and Skill + Chaos to `CardGenerationCardMirrors`.
+The event offers three riders for each Mad Science card type.
 
-Vanilla `TinkerTime.ChooseRiderEffect` offers three riders for each type. All nine reachable variants were reviewed
-against `MadScience.OnPlay`, `ExecuteAttack`, `ExecuteSkill`, `ExecutePower` and `ExecuteRider`:
-
-| Type | Rider / 中文名 | Coverage and required adaptation |
+| Type | Rider / 中文名 | Predicted effect |
 | --- | --- | --- |
 | Attack | Sapping / 削弱 | Covered: attack, then custom Weak and Vulnerable amounts through the shared power boundary. |
 | Attack | Violence / 暴力 | Covered: attacks the selected enemy with `ViolenceHits.IntValue` hits through the shared attack pipeline, including hit-count hooks. |
-| Attack | Choking / 扼杀 | Not mirrored. Needs attack then `StranglePower` application using `ChokingDamage`. |
-| Skill | Energized / 充能 | Not mirrored. Needs block then `EnergizedEnergy.IntValue` energy gain; existing block and energy helpers can execute it. |
+| Attack | Choking / 扼杀 | Attacks, then applies `ChokingDamage` stacks of Strangle to the target. |
+| Skill | Energized / 充能 | Gains Block, then gains `EnergizedEnergy.IntValue` energy. |
 | Skill | Wisdom / 智慧 | Covered: block first, then `WisdomCards.IntValue` draws through shadow piles, shuffle and draw hooks. Does not use the standard `Cards` var. |
 | Skill | Chaos / 混沌 | Covered: block, then generate one random character card, free this turn, into the shadow hand. |
-| Power | Expertise / 专长 | Not mirrored. Needs Strength then Dexterity from the variant's custom vars. |
-| Power | Curious / 好奇 | The energy-cost hook already reduces subsequent Power card costs using the predicted `CuriousPower` amount. This variant still needs to apply `CuriousPower`. |
-| Power | Improvement / 精进 | Not mirrored. Its random deck upgrade runs in `ImprovementPower.AfterCombatEnd`, outside the current card-play simulation boundary. |
-
-Uncovered variants still skip their entire `OnPlay` body and record `MethodMirrorIncomplete`; the exact Mad Science
-registration prevents general inference from providing partial attack or block behavior. Vanilla calls type-specific
-helpers, so direct-call inference would not reconstruct those bodies even without that registration. `None` is an event
-preview state, not one of the nine chosen-rider cards.
+| Power | Expertise / 专长 | Applies Strength, then Dexterity, using the variant's custom amounts. |
+| Power | Curious / 好奇 | Applies Curious to the owner. Subsequent Power cards use the predicted cost reduction. |
+| Power | Improvement / 精进 | Applies one stack of Improvement. Its deck upgrade triggers after combat. |
 
 `SecondWind` snapshots every non-Attack card in the shadow hand, then exhausts and grants Block for each card in
 vanilla order. Each exhaust dispatches the existing `AfterCardExhausted` mirror family, so `DarkEmbracePower` draws

@@ -145,11 +145,17 @@ internal static class CardDrawCardMirrors
 
     public static void RestlessnessOnPlay(Restlessness card, CardOnPlayMirrorContext context)
     {
-        if (context.OwnerState.Hand.IsEmpty)
+        if (context.OwnerState.Hand.Cards.Any(predictedCard => predictedCard != context.Card))
         {
-            context.Simulator.Draw(card.Owner, card.DynamicVars.Cards.IntValue);
-            context.Simulator.GainEnergy(card.Owner, card.DynamicVars.Energy.IntValue);
+            return;
         }
+
+        for (var i = 0; i < card.DynamicVars.Cards.IntValue; i++)
+        {
+            context.Simulator.Draw(card.Owner, 1);
+        }
+
+        context.Simulator.GainEnergy(card.Owner, card.DynamicVars.Energy.IntValue);
     }
 
     public static void ScrapeOnPlay(Scrape card, CardOnPlayMirrorContext context)

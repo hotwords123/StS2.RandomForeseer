@@ -13,7 +13,7 @@ and the after-play hooks.
 | --- | --- | --- |
 | `Adroit` | Gains the enchantment's block for the card owner with the predicted card and current `CardPlay` as sources. | Mirrored. |
 | `Corrupted` | Deals 2 unblockable, unpowered Move damage to the owner with the predicted card and current `CardPlay` as sources. | Mirrored. |
-| `Inky` | Applies Weak to the selected enemy or all enemies. | Power application is not represented in shadow combat state; records `MethodMirrorIncomplete`. |
+| `Inky` | Applies Weak after the card's own effect. | Uses the current predicted hittable enemies for all-enemy cards and the resolved card target otherwise. |
 | `Momentum` | Adds the enchantment amount to the mutable preview's accumulated extra damage for later plays in the series. | Mirrored. |
 | `Sown` | While normal, grants its amount of energy; disables only when the card's AfterCardPlayed fires. | Mirrored across OnPlay and the after-card hook. |
 | `Swift` | While normal, draws its amount from shadow piles; disables only when the card's AfterCardPlayed fires. | Mirrored across OnPlay and the after-card hook. |

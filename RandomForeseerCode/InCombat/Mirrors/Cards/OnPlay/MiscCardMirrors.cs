@@ -2,6 +2,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Factories;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Events;
+using MegaCrit.Sts2.Core.Models.Powers;
 using RandomForeseer.Common;
 
 namespace RandomForeseer.InCombat.Mirrors.Cards.OnPlay;
@@ -29,12 +30,43 @@ internal static class MiscCardMirrors
                 MultiHitAttackCardMirrors.MadScienceViolenceOnPlay(card, context);
                 break;
 
+            case { TinkerTimeType: CardType.Attack, TinkerTimeRider: TinkerTime.RiderEffect.Choking }:
+                context.AttackSingle();
+                context.ApplyPower<StranglePower>(
+                    context.Target,
+                    card.DynamicVars[MadScience.chokingDamageKey].BaseValue);
+                break;
+
+            case { TinkerTimeType: CardType.Skill, TinkerTimeRider: TinkerTime.RiderEffect.Energized }:
+                context.GainBlock(card.Owner.Creature);
+                context.Simulator.GainEnergy(card.Owner, card.DynamicVars[MadScience.energizedEnergyKey].IntValue);
+                break;
+
             case { TinkerTimeType: CardType.Skill, TinkerTimeRider: TinkerTime.RiderEffect.Chaos }:
                 CardGenerationCardMirrors.MadScienceChaosOnPlay(card, context);
                 break;
 
             case { TinkerTimeType: CardType.Skill, TinkerTimeRider: TinkerTime.RiderEffect.Wisdom }:
                 CardDrawCardMirrors.MadScienceWisdomOnPlay(card, context);
+                break;
+
+            case { TinkerTimeType: CardType.Power, TinkerTimeRider: TinkerTime.RiderEffect.Expertise }:
+                context.ApplyPower<StrengthPower>(
+                    card.Owner.Creature,
+                    card.DynamicVars[MadScience.expertiseStrengthKey].BaseValue);
+                context.ApplyPower<DexterityPower>(
+                    card.Owner.Creature,
+                    card.DynamicVars[MadScience.expertiseDexterityKey].BaseValue);
+                break;
+
+            case { TinkerTimeType: CardType.Power, TinkerTimeRider: TinkerTime.RiderEffect.Curious }:
+                context.ApplyPower<CuriousPower>(
+                    card.Owner.Creature,
+                    card.DynamicVars[MadScience.curiousReductionKey].BaseValue);
+                break;
+
+            case { TinkerTimeType: CardType.Power, TinkerTimeRider: TinkerTime.RiderEffect.Improvement }:
+                context.ApplyPower<ImprovementPower>(card.Owner.Creature, 1m);
                 break;
 
             default:

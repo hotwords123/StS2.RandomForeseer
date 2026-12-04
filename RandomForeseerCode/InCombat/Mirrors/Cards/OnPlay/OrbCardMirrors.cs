@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.Combat.History.Entries;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Orbs;
+using MegaCrit.Sts2.Core.Models.Powers;
 using RandomForeseer.InCombat.Simulation;
 
 namespace RandomForeseer.InCombat.Mirrors.Cards.OnPlay;
@@ -38,7 +39,7 @@ internal static class OrbCardMirrors
     public static void ConsumingShadowOnPlay(ConsumingShadow card, CardOnPlayMirrorContext context)
     {
         context.Simulator.OrbChannel<DarkOrb>(card.Owner, card.DynamicVars.Repeat.IntValue);
-        // Vanilla applies ConsumingShadowPower after channeling, which is not simulated here.
+        context.ApplyPower<ConsumingShadowPower>(card.Owner.Creature);
     }
 
     public static void CoolheadedOnPlay(Coolheaded card, CardOnPlayMirrorContext context)
@@ -110,7 +111,7 @@ internal static class OrbCardMirrors
     public static void NullOnPlay(Null card, CardOnPlayMirrorContext context)
     {
         context.AttackSingle();
-        // Vanilla applies Weak before channeling; Weak does not affect this prediction's orb damage.
+        context.ApplyPower<WeakPower>(context.Target);
         context.Simulator.OrbChannel<DarkOrb>(card.Owner);
     }
 
@@ -156,7 +157,7 @@ internal static class OrbCardMirrors
             context.Simulator.OrbChannel<GlassOrb>(card.Owner);
         }
 
-        // Vanilla applies SpinnerPower after optional channeling, which is not simulated here.
+        context.ApplyPower<SpinnerPower>(card.Owner.Creature);
     }
 
     public static void TempestOnPlay(Tempest card, CardOnPlayMirrorContext context)

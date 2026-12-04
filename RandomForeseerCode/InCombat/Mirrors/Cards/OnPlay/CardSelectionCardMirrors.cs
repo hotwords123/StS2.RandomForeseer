@@ -14,11 +14,7 @@ internal static class CardSelectionCardMirrors
     public static void AnointedOnPlay(Anointed card, CardOnPlayMirrorContext context)
     {
         var count = CardPile.MaxCardsInHand - context.OwnerState.Hand.Cards.Count;
-        if (count <= 0)
-        {
-            return;
-        }
-
+        // TakeRandom shuffles the candidates even when the hand has no room.
         var cardsToAdd = context.OwnerState.DrawPile.Cards
             .Where(predictedCard => predictedCard.Preview.Rarity is CardRarity.Rare)
             .TakeRandom(count, context.Rng.CombatCardSelection)
@@ -87,7 +83,8 @@ internal static class CardSelectionCardMirrors
 
             if (selectedCard is null)
             {
-                break;
+                // Both shuffles consume RNG on empty piles in every remaining iteration.
+                continue;
             }
 
             context.Simulator.History.CardsSelected([selectedCard]);
@@ -246,20 +243,31 @@ internal static class CardSelectionCardMirrors
             return;
         }
 
-        var cardOptions = context.OwnerState.DrawPile.Cards
+        var shuffledCards = context.OwnerState.DrawPile.Cards
             .ToList()
-            .StableShuffle(context.Rng.CombatCardSelection)
-            .Take(card.DynamicVars.Cards.IntValue)
-            .ToList();
+            .StableShuffle(context.Rng.CombatCardSelection);
+        // Vanilla shuffles before FromCombatPile checks whether the selection can proceed.
+        if (context.Simulator.IsEnding || context.State.GetCreature(card.Owner.Creature).IsDead)
+        {
+            return;
+        }
+
+        var cardOptions = shuffledCards.Take(card.DynamicVars.Cards.IntValue).ToList();
         if (cardOptions.Count == 0)
         {
             return;
         }
 
         context.Simulator.History.CardsSelected(cardOptions);
-        // Vanilla next asks the player to choose an option and moves it to hand. Record the options
-        // first so that this unresolved choice falls after their risk boundary.
-        context.History.RecordRisk(PredictionRiskReason.UnresolvedPlayerChoice);
+        if (cardOptions is [var onlyOption])
+        {
+            context.Simulator.AddToPile(onlyOption, PileType.Hand);
+        }
+        else
+        {
+            // Keep the options visible before recording the risk from the player's choice.
+            context.History.RecordRisk(PredictionRiskReason.UnresolvedPlayerChoice);
+        }
     }
 
     public static void ThrashOnPlay(Thrash card, CardOnPlayMirrorContext context)

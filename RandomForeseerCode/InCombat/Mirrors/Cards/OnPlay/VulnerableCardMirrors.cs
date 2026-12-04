@@ -28,13 +28,9 @@ internal static class VulnerableCardMirrors
 
     public static void DominateOnPlay(Dominate card, CardOnPlayMirrorContext context)
     {
-        var vulnerable = context.ApplyPower<VulnerablePower>(context.Target);
-        vulnerable ??= context.State.GetPower<VulnerablePower>(context.Target);
-
-        var amount = vulnerable is not null
-            ? Math.Max(0, context.State.GetPowerAmount(vulnerable))
-            : 0;
-        context.ApplyPower<StrengthPower>(card.Owner.Creature, amount);
+        context.ApplyPower<VulnerablePower>(context.Target);
+        var vulnerable = context.State.GetPowerAmount<VulnerablePower>(context.Target);
+        context.ApplyPower<StrengthPower>(card.Owner.Creature, vulnerable);
     }
 
     public static void HighFiveOnPlay(HighFive card, CardOnPlayMirrorContext context)

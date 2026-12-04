@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.Entities.Enchantments;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Enchantments;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
@@ -74,8 +75,18 @@ internal static class EnchantmentOnPlayMirrors
 
     private static void HandleInky(Inky enchantment, EnchantmentOnPlayMirrorContext context)
     {
-        // Power application is not represented in combat prediction state yet.
-        context.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+        var targets = context.PreviewCard.TargetType switch
+        {
+            TargetType.AllEnemies => context.State.HittableEnemies,
+            _ when context.CardPlay.Target is { } target => [target],
+            _ => []
+        };
+
+        context.Simulator.ApplyPower<WeakPower>(
+            targets,
+            enchantment.DynamicVars.Weak.BaseValue,
+            context.PreviewCard.Owner.Creature,
+            context.Card);
     }
 
     private static void HandleMomentum(Momentum enchantment, EnchantmentOnPlayMirrorContext context)
