@@ -64,9 +64,12 @@ continuing at its result. A gameplay branch that bypasses the command or a loop 
 that call site. For example, the successful-arrow branch of `HobblingShot` guards both debuffs across two
 awaits. Both applications are skipped. A branch that rejoins before the command can still qualify.
 
-The analysis accepts a synchronous body without exception handlers or an async body with the compiler's outer
-catch. Additional handlers, including a `foreach` disposal `finally`, skip these candidates for the entire
-method. For example, `TheHermit` draws after such a loop and uses its exact mirror. Attack and Block retain their direct-call checks.
+The analysis assumes commands complete without throwing. It follows each normal loop exit and the
+continuation of a `leave`; calls reachable only through exception-handler entry are omitted.
+For example, `Armaments` always gains Block before its conditional upgrade loop, and `BulletTime`
+always applies `NoDrawPower` after iterating the hand. Loops containing awaits still require
+the state machine's suspension and resume paths to match the supported shapes.
+Attack and Block retain their direct-call checks.
 The draw argument matcher checks the `Owner` getter without tracing its receiver back to the played card.
 
 ## Exact Vulnerable mirrors

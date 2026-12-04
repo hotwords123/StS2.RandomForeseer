@@ -34,14 +34,13 @@ internal sealed class OnPlayControlFlow
     }
 
     /// <summary>
-    /// Builds the graph once for all candidate call sites in this method. If a branch target,
-    /// exception handler or await cannot be modeled, all queries on the returned graph yield false.
+    /// Builds the graph once for all candidate call sites in this method. If a branch target
+    /// or await cannot be modeled, all queries on the returned graph yield false.
     /// </summary>
     public static OnPlayControlFlow Create(HarmonyIlMethodBody body)
     {
         var graph = HarmonyIlControlFlowGraph.Build(body);
-        var handlers = body.BodyMethod.GetMethodBody()?.ExceptionHandlingClauses;
-        if (!graph.IsComplete || graph.Blocks.Count == 0 || handlers == null)
+        if (!graph.IsComplete || graph.Blocks.Count == 0)
         {
             return Unsupported;
         }
@@ -51,13 +50,10 @@ internal sealed class OnPlayControlFlow
             .Select(block => block.OutgoingEdges.Select(edge => edge.TargetBlockIndex).Distinct().ToArray())
             .ToArray();
 
+        // Assume calls return normally. The CFG follows leave to its continuation and has no
+        // exception edges into catch/finally handlers. Effects reached only there are not inferred.
         if (!body.IsAsyncStateMachineBody)
         {
-            if (handlers.Count != 0)
-            {
-                return Unsupported;
-            }
-
             var returns = graph.Blocks
                 .Where(block => code[block.EndInstructionIndexExclusive - 1].opcode == OpCodes.Ret)
                 .Select(block => block.Index)
@@ -65,17 +61,7 @@ internal sealed class OnPlayControlFlow
             return new(graph.InstructionBlockIndexes, successors, returns, 0);
         }
 
-        // The outer compiler catch faults the returned task. User handlers need exceptional CFG edges.
         var methodBuilder = typeof(AsyncTaskMethodBuilder);
-        if (handlers.Count != 1 || handlers[0].Flags != ExceptionHandlingClauseOptions.Clause ||
-            handlers[0].CatchType != typeof(Exception) ||
-            body.CalledMethods.Count(method =>
-                method.DeclaringType == methodBuilder &&
-                method.Name == nameof(AsyncTaskMethodBuilder.SetException)) != 1)
-        {
-            return Unsupported;
-        }
-
         // MoveNext returns both when it suspends and when it finishes. Only builder.SetResult()
         // completes OnPlay normally. Each builder.Await[Unsafe]OnCompleted must have a resume edge.
         HashSet<int> normalExits = [];
