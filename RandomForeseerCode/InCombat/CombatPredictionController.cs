@@ -14,10 +14,11 @@ internal static class CombatPredictionController
     {
         Session?.Dispose();
         Session = session;
-        InteractionChanged(session);
+        session.Refresh(initial: true);
+        Publish();
     }
 
-    public static void InteractionChanged(CombatInteractionSession session)
+    public static void RefreshInteraction(CombatInteractionSession session)
     {
         if (Session != session)
         {
@@ -40,11 +41,12 @@ internal static class CombatPredictionController
         Publish();
     }
 
-    public static void RefreshEndTurn()
+    public static void RefreshCombat()
     {
         _endTurn = null;
         try
         {
+            Session?.Refresh();
             _endTurn = EndTurnPrediction.Predict();
         }
         finally
@@ -52,12 +54,6 @@ internal static class CombatPredictionController
             // Publish the cleared result if prediction fails. The refresh controller reports the exception.
             Publish();
         }
-    }
-
-    public static void ClearEndTurn()
-    {
-        _endTurn = null;
-        Publish();
     }
 
     public static void Clear()

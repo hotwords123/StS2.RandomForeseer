@@ -13,7 +13,10 @@ internal static class EndTurnPrediction
 {
     public static CombatPredictionProjection? Predict()
     {
-        if (CombatManager.Instance.LiveCombatState is not { } combatState ||
+        var settings = ModData.Settings;
+        if (!settings.IsPredictionEnabled || !settings.EndTurnPredictionEnabled ||
+            CombatManager.Instance.LiveCombatState is not { CurrentSide: CombatSide.Player } combatState ||
+            RunManager.Instance.ActionQueueSynchronizer.CombatState != ActionSynchronizerCombatState.PlayPhase ||
             LocalContext.GetMe(combatState) is not { } player)
         {
             return null;
@@ -32,13 +35,5 @@ internal static class EndTurnPrediction
         {
             simulator.SimulateEnemyTurn(player);
         }
-    }
-
-    public static bool ShouldPredict()
-    {
-        var settings = ModData.Settings;
-        return settings.IsPredictionEnabled && settings.EndTurnPredictionEnabled &&
-            CombatManager.Instance.LiveCombatState?.CurrentSide is CombatSide.Player &&
-            RunManager.Instance.ActionQueueSynchronizer.CombatState is ActionSynchronizerCombatState.PlayPhase;
     }
 }

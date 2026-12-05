@@ -34,6 +34,21 @@ internal static class CombatCardPredictionHandPatches
 [HarmonyPatch(typeof(NPlayerHand))]
 internal static class CombatCardPredictionPlayerHandPatches
 {
+    [HarmonyPatch(nameof(NPlayerHand.RemoveCardHolder))]
+    [HarmonyPrefix]
+    private static void ReleaseRemovedHolder(NCardHolder holder)
+    {
+        try
+        {
+            CombatCardPredictionController.OnCardHolderRemoved(holder);
+        }
+        catch (Exception ex)
+        {
+            Entry.Logger.Warn($"Error releasing combat card prediction on holder removal: {ex}");
+            ModTelemetry.CaptureException(ex, "combat_card_prediction_controller", "on_card_holder_removed");
+        }
+    }
+
     [HarmonyPatch(nameof(NPlayerHand.SelectCards))]
     [HarmonyPrefix]
     private static void ClearHoverPredictionOnCardSelection(NPlayerHand __instance)

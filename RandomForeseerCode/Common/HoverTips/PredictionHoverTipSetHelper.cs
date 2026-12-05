@@ -62,24 +62,17 @@ internal static class PredictionHoverTipSetHelper
         }
     }
 
-    /// <summary>Rebuilds a prediction-owned set while the target manager blocks ordinary HoverTips.</summary>
-    public static NHoverTipSet? RefreshTargetingHoverTips(Control owner, bool hasTips)
+    public static void WithHoverTipsUnblocked(Action action)
     {
-        RemoveOwnedHoverTipSet(owner);
-        if (!hasTips)
-        {
-            return null;
-        }
-
-        var shouldBlockHoverTips = NHoverTipSet.shouldBlockHoverTips;
+        var wasBlocked = NHoverTipSet.shouldBlockHoverTips;
         NHoverTipSet.shouldBlockHoverTips = false;
         try
         {
-            return EnsureHoverTipSet(owner);
+            action();
         }
         finally
         {
-            NHoverTipSet.shouldBlockHoverTips = shouldBlockHoverTips;
+            NHoverTipSet.shouldBlockHoverTips = wasBlocked;
         }
     }
 }

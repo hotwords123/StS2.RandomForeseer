@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Potions;
 using RandomForeseer.Common.HoverTips;
 using RandomForeseer.Data;
@@ -64,14 +65,6 @@ internal static class CombatPotionPredictionController
             : null;
     }
 
-    private static void OnTargetingFinishing(PotionPredictionSession session)
-    {
-        if (Session == session)
-        {
-            CombatPredictionController.Release(session);
-        }
-    }
-
     private static void BeginSession(CombatInteractionMode mode, NPotionHolder holder)
     {
         var settings = ModData.Settings;
@@ -85,8 +78,6 @@ internal static class CombatPotionPredictionController
         }
 
         var session = new PotionPredictionSession(potion, holder, mode);
-        session.TargetingFinishing += () => OnTargetingFinishing(session);
-
         CombatPredictionController.Activate(session);
     }
 
@@ -110,23 +101,45 @@ internal static class CombatPotionPredictionController
 
         public NPotionHolder Holder { get; } = holder;
 
-        protected override void RefreshHoverTips()
+        protected override void ShowTargetingHoverTips()
         {
-            if (IsTargeting)
-            {
-                PredictionHoverTipSetHelper.RefreshTargetingHoverTips(Holder, Projection?.HoverTips is { Count: > 0 })
-                    ?.SetAlignmentBelow(Holder.HoverTipPosition);
-            }
+            PredictionHoverTipSetHelper.WithHoverTipsUnblocked(() =>
+                PredictionHoverTipSetHelper.EnsureHoverTipSet(Holder)?.SetAlignmentBelow(Holder.HoverTipPosition));
         }
 
-        protected override void ClearHoverTips()
+        protected override void ClearTargetingHoverTips()
         {
             PredictionHoverTipSetHelper.RemoveOwnedHoverTipSet(Holder);
         }
 
+        protected override void RefreshExistingHoverTips()
+        {
+            if (Mode == CombatInteractionMode.Hover)
+            {
+                if (NHoverTipSet._activeHoverTips.ContainsKey(Holder))
+                {
+                    NHoverTipSet.CreateAndShow(Holder, potion.HoverTips)?.SetAlignmentBelow(Holder.HoverTipPosition);
+                }
+
+                return;
+            }
+
+            if (Holder._popup is not { IsMarkedForRemoval: false } popup ||
+                !NHoverTipSet._activeHoverTips.ContainsKey(popup._hoverTipBounds))
+            {
+                return;
+            }
+
+            PredictionHoverTipSetHelper.WithHoverTipsUnblocked(() =>
+                NHoverTipSet.CreateAndShow(popup._hoverTipBounds, potion.HoverTips, HoverTipAlignment.Right));
+        }
+
         protected override CombatPredictionProjection? Predict(Creature? target)
         {
-            return CombatPotionPrediction.Predict(potion, target);
+            var settings = ModData.Settings;
+            return settings.IsPredictionEnabled && settings.PotionPredictionEnabled
+                ? CombatPotionPrediction.Predict(potion, target)
+                : null;
         }
     }
 }

@@ -15,6 +15,9 @@
 
 ### fix
 
+- 战斗状态变化时，当前卡牌或药水的预测会自动刷新。<br>
+  Active card and potion previews now update when combat state changes.
+
 - 修正部分卡牌出牌预览中的条件效果、格挡次数和攻击目标。<br>
   Fixed conditional effects, repeated Block gains, and attack targets in previews for several cards.
 

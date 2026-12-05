@@ -1,7 +1,7 @@
 using Godot;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Entities.Actions;
 using MegaCrit.Sts2.Core.Entities.Players;
-using MegaCrit.Sts2.Core.GameActions;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
@@ -16,9 +16,11 @@ namespace RandomForeseer.InCombat;
 /// <summary>Schedules combat prediction refreshes for the lifetime of the combat room.</summary>
 internal static class CombatPredictionRefreshController
 {
+    private const ulong ActionBatchRefreshThresholdMs = 200;
+
     private static bool _isSubscribed;
     private static bool _isDeferredRefreshScheduled;
-    private static bool _refreshPending;
+    private static ulong? _refreshPendingSinceMs;
 
     public static void Subscribe()
     {
@@ -32,7 +34,7 @@ internal static class CombatPredictionRefreshController
         CombatManager.Instance.PlayerUnendedTurn += OnPlayerUnendedTurn;
         CombatManager.Instance.CombatEnded += OnCombatEnded;
         CombatManager.Instance.StateTracker.CombatStateChanged += OnCombatStateChanged;
-        RunManager.Instance.ActionExecutor.AfterActionExecuted += OnActionExecuted;
+        RunManager.Instance.ActionQueueSet.ActionQueueChanged += OnActionQueueChanged;
         ModSettingsBindingWriteEvents.ValueWritten += OnSettingsValueWritten;
 
         _isSubscribed = true;
@@ -51,7 +53,7 @@ internal static class CombatPredictionRefreshController
         CombatManager.Instance.PlayerUnendedTurn -= OnPlayerUnendedTurn;
         CombatManager.Instance.CombatEnded -= OnCombatEnded;
         CombatManager.Instance.StateTracker.CombatStateChanged -= OnCombatStateChanged;
-        RunManager.Instance.ActionExecutor.AfterActionExecuted -= OnActionExecuted;
+        RunManager.Instance.ActionQueueSet.ActionQueueChanged -= OnActionQueueChanged;
         ModSettingsBindingWriteEvents.ValueWritten -= OnSettingsValueWritten;
 
         _isSubscribed = false;
@@ -72,7 +74,7 @@ internal static class CombatPredictionRefreshController
         }
         catch (Exception ex)
         {
-            Entry.Logger.Warn($"End-turn prediction refresh failed: {ex}");
+            Entry.Logger.Warn($"Combat prediction refresh failed: {ex}");
             ModTelemetry.CaptureException(ex, "end_turn_prediction", "refresh");
         }
     }
@@ -81,26 +83,25 @@ internal static class CombatPredictionRefreshController
 
     private static void Refresh()
     {
-        if (NCombatRoom.Instance == null || !EndTurnPrediction.ShouldPredict())
+        if (NCombatRoom.Instance == null || !CombatManager.Instance.IsInProgress)
         {
-            _refreshPending = false;
-            CombatPredictionController.ClearEndTurn();
+            Clear();
             return;
         }
 
         if (ShouldDeferRefresh())
         {
-            _refreshPending = true;
+            _refreshPendingSinceMs ??= Time.GetTicksMsec();
             return;
         }
 
-        _refreshPending = false;
-        CombatPredictionController.RefreshEndTurn();
+        _refreshPendingSinceMs = null;
+        CombatPredictionController.RefreshCombat();
     }
 
     private static void Clear()
     {
-        _refreshPending = false;
+        _refreshPendingSinceMs = null;
         CombatPredictionController.Clear();
     }
 
@@ -113,18 +114,41 @@ internal static class CombatPredictionRefreshController
     private static bool ShouldDeferRefresh()
     {
         var action = RunManager.Instance.ActionExecutor.CurrentlyRunningAction;
-        return action != null && ActionQueueSet.IsGameActionPlayerDriven(action);
+        return action is { State: GameActionState.Executing } && ActionQueueSet.IsGameActionPlayerDriven(action);
     }
 
-    private static void OnActionExecuted(GameAction _)
+    private static void OnActionQueueChanged()
     {
-        if (!_refreshPending || _isDeferredRefreshScheduled)
+        if (_refreshPendingSinceMs is not { } pendingSince)
         {
             return;
         }
 
-        // ActionExecutor raises AfterActionExecuted before clearing CurrentlyRunningAction. Recheck on the next
-        // process frame so the completed action no longer keeps the pending refresh deferred.
+        var state = RunManager.Instance.ActionExecutor.CurrentlyRunningAction?.State;
+        if (state == GameActionState.GatheringPlayerChoice)
+        {
+            RefreshSafely();
+            return;
+        }
+
+        if (state != GameActionState.Finished)
+        {
+            return;
+        }
+
+        // PopAction notifies us before the executor starts its next action.
+        if (Time.GetTicksMsec() - pendingSince >= ActionBatchRefreshThresholdMs)
+        {
+            RefreshSafely();
+            return;
+        }
+
+        if (_isDeferredRefreshScheduled)
+        {
+            return;
+        }
+
+        // A short burst can share a refresh once the executor is idle.
         _isDeferredRefreshScheduled = true;
         Callable.From(FlushPendingRefresh).CallDeferred();
     }
@@ -132,7 +156,7 @@ internal static class CombatPredictionRefreshController
     private static void FlushPendingRefresh()
     {
         _isDeferredRefreshScheduled = false;
-        if (_isSubscribed && _refreshPending)
+        if (_isSubscribed && _refreshPendingSinceMs.HasValue)
         {
             RefreshSafely();
         }
@@ -150,8 +174,7 @@ internal static class CombatPredictionRefreshController
 
     private static void OnSettingsValueWritten(IModSettingsBinding binding)
     {
-        if (ReferenceEquals(binding, SettingsUiBindings.DamagePredictionHealthBarColor) ||
-            ReferenceEquals(binding, SettingsUiBindings.EnemyTurnDamageHealthBarColor))
+        if (IsHealthBarColorBinding(binding))
         {
             DamagePredictionHealthBarForecast.RefreshActiveForecasts();
         }
@@ -159,25 +182,19 @@ internal static class CombatPredictionRefreshController
         {
             RunSafely(CombatPredictionProjectionController.RefreshEndTurnDisplay);
         }
-        else if (IsPredictionRelatedBinding(binding))
+        else
         {
             RefreshSafely();
         }
     }
+
+    private static bool IsHealthBarColorBinding(IModSettingsBinding binding) =>
+        ReferenceEquals(binding, SettingsUiBindings.DamagePredictionHealthBarColor) ||
+        ReferenceEquals(binding, SettingsUiBindings.EnemyTurnDamageHealthBarColor);
 
     private static bool IsDisplayModeBinding(IModSettingsBinding binding) =>
         ReferenceEquals(binding, SettingsUiBindings.EndTurnDamageIndicatorDisplayMode) ||
         ReferenceEquals(binding, SettingsUiBindings.EndTurnHealthBarForecastDisplayMode) ||
         ReferenceEquals(binding, SettingsUiBindings.EndTurnCardHighlightDisplayMode) ||
         ReferenceEquals(binding, SettingsUiBindings.CardHighlightSourceIconsEnabled);
-
-    private static bool IsPredictionRelatedBinding(IModSettingsBinding binding) =>
-        ReferenceEquals(binding, SettingsUiBindings.SingleplayerPredictionEnabled) ||
-        ReferenceEquals(binding, SettingsUiBindings.MultiplayerPredictionEnabled) ||
-        ReferenceEquals(binding, SettingsUiBindings.EndTurnPredictionEnabled) ||
-        ReferenceEquals(binding, SettingsUiBindings.EnemyAttackPredictionEnabled) ||
-        ReferenceEquals(binding, SettingsUiBindings.CombatCardSelectionPredictionEnabled) ||
-        ReferenceEquals(binding, SettingsUiBindings.CombatDamagePredictionEnabled) ||
-        ReferenceEquals(binding, SettingsUiBindings.OrbDamagePredictionEnabled) ||
-        ReferenceEquals(binding, SettingsUiBindings.RandomTargetAttackPredictionEnabled);
 }

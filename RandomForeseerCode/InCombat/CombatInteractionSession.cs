@@ -42,10 +42,8 @@ internal abstract class CombatInteractionSession(CombatInteractionMode mode) : I
     /// <summary>The most recently completed projection, or <see langword="null"/> when none should be presented.</summary>
     public CombatPredictionProjection? Projection { get; private set; }
 
-    /// <summary>
-    /// Raised immediately before the target manager resolves a finished or canceled targeting result.
-    /// </summary>
-    public event Action? TargetingFinishing;
+    /// <summary>Whether the projection has any hover tips to present.</summary>
+    public bool HasHoverTips => Projection?.HoverTips is { Count: > 0 };
 
     /// <summary>
     /// Enters explicit targeting, clears any automatically resolved projection, and observes actual target changes.
@@ -67,7 +65,7 @@ internal abstract class CombatInteractionSession(CombatInteractionMode mode) : I
         _targetObserver = new CombatPredictionTargetObserver(targetManager);
         _targetObserver.TargetChanged += OnTargetChanged;
         _targetObserver.TargetingFinishing += OnTargetingFinishing;
-        CombatPredictionController.InteractionChanged(this);
+        CombatPredictionController.RefreshInteraction(this);
     }
 
     /// <summary>Stops target observation and releases the source-specific presentation.</summary>
@@ -79,35 +77,60 @@ internal abstract class CombatInteractionSession(CombatInteractionMode mode) : I
         }
 
         _disposed = true;
-        ClearHoverTips();
+        if (!IsTargeting)
+        {
+            return;
+        }
+
+        ClearTargetingHoverTips();
         StopObservingTargets();
-        TargetingFinishing = null;
     }
 
     /// <summary>Runs the source-specific facade for the supplied explicit or automatically resolved target.</summary>
     protected abstract CombatPredictionProjection? Predict(Creature? target);
 
-    protected abstract void RefreshHoverTips();
+    protected abstract void ShowTargetingHoverTips();
 
-    protected abstract void ClearHoverTips();
+    protected abstract void ClearTargetingHoverTips();
+
+    protected abstract void RefreshExistingHoverTips();
+
+    public void Refresh(bool initial = false)
+    {
+        var hadTips = HasHoverTips;
+        RefreshProjection();
+        if (IsTargeting)
+        {
+            RefreshTargetingHoverTips();
+        }
+        else if (!initial && (hadTips || HasHoverTips))
+        {
+            RefreshExistingHoverTips();
+        }
+    }
 
     private void OnTargetChanged(Creature? target)
     {
         Target = target;
-        CombatPredictionController.InteractionChanged(this);
+        CombatPredictionController.RefreshInteraction(this);
     }
 
     private void OnTargetingFinishing()
     {
-        StopObservingTargets();
-        TargetingFinishing?.Invoke();
+        CombatPredictionController.Release(this);
     }
 
-    public void Refresh()
+    private void RefreshProjection()
     {
+        Projection = null;
+        if (IsTargeting && (Target?.IsAlive != true || Target.CombatState?.ContainsCreature(Target) != true))
+        {
+            return;
+        }
+
         try
         {
-            Projection = IsTargeting && Target == null ? null : Predict(Target);
+            Projection = Predict(Target);
         }
         catch (Exception ex)
         {
@@ -121,10 +144,16 @@ internal abstract class CombatInteractionSession(CombatInteractionMode mode) : I
                     Source = TelemetryContext.ForModel(Source),
                     Target = Target is null ? null : TelemetryContext.ForCreature(Target)
                 });
-            Projection = null;
         }
+    }
 
-        RefreshHoverTips();
+    private void RefreshTargetingHoverTips()
+    {
+        ClearTargetingHoverTips();
+        if (HasHoverTips)
+        {
+            ShowTargetingHoverTips();
+        }
     }
 
     private void StopObservingTargets()

@@ -1,10 +1,12 @@
 using Godot;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using RandomForeseer.Common.HoverTips;
 using RandomForeseer.Data;
 
@@ -54,6 +56,14 @@ internal static class CombatCardPredictionController
         EndSession(CombatInteractionMode.Use, holder);
     }
 
+    public static void OnCardHolderRemoved(NCardHolder holder)
+    {
+        if (Session is { } session && ReferenceEquals(session.Holder, holder))
+        {
+            CombatPredictionController.Release(session);
+        }
+    }
+
     public static IReadOnlyList<IHoverTip>? GetActiveHoverTips(CardModel card)
     {
         return Session is { } session && session.Source == card
@@ -99,23 +109,34 @@ internal static class CombatCardPredictionController
 
         public NHandCardHolder Holder { get; } = holder;
 
-        protected override void RefreshHoverTips()
+        protected override void ShowTargetingHoverTips()
         {
-            if (IsTargeting)
-            {
-                PredictionHoverTipSetHelper.RefreshTargetingHoverTips(Holder, Projection?.HoverTips is { Count: > 0 })
-                    ?.SetAlignmentForCardHolder(Holder);
-            }
+            PredictionHoverTipSetHelper.WithHoverTipsUnblocked(() =>
+                PredictionHoverTipSetHelper.EnsureHoverTipSet(Holder)?.SetAlignmentForCardHolder(Holder));
         }
 
-        protected override void ClearHoverTips()
+        protected override void ClearTargetingHoverTips()
         {
             PredictionHoverTipSetHelper.RemoveOwnedHoverTipSet(Holder);
         }
 
+        protected override void RefreshExistingHoverTips()
+        {
+            if (Mode == CombatInteractionMode.Hover && Holder.CardModel is { } displayedCard &&
+                NHoverTipSet._activeHoverTips.ContainsKey(Holder))
+            {
+                NHoverTipSet.CreateAndShow(Holder, displayedCard.HoverTips)?.SetAlignmentForCardHolder(Holder);
+            }
+        }
+
         protected override CombatPredictionProjection? Predict(Creature? target)
         {
-            return CombatCardPrediction.Predict(card, target, includeTurnEnd: true);
+            var settings = ModData.Settings;
+            // Transform removes the original from hand before updating the existing card node.
+            return card.Pile?.Type == PileType.Hand &&
+                   settings.IsPredictionEnabled && settings.CardPlayPredictionEnabled
+                ? CombatCardPrediction.Predict(card, target, includeTurnEnd: true)
+                : null;
         }
     }
 }
