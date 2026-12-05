@@ -16,15 +16,45 @@ namespace RandomForeseer.InCombat;
 /// <summary>
 /// Contains the presentation payload produced from one unified combat-action simulation.
 /// </summary>
-/// <param name="HoverTips">Ordered prediction tips before the game separates text and card containers.</param>
-/// <param name="DamagePrediction">Damage overlay and health-bar payload accepted by damage-specific gates.</param>
-/// <param name="CardHighlights">Selected original cards mapped to their direct effect sources, deduplicated by model ID.</param>
-/// <param name="Risk">Shared risk accumulated through the completion boundaries of accepted results.</param>
-internal sealed record CombatPredictionProjection(
-    IReadOnlyList<IHoverTip> HoverTips,
-    DamagePrediction DamagePrediction,
-    IReadOnlyDictionary<CardModel, CardHighlight> CardHighlights,
-    IPredictionRisk Risk);
+internal class CombatPredictionProjection(
+    IReadOnlyList<IHoverTip> hoverTips,
+    DamagePrediction damagePrediction,
+    IReadOnlyDictionary<CardModel, CardHighlight> cardHighlights,
+    IPredictionRisk risk,
+    bool isTruncated)
+{
+    /// <summary>Ordered prediction tips before the game separates text and card containers.</summary>
+    public IReadOnlyList<IHoverTip> HoverTips { get; } = hoverTips;
+
+    public DamagePrediction DamagePrediction { get; } = damagePrediction;
+
+    /// <summary>Selected original cards mapped to their direct effect sources, deduplicated by model ID.</summary>
+    public IReadOnlyDictionary<CardModel, CardHighlight> CardHighlights { get; } = cardHighlights;
+
+    /// <summary>Shared risk accumulated through the completion boundaries of accepted results.</summary>
+    public IPredictionRisk Risk { get; } = risk;
+
+    public bool IsTruncated { get; } = isTruncated;
+
+    protected CombatPredictionProjection(CombatPredictionProjection projection)
+        : this(
+            projection.HoverTips,
+            projection.DamagePrediction,
+            projection.CardHighlights,
+            projection.Risk,
+            projection.IsTruncated)
+    {
+    }
+}
+
+internal sealed class CombatPredictionProjectionWithTurnEnd(
+    CombatPredictionProjection projection,
+    DamageProjection turnEndDamage) : CombatPredictionProjection(projection)
+{
+    public DamageProjection TurnEndDamage { get; } = turnEndDamage;
+}
+
+internal sealed record DamageProjection(DamagePrediction DamagePrediction, IPredictionRisk Risk);
 
 /// <summary>
 /// Streams completed combat prediction history into hover tips, damage, and card highlights.
@@ -72,7 +102,26 @@ internal sealed class CombatPredictionProjector
         PredictionTraceFrame? rootFrame,
         Player? playerFilter = null)
     {
-        return new CombatPredictionProjector(history, rootFrame, playerFilter).Project();
+        var projector = new CombatPredictionProjector(history, rootFrame, playerFilter);
+        projector.RegisterRules(ModData.Settings);
+        projector.DispatchEntries(history.Entries);
+        return projector.FinalizeProjection();
+    }
+
+    /// <summary>
+    /// Projects damage from the first end-turn history entry while accounting for risk from preceding actions.
+    /// </summary>
+    public static DamageProjection ProjectTurnEndDamage(CombatPredictionHistory history, int startIndex)
+    {
+        var projector = new CombatPredictionProjector(history, rootFrame: null, playerFilter: null);
+        projector.RegisterDamageRules(ModData.Settings);
+        projector.DispatchEntries(history.Entries.Skip(startIndex));
+
+        // An empty forecast is still a prediction about the whole continuation.
+        var risk = projector._relevantEntries.Count == 0
+            ? history.GetCurrentRisk()
+            : history.GetRisk(projector._relevantEntries);
+        return new DamageProjection(projector.BuildDamagePrediction(), risk);
     }
 
     private CombatPredictionProjector(
@@ -93,23 +142,6 @@ internal sealed class CombatPredictionProjector
         _playerFilter = playerFilter;
 
         _causalTips = new(rootFrame);
-
-        RegisterRules();
-    }
-
-    private CombatPredictionProjection Project()
-    {
-        foreach (var entry in _history.Entries)
-        {
-            if (_projectionTruncated)
-            {
-                break;
-            }
-
-            Dispatch(entry);
-        }
-
-        return FinalizeProjection();
     }
 
     /// <summary>
@@ -119,10 +151,9 @@ internal sealed class CombatPredictionProjector
     /// Card- and potion-specific settings are selected once from the root action kind, so nested actions inherit the
     /// projection policy of the card or potion whose prediction the player requested.
     /// </remarks>
-    private void RegisterRules()
+    private void RegisterRules(ModSettings settings)
     {
         var rootAction = _rootFrame?.Invocation.Action;
-        var settings = ModData.Settings;
 
         Register<CombatPredictionCardGeneratedEntry>(
             HandleCardGenerated,
@@ -164,6 +195,11 @@ internal sealed class CombatPredictionProjector
             HandleOrbChanneled,
             settings.CombatOrbGenerationPredictionEnabled);
 
+        RegisterDamageRules(settings);
+    }
+
+    private void RegisterDamageRules(ModSettings settings)
+    {
         Register<CombatPredictionDamageReceivedEntry>(
             HandleDamage,
             settings.CombatDamagePredictionEnabled);
@@ -177,6 +213,19 @@ internal sealed class CombatPredictionProjector
         where TEntry : CombatPredictionHistoryEntry
     {
         _rules.Add(typeof(TEntry), new EntryProjectionRule(entry => handler((TEntry)entry), enabled));
+    }
+
+    private void DispatchEntries(IEnumerable<CombatPredictionHistoryEntry> entries)
+    {
+        foreach (var entry in entries)
+        {
+            if (_projectionTruncated)
+            {
+                break;
+            }
+
+            Dispatch(entry);
+        }
     }
 
     /// <summary>
@@ -359,6 +408,15 @@ internal sealed class CombatPredictionProjector
         return AddDamageLine(entry, entry.Receiver, entry.HpLost, entry.HpLost, wasTargetKilled: false);
     }
 
+    private DamagePrediction BuildDamagePrediction()
+    {
+        return _damageLines.Count == 0
+            ? DamagePrediction.Empty
+            : new DamagePrediction([
+                .. _damageLines.Select(pair => new DamagePredictionTarget(pair.Key, pair.Value))
+            ]);
+    }
+
     private CombatPredictionHistoryEntry? AddDamageLine(
         CombatPredictionHistoryEntry entry,
         Creature receiver,
@@ -387,20 +445,20 @@ internal sealed class CombatPredictionProjector
             _damageLines.Add(receiver, lines);
         }
 
-        lines.Add(new DamagePredictionLine(
-            totalDamage,
-            unblockedDamage,
-            wasTargetKilled,
-            entry.CurrentSide,
-            trace.Source));
+        lines.Add(new DamagePredictionLine
+        {
+            Damage = totalDamage,
+            UnblockedDamage = unblockedDamage,
+            WasTargetKilled = wasTargetKilled,
+            TurnSide = entry.CurrentSide,
+            Source = trace.Source
+        });
         return entry;
     }
 
     private CombatPredictionProjection FinalizeProjection()
     {
-        var damagePrediction = _damageLines.Count == 0
-            ? DamagePrediction.Empty
-            : new DamagePrediction([.. _damageLines.Select(pair => new DamagePredictionTarget(pair.Key, pair.Value))]);
+        var damagePrediction = BuildDamagePrediction();
         var cardHighlights = _cardHighlightSources
             .ToDictionary(pair => pair.Key, pair => new CardHighlight(pair.Value));
         var risk = _history.GetRisk(_relevantEntries);
@@ -415,7 +473,8 @@ internal sealed class CombatPredictionProjector
             _hoverTips,
             damagePrediction,
             cardHighlights,
-            risk);
+            risk,
+            _projectionTruncated);
     }
 
     private void AddHoverTip(IHoverTip hoverTip)

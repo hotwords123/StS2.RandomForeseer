@@ -7,9 +7,11 @@ namespace RandomForeseer.InCombat;
 /// <summary>
 /// Represents projected damage grouped by target without carrying display-surface-specific risk state.
 /// </summary>
-internal sealed record DamagePrediction(IReadOnlyList<DamagePredictionTarget> Targets)
+internal sealed class DamagePrediction(IReadOnlyList<DamagePredictionTarget> targets)
 {
     public static DamagePrediction Empty { get; } = new([]);
+
+    public IReadOnlyList<DamagePredictionTarget> Targets { get; } = targets;
 
     public bool HasTargets => Targets.Count > 0;
 }
@@ -17,10 +19,12 @@ internal sealed record DamagePrediction(IReadOnlyList<DamagePredictionTarget> Ta
 /// <summary>
 /// Contains the ordered damage lines projected for one creature.
 /// </summary>
-internal sealed record DamagePredictionTarget(
-    Creature Target,
-    IReadOnlyList<DamagePredictionLine> DamageLines)
+internal sealed class DamagePredictionTarget(Creature target, IReadOnlyList<DamagePredictionLine> lines)
 {
+    public Creature Target { get; } = target;
+
+    public IReadOnlyList<DamagePredictionLine> DamageLines { get; } = lines;
+
     public decimal TotalDamage => DamageLines.Sum(static line => line.Damage);
 
     public decimal TotalUnblockedDamage => DamageLines.Sum(static line => line.UnblockedDamage);
@@ -31,9 +35,11 @@ internal sealed record DamagePredictionTarget(
 /// <summary>
 /// Describes projected damage or HP lost to a reduced maximum, with its prediction source.
 /// </summary>
-internal sealed record DamagePredictionLine(
-    decimal Damage,
-    decimal UnblockedDamage,
-    bool WasTargetKilled,
-    CombatSide TurnSide,
-    AbstractModel Source);
+internal sealed class DamagePredictionLine
+{
+    public required decimal Damage { get; init; }
+    public required decimal UnblockedDamage { get; init; }
+    public required bool WasTargetKilled { get; init; }
+    public required CombatSide TurnSide { get; init; }
+    public required AbstractModel Source { get; init; }
+}

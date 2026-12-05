@@ -65,12 +65,15 @@ internal static class CombatCardPrediction
     /// </summary>
     /// <param name="card">The live mutable card whose original identity anchors the prediction trace.</param>
     /// <param name="target">The selected target, or <see langword="null"/> when the card can resolve one automatically.</param>
+    /// <param name="includeTurnEnd">Whether to continue through turn end. Currently only damage is projected from this continuation.</param>
     /// <returns>
     /// The completed presentation projection, or <see langword="null"/> when the card cannot be mirrored, its target cannot be
     /// resolved, or the simulated play is invalid.
     /// </returns>
-    /// <remarks>Simulation and projection exceptions are intentionally handled by the calling UI injection boundary.</remarks>
-    public static CombatPredictionProjection? Predict(CardModel card, Creature? target)
+    public static CombatPredictionProjection? Predict(
+        CardModel card,
+        Creature? target,
+        bool includeTurnEnd = false)
     {
         if (!CombatManager.Instance.IsInProgress ||
             card is not { Owner.Creature.CombatState: CombatState combatState } ||
@@ -113,7 +116,33 @@ internal static class CombatCardPrediction
         }
 
         simulator.ManualPlay(predictedCard, target, out var frame);
-        return CombatPredictionProjector.Project(simulator.History, frame);
+        var projection = CombatPredictionProjector.Project(simulator.History, frame);
+
+        if (!includeTurnEnd || projection.IsTruncated || simulator.IsOverOrEnding ||
+            !settings.EndTurnPredictionEnabled || !settings.CombatDamagePredictionEnabled)
+        {
+            return projection;
+        }
+
+        try
+        {
+            var startIndex = simulator.History.Entries.Count;
+            EndTurnPrediction.Simulate(simulator, predictedCard.Preview.Owner);
+
+            return new CombatPredictionProjectionWithTurnEnd(
+                projection,
+                CombatPredictionProjector.ProjectTurnEndDamage(simulator.History, startIndex));
+        }
+        catch (Exception ex)
+        {
+            Entry.Logger.Error($"End-turn continuation failed after {predictedCard.Original.Id}: {ex}");
+            ModTelemetry.CaptureException(
+                ex,
+                "combat_card_prediction",
+                "end_turn_continuation",
+                TelemetryContext.ForModel(predictedCard.Original));
+            return projection;
+        }
     }
 
     /// <summary>

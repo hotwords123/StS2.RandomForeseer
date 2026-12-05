@@ -156,7 +156,7 @@ internal static class CombatCardPredictionController
 
         protected override CombatPredictionProjection? Predict(Creature? target)
         {
-            return CombatCardPrediction.Predict(card, target);
+            return CombatCardPrediction.Predict(card, target, includeTurnEnd: true);
         }
     }
 }
