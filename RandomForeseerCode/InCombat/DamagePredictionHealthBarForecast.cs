@@ -1,3 +1,4 @@
+using Godot;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Models.Powers;
@@ -20,8 +21,11 @@ internal sealed class DamagePredictionHealthBarForecastSource : IHealthBarForeca
 
 internal static class DamagePredictionHealthBarForecast
 {
+    // Null delegates to the native preview. A projected poison hit can deal zero HP damage.
     private readonly record struct Forecast(int PlayerTurnDamage, int EnemyTurnDamage, int? PoisonDamage);
 
+    private static readonly Color PoisonLethalTextColor = new("76FF40");
+    private static readonly Color PoisonOverlayColor = new("79C03C");
     private static readonly Dictionary<Creature, Forecast> Forecasts = [];
 
     public static IEnumerable<HealthBarForecastSegment> GetSegments(HealthBarForecastContext context)
@@ -38,6 +42,18 @@ internal static class DamagePredictionHealthBarForecast
                 ModData.Settings.DamagePredictionHealthBarColorValue,
                 HealthBarForecastGrowthDirection.FromRight,
                 HealthBarForecastOrder.ForSideTurnEnd(context.Creature, CombatSide.Player));
+        }
+
+        // The native segment requires a live PoisonPower, so supply a segment for newly applied poison.
+        if (forecast.PoisonDamage > 0 && !context.Creature.HasPower<PoisonPower>())
+        {
+            yield return new HealthBarForecastSegment(
+                forecast.PoisonDamage.Value,
+                PoisonLethalTextColor,
+                HealthBarForecastGrowthDirection.FromRight,
+                HealthBarForecastOrder.ForSideTurnStart(context.Creature, context.Creature.Side),
+                overlayMaterial: null,
+                overlaySelfModulate: PoisonOverlayColor);
         }
 
         if (forecast.EnemyTurnDamage > 0)

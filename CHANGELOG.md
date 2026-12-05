@@ -7,8 +7,8 @@
 - 出牌预测现在支持更多卡牌施加的能力。<br>
   Card previews now account for powers applied by more cards.
 
-- 新增结束回合后敌方伤害预测，支持自定义玩家回合与敌方回合的血条伤害预览颜色。<br>
-  Preview incoming enemy damage after ending your turn. You can customize the health bar damage preview colors for player and enemy turns separately.
+- 新增结束回合后的敌方伤害预测。悬停手牌或选择目标时，也可预览出牌后立即结束回合的伤害。支持自定义玩家回合与敌方回合的血条伤害预览颜色。<br>
+  Preview incoming enemy damage after ending your turn. When hovering a card in your hand or choosing its target, you can also preview damage if you play that card and immediately end your turn. You can customize the health bar damage preview colors for player and enemy turns separately.
 
 - 事件选项预测现在可以按事件单独开关。<br>
   Event option predictions can now be toggled individually.

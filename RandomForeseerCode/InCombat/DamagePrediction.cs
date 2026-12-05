@@ -14,6 +14,24 @@ internal sealed class DamagePrediction(IReadOnlyList<DamagePredictionTarget> tar
     public IReadOnlyList<DamagePredictionTarget> Targets { get; } = targets;
 
     public bool HasTargets => Targets.Count > 0;
+
+    public DamagePrediction FollowedBy(DamagePrediction next)
+    {
+        if (!HasTargets)
+        {
+            return next;
+        }
+
+        if (!next.HasTargets)
+        {
+            return this;
+        }
+
+        var targets = Targets.Concat(next.Targets)
+            .GroupBy(target => target.Target)
+            .Select(group => new DamagePredictionTarget(group.Key, [.. group.SelectMany(target => target.DamageLines)]));
+        return new DamagePrediction([.. targets]);
+    }
 }
 
 /// <summary>

@@ -48,7 +48,13 @@ internal static class CombatPredictionProjectionController
         }
 
         _endTurnProjection = projection;
-        RefreshEndTurnDisplay();
+        RefreshCardHighlights();
+        if (_actionProjection == null)
+        {
+            RefreshDamage();
+        }
+
+        RefreshButtonTips();
     }
 
     /// <summary>Clears both prediction sources and their shared display at a combat lifecycle boundary.</summary>
@@ -69,11 +75,12 @@ internal static class CombatPredictionProjectionController
     public static void RefreshEndTurnDisplay()
     {
         RefreshCardHighlights();
-        if (_actionProjection is not { DamagePrediction.HasTargets: true })
-        {
-            RefreshDamage();
-        }
+        RefreshDamage();
+        RefreshButtonTips();
+    }
 
+    private static void RefreshButtonTips()
+    {
         if (_focusedEndTurnButton is { } button && _endTurnProjection?.HoverTips is { Count: > 0 } tips)
         {
             EndTurnButtonHoverTips.Show(button, tips);
@@ -86,18 +93,14 @@ internal static class CombatPredictionProjectionController
 
     private static void SetActionProjection(CombatPredictionProjection? projection)
     {
-        var previous = _actionProjection;
-        if (ReferenceEquals(previous, projection))
+        if (ReferenceEquals(_actionProjection, projection))
         {
             return;
         }
 
         _actionProjection = projection;
         RefreshCardHighlights();
-        if (previous is { DamagePrediction.HasTargets: true } || projection is { DamagePrediction.HasTargets: true })
-        {
-            RefreshDamage();
-        }
+        RefreshDamage();
     }
 
     private static void RefreshCardHighlights()
@@ -138,42 +141,42 @@ internal static class CombatPredictionProjectionController
 
     private static void RefreshDamage()
     {
-        var action = _actionProjection is { DamagePrediction.HasTargets: true } ? _actionProjection : null;
-        if ((action ?? _endTurnProjection) is not { DamagePrediction.HasTargets: true } projection)
-        {
-            EndTurnPredictionCreatureHoverTips.Clear();
-            CombatPredictionOverlay.Clear();
-            DamagePredictionHealthBarForecast.Clear();
-            return;
-        }
-
-        var isEndTurn = action is null;
+        var action = _actionProjection;
         var settings = ModData.Settings;
-
-        if (isEndTurn)
+        var indicator = action ?? (ShouldShow(settings.EndTurnDamageIndicatorDisplayMode) ? _endTurnProjection : null);
+        var healthBarTurnEnd = action switch
         {
-            EndTurnPredictionCreatureHoverTips.Set(projection.DamagePrediction, projection.Risk);
+            CombatPredictionProjectionWithTurnEnd continued => continued.TurnEndDamage.DamagePrediction,
+            null when ShouldShow(settings.EndTurnHealthBarForecastDisplayMode) => _endTurnProjection?.DamagePrediction,
+            _ => null
+        };
+        var immediate = action?.DamagePrediction ?? DamagePrediction.Empty;
+        var healthBar = healthBarTurnEnd == null ? immediate : immediate.FollowedBy(healthBarTurnEnd);
+
+        if (action == null && _endTurnProjection != null)
+        {
+            EndTurnPredictionCreatureHoverTips.Set(_endTurnProjection.DamagePrediction, _endTurnProjection.Risk);
         }
         else
         {
             EndTurnPredictionCreatureHoverTips.Clear();
         }
 
-        if (!isEndTurn || ShouldShow(settings.EndTurnDamageIndicatorDisplayMode))
+        if (indicator is { DamagePrediction.HasTargets: true })
         {
             CombatPredictionOverlay.Show(
-                projection.DamagePrediction,
-                projection.Risk,
-                isEndTurn ? EndTurnPredictionCreatureHoverTips.GetHoverTips : null);
+                indicator.DamagePrediction,
+                indicator.Risk,
+                action == null ? EndTurnPredictionCreatureHoverTips.GetHoverTips : null);
         }
         else
         {
             CombatPredictionOverlay.Clear();
         }
 
-        if (!isEndTurn || ShouldShow(settings.EndTurnHealthBarForecastDisplayMode))
+        if (healthBar.HasTargets)
         {
-            DamagePredictionHealthBarForecast.Set(projection.DamagePrediction);
+            DamagePredictionHealthBarForecast.Set(healthBar);
         }
         else
         {
