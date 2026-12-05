@@ -9,61 +9,33 @@ namespace RandomForeseer.InCombat;
 /// <summary>
 /// Selects which prediction to show on each shared combat UI surface.
 /// </summary>
-/// <remarks>
-/// <see cref="Set"/> always transfers ownership, including when the projection is <see langword="null"/>.
-/// <see cref="Release"/> only clears projection owned by the supplied session, so stale cleanup cannot remove a
-/// newer session's projection. End-turn results remain available as a fallback while an interaction is active.
-/// </remarks>
 internal static class CombatPredictionProjectionController
 {
-    private static object? _owner;
     private static CombatPredictionProjection? _actionProjection;
     private static CombatPredictionProjection? _endTurnProjection;
     private static NEndTurnButton? _focusedEndTurnButton;
 
-    /// <summary>Transfers interaction ownership and publishes the supplied projection.</summary>
-    public static void Set(object owner, CombatPredictionProjection? projection)
+    public static void SetPredictions(CombatPredictionProjection? action, CombatPredictionProjection? endTurn)
     {
-        _owner = owner;
-        SetActionProjection(projection);
-    }
-
-    /// <summary>Releases and clears projection only when <paramref name="owner"/> is the active owner.</summary>
-    public static void Release(object owner)
-    {
-        if (_owner != owner)
+        var actionChanged = !ReferenceEquals(_actionProjection, action);
+        var endTurnChanged = !ReferenceEquals(_endTurnProjection, endTurn);
+        if (!actionChanged && !endTurnChanged)
         {
             return;
         }
 
-        _owner = null;
-        SetActionProjection(null);
-    }
-
-    public static void SetEndTurn(CombatPredictionProjection? projection)
-    {
-        if (ReferenceEquals(_endTurnProjection, projection))
-        {
-            return;
-        }
-
-        _endTurnProjection = projection;
+        _actionProjection = action;
+        _endTurnProjection = endTurn;
         RefreshCardHighlights();
-        if (_actionProjection == null)
+        if (actionChanged || action == null)
         {
             RefreshDamage();
         }
 
-        RefreshButtonTips();
-    }
-
-    /// <summary>Clears both prediction sources and their shared display at a combat lifecycle boundary.</summary>
-    public static void ClearAll()
-    {
-        _owner = null;
-        _actionProjection = null;
-        _endTurnProjection = null;
-        RefreshEndTurnDisplay();
+        if (endTurnChanged)
+        {
+            RefreshButtonTips();
+        }
     }
 
     public static void SetEndTurnButton(NEndTurnButton? focusedButton)
@@ -89,18 +61,6 @@ internal static class CombatPredictionProjectionController
         {
             EndTurnButtonHoverTips.Clear();
         }
-    }
-
-    private static void SetActionProjection(CombatPredictionProjection? projection)
-    {
-        if (ReferenceEquals(_actionProjection, projection))
-        {
-            return;
-        }
-
-        _actionProjection = projection;
-        RefreshCardHighlights();
-        RefreshDamage();
     }
 
     private static void RefreshCardHighlights()

@@ -35,7 +35,7 @@ internal static class CombatPredictionTargetResolver
 /// </remarks>
 internal sealed class CombatPredictionTargetObserver : IDisposable
 {
-    private static readonly HashSet<CombatPredictionTargetObserver> _activeObservers = [];
+    private static readonly HashSet<CombatPredictionTargetObserver> ActiveObservers = [];
 
     private readonly NTargetManager _targetManager;
 
@@ -61,7 +61,7 @@ internal sealed class CombatPredictionTargetObserver : IDisposable
         targetManager.CreatureUnhovered += OnCreatureUnhovered;
         targetManager.NodeHovered += OnNodeHovered;
         targetManager.NodeUnhovered += OnNodeUnhovered;
-        _activeObservers.Add(this);
+        ActiveObservers.Add(this);
     }
 
     /// <summary>Stops observing the target manager. Repeated calls are ignored.</summary>
@@ -77,7 +77,7 @@ internal sealed class CombatPredictionTargetObserver : IDisposable
         _targetManager.CreatureUnhovered -= OnCreatureUnhovered;
         _targetManager.NodeHovered -= OnNodeHovered;
         _targetManager.NodeUnhovered -= OnNodeUnhovered;
-        _activeObservers.Remove(this);
+        ActiveObservers.Remove(this);
     }
 
     private void OnCreatureHovered(NCreature creature)
@@ -128,7 +128,7 @@ internal sealed class CombatPredictionTargetObserver : IDisposable
 
     internal static void OnTargetingFinishing(NTargetManager targetManager)
     {
-        foreach (var observer in _activeObservers.ToArray())
+        foreach (var observer in ActiveObservers.ToArray())
         {
             if (ReferenceEquals(observer._targetManager, targetManager))
             {

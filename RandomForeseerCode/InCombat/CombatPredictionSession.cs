@@ -5,7 +5,7 @@ namespace RandomForeseer.InCombat;
 
 /// <summary>Owns the legacy simulator for one synchronous prediction and its result projection.</summary>
 /// <remarks>
-/// Unlike <see cref="CombatPredictionInteractionSession"/>, this session is scoped to one computation in a using block,
+/// Unlike <see cref="CombatInteractionSession"/>, this session is scoped to one computation in a using block,
 /// even when the interaction continues displaying its result or requests another prediction. Entry-specific guards
 /// and exception handling remain with the caller. This boundary does not yet provide an eager snapshot or freeze output models.
 /// </remarks>

@@ -5,7 +5,6 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Combat;
-using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using RandomForeseer.Common.HoverTips;
 using RandomForeseer.Data;
 
@@ -13,146 +12,106 @@ namespace RandomForeseer.InCombat;
 
 internal static class CombatCardPredictionController
 {
-    private static CardPredictionSession? _session;
+    private static CardPredictionSession? Session => CombatPredictionController.Session as CardPredictionSession;
 
     public static void OnCardHover(NHandCardHolder holder, bool isHovered)
     {
         if (isHovered && holder._hand.CurrentMode == NPlayerHand.Mode.Play)
         {
-            BeginSession(CombatPredictionInteractionMode.Hover, holder);
+            BeginSession(CombatInteractionMode.Hover, holder);
         }
         else
         {
-            EndSession(CombatPredictionInteractionMode.Hover, holder);
+            EndSession(CombatInteractionMode.Hover, holder);
         }
     }
 
     public static void OnCardSelectionStarted(NPlayerHand hand)
     {
-        if (_session is { Mode: CombatPredictionInteractionMode.Hover } session &&
+        if (Session is { Mode: CombatInteractionMode.Hover } session &&
             ReferenceEquals(session.Holder._hand, hand))
         {
-            EndSession(CombatPredictionInteractionMode.Hover, session.Holder);
+            EndSession(CombatInteractionMode.Hover, session.Holder);
         }
     }
 
     public static void OnCardPlayStarted(NHandCardHolder holder)
     {
-        BeginSession(CombatPredictionInteractionMode.Action, holder);
+        BeginSession(CombatInteractionMode.Use, holder);
     }
 
     public static void OnCardPlayTargetingStarting(Control control)
     {
-        if (_session is not { Mode: CombatPredictionInteractionMode.Action, IsTargeting: false } session ||
-            !ReferenceEquals(control, session.Holder.CardNode))
+        if (Session is { Mode: CombatInteractionMode.Use, IsTargeting: false } session &&
+            ReferenceEquals(control, session.Holder.CardNode))
         {
-            return;
+            session.BeginTargeting(NTargetManager.Instance);
         }
-
-        session.BeginTargeting(NTargetManager.Instance);
     }
 
     public static void OnCardPlayCleanedUp(NHandCardHolder holder)
     {
-        PredictionHoverTipSetHelper.RemoveOwnedHoverTipSet(holder);
-        EndSession(CombatPredictionInteractionMode.Action, holder);
+        EndSession(CombatInteractionMode.Use, holder);
     }
 
     public static IReadOnlyList<IHoverTip>? GetActiveHoverTips(CardModel card)
     {
-        if (_session is not { } session || session.Source != card)
-        {
-            return null;
-        }
-
-        return session.Projection?.HoverTips ?? [];
+        return Session is { } session && session.Source == card
+            ? session.Projection?.HoverTips ?? []
+            : null;
     }
 
-    private static void OnProjectionChanged(CardPredictionSession session)
-    {
-        if (session != _session || !session.IsTargeting)
-        {
-            return;
-        }
-
-        ShowCardPlayHoverTips(session);
-    }
-
-    private static void BeginSession(CombatPredictionInteractionMode mode, NHandCardHolder holder)
+    private static void BeginSession(CombatInteractionMode mode, NHandCardHolder holder)
     {
         var settings = ModData.Settings;
-
         if (!settings.IsPredictionEnabled || !settings.CardPlayPredictionEnabled ||
             !CombatManager.Instance.IsInProgress ||
-            holder.CardModel is not { Owner.Creature.CombatState: not null } card ||
-            _session?.Mode > mode)
+            holder.CardModel is not { Owner.Creature.CombatState: CombatState } card ||
+            !CombatPredictionController.CanActivate(mode))
         {
             return;
         }
 
         var session = new CardPredictionSession(card, holder, mode);
-        session.ProjectionChanged += () => OnProjectionChanged(session);
-
-        var previousSession = _session;
-        _session = session;
-        try
-        {
-            session.RefreshUntargeted();
-        }
-        finally
-        {
-            // Let the new session take projection ownership before releasing the old one. Disposing first would
-            // briefly clear the shared UI and refresh end-turn prediction before the new projection replaces it.
-            previousSession?.Dispose();
-        }
+        CombatPredictionController.Activate(session);
     }
 
-    private static void EndSession(CombatPredictionInteractionMode mode, NHandCardHolder holder)
+    private static void EndSession(CombatInteractionMode mode, NHandCardHolder holder)
     {
         // On a successful play, vanilla reparents the NCard away from the holder before
         // NCardPlay.Cleanup postfix runs, so holder.CardModel may already be null here.
         // The NHandCardHolder reference itself is stable for the play lifecycle.
-        if (_session is not { } session || session.Mode != mode || !ReferenceEquals(session.Holder, holder))
+        if (Session is not { } session || session.Mode != mode || !ReferenceEquals(session.Holder, holder))
         {
             return;
         }
 
-        _session = null;
-        session.Dispose();
-    }
-
-    private static void ShowCardPlayHoverTips(CardPredictionSession session)
-    {
-        var holder = session.Holder;
-        PredictionHoverTipSetHelper.RemoveOwnedHoverTipSet(holder);
-        if (session.Projection?.HoverTips is not { Count: > 0 })
-        {
-            return;
-        }
-
-        // NTargetManager blocks normal hover tips while selecting a target. This tooltip is an
-        // explicit card-play prediction surface, so temporarily bypass that global block.
-        var shouldBlockHoverTips = NHoverTipSet.shouldBlockHoverTips;
-        NHoverTipSet.shouldBlockHoverTips = false;
-        try
-        {
-            PredictionHoverTipSetHelper.EnsureHoverTipSet(holder)?.SetAlignmentForCardHolder(holder);
-        }
-        finally
-        {
-            NHoverTipSet.shouldBlockHoverTips = shouldBlockHoverTips;
-        }
+        CombatPredictionController.Release(session);
     }
 
     private sealed class CardPredictionSession(
         CardModel card,
         NHandCardHolder holder,
-        CombatPredictionInteractionMode mode)
-        : CombatPredictionInteractionSession(mode)
+        CombatInteractionMode mode)
+        : CombatInteractionSession(mode)
     {
         public override AbstractModel Source => card;
 
         public NHandCardHolder Holder { get; } = holder;
+
+        protected override void RefreshHoverTips()
+        {
+            if (IsTargeting)
+            {
+                PredictionHoverTipSetHelper.RefreshTargetingHoverTips(Holder, Projection?.HoverTips is { Count: > 0 })
+                    ?.SetAlignmentForCardHolder(Holder);
+            }
+        }
+
+        protected override void ClearHoverTips()
+        {
+            PredictionHoverTipSetHelper.RemoveOwnedHoverTipSet(Holder);
+        }
 
         protected override CombatPredictionProjection? Predict(Creature? target)
         {

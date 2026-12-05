@@ -6,24 +6,23 @@ using RandomForeseer.Telemetry;
 namespace RandomForeseer.InCombat;
 
 /// <summary>Describes which interaction owns a combat prediction session's presentation.</summary>
-internal enum CombatPredictionInteractionMode
+internal enum CombatInteractionMode
 {
     /// <summary>Allows automatic target resolution and exposes HoverTips through the ordinary hover UI.</summary>
-    Hover = 1,
+    Hover,
 
     /// <summary>Owns an initiated action; source adapters decide which action-specific HoverTip surfaces to expose.</summary>
-    Action = 2
+    Use
 }
 
 /// <summary>
-/// Owns the common prediction, target-observation, and global-projection lifecycle for one combat source.
+/// Tracks the target and computed projection for one card or potion interaction.
 /// </summary>
 /// <remarks>
 /// Source-specific adapters remain responsible for holder identity, ordinary HoverTip integration, explicit HoverTip
-/// placement, and asynchronous game lifecycle cleanup. Disposing an old session cannot clear projection owned by a
-/// newer session.
+/// placement, and asynchronous game lifecycle cleanup.
 /// </remarks>
-internal abstract class CombatPredictionInteractionSession(CombatPredictionInteractionMode mode) : IDisposable
+internal abstract class CombatInteractionSession(CombatInteractionMode mode) : IDisposable
 {
     private CombatPredictionTargetObserver? _targetObserver;
     private bool _disposed;
@@ -32,7 +31,7 @@ internal abstract class CombatPredictionInteractionSession(CombatPredictionInter
     public abstract AbstractModel Source { get; }
 
     /// <summary>The interaction that owns this session's presentation.</summary>
-    public CombatPredictionInteractionMode Mode { get; } = mode;
+    public CombatInteractionMode Mode { get; } = mode;
 
     /// <summary>Whether this action session has entered explicit target selection.</summary>
     public bool IsTargeting => _targetObserver is not null;
@@ -44,29 +43,9 @@ internal abstract class CombatPredictionInteractionSession(CombatPredictionInter
     public CombatPredictionProjection? Projection { get; private set; }
 
     /// <summary>
-    /// Raised after the projection and shared global projection have been updated.
-    /// </summary>
-    /// <remarks>Adapters use this only for source-specific UI such as explicitly positioned targeting HoverTips.</remarks>
-    public event Action? ProjectionChanged;
-
-    /// <summary>
     /// Raised immediately before the target manager resolves a finished or canceled targeting result.
     /// </summary>
     public event Action? TargetingFinishing;
-
-    /// <summary>Runs an untargeted prediction, allowing the source facade to resolve a unique target automatically.</summary>
-    public void RefreshUntargeted()
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        if (IsTargeting)
-        {
-            throw new InvalidOperationException("A targeting session cannot use automatic target resolution.");
-        }
-
-        StopObservingTargets();
-        Target = null;
-        RefreshProjection();
-    }
 
     /// <summary>
     /// Enters explicit targeting, clears any automatically resolved projection, and observes actual target changes.
@@ -78,20 +57,20 @@ internal abstract class CombatPredictionInteractionSession(CombatPredictionInter
     public void BeginTargeting(NTargetManager targetManager)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (Mode != CombatPredictionInteractionMode.Action || IsTargeting)
+        if (Mode != CombatInteractionMode.Use || IsTargeting)
         {
             throw new InvalidOperationException("Only a non-targeting action session can begin targeting.");
         }
 
         Target = null;
-        SetProjection(null);
 
-        _targetObserver = new(targetManager);
+        _targetObserver = new CombatPredictionTargetObserver(targetManager);
         _targetObserver.TargetChanged += OnTargetChanged;
         _targetObserver.TargetingFinishing += OnTargetingFinishing;
+        CombatPredictionController.InteractionChanged(this);
     }
 
-    /// <summary>Stops target observation and releases this session's shared projection ownership.</summary>
+    /// <summary>Stops target observation and releases the source-specific presentation.</summary>
     public void Dispose()
     {
         if (_disposed)
@@ -100,25 +79,22 @@ internal abstract class CombatPredictionInteractionSession(CombatPredictionInter
         }
 
         _disposed = true;
+        ClearHoverTips();
         StopObservingTargets();
-        CombatPredictionProjectionController.Release(this);
-        ProjectionChanged = null;
+        TargetingFinishing = null;
     }
 
     /// <summary>Runs the source-specific facade for the supplied explicit or automatically resolved target.</summary>
     protected abstract CombatPredictionProjection? Predict(Creature? target);
 
+    protected abstract void RefreshHoverTips();
+
+    protected abstract void ClearHoverTips();
+
     private void OnTargetChanged(Creature? target)
     {
         Target = target;
-        if (target is null)
-        {
-            SetProjection(null);
-        }
-        else
-        {
-            RefreshProjection();
-        }
+        CombatPredictionController.InteractionChanged(this);
     }
 
     private void OnTargetingFinishing()
@@ -127,16 +103,15 @@ internal abstract class CombatPredictionInteractionSession(CombatPredictionInter
         TargetingFinishing?.Invoke();
     }
 
-    private void RefreshProjection()
+    public void Refresh()
     {
-        CombatPredictionProjection? projection;
         try
         {
-            projection = Predict(Target);
+            Projection = IsTargeting && Target == null ? null : Predict(Target);
         }
         catch (Exception ex)
         {
-            Entry.Logger.Error($"Combat prediction failed for {Source.Id} targeting {Target?.Name}: {ex}");
+            Entry.Logger.Error($"Combat prediction failed for {Source.Id} targeting {Target?.LogName}: {ex}");
             ModTelemetry.CaptureException(
                 ex,
                 "combat_prediction_session",
@@ -146,17 +121,10 @@ internal abstract class CombatPredictionInteractionSession(CombatPredictionInter
                     Source = TelemetryContext.ForModel(Source),
                     Target = Target is null ? null : TelemetryContext.ForCreature(Target)
                 });
-            projection = null;
+            Projection = null;
         }
 
-        SetProjection(projection);
-    }
-
-    private void SetProjection(CombatPredictionProjection? projection)
-    {
-        Projection = projection;
-        CombatPredictionProjectionController.Set(this, projection);
-        ProjectionChanged?.Invoke();
+        RefreshHoverTips();
     }
 
     private void StopObservingTargets()

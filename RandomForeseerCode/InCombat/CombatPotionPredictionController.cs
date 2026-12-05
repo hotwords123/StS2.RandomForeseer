@@ -3,7 +3,6 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Combat;
-using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Potions;
 using RandomForeseer.Common.HoverTips;
 using RandomForeseer.Data;
@@ -13,41 +12,37 @@ namespace RandomForeseer.InCombat;
 /// <summary>Owns combat potion hover, use, targeting, and presentation sessions.</summary>
 internal static class CombatPotionPredictionController
 {
-    private static PotionPredictionSession? _session;
+    private static PotionPredictionSession? Session => CombatPredictionController.Session as PotionPredictionSession;
 
     public static void OnPotionFocus(NPotionHolder holder)
     {
-        if (holder._isFocused)
+        if (!holder._isFocused)
         {
-            return;
+            BeginSession(CombatInteractionMode.Hover, holder);
         }
-
-        BeginSession(CombatPredictionInteractionMode.Hover, holder);
     }
 
     public static void OnPotionUnfocus(NPotionHolder holder)
     {
-        EndSession(CombatPredictionInteractionMode.Hover, holder);
+        EndSession(CombatInteractionMode.Hover, holder);
     }
 
     public static void OnPotionRemoved(NPotionHolder holder)
     {
-        if (_session is { } session && ReferenceEquals(session.Holder, holder))
+        if (Session is { } session && ReferenceEquals(session.Holder, holder))
         {
-            PredictionHoverTipSetHelper.RemoveOwnedHoverTipSet(holder);
-            _session = null;
-            session.Dispose();
+            CombatPredictionController.Release(session);
         }
     }
 
     public static void OnPotionPopupOpen(NPotionHolder holder)
     {
-        BeginSession(CombatPredictionInteractionMode.Action, holder);
+        BeginSession(CombatInteractionMode.Use, holder);
     }
 
     public static void OnPotionTargetingStart(NPotionHolder holder)
     {
-        if (_session is { Mode: CombatPredictionInteractionMode.Action, IsTargeting: false } session &&
+        if (Session is { Mode: CombatInteractionMode.Use, IsTargeting: false } session &&
             ReferenceEquals(session.Holder, holder))
         {
             session.BeginTargeting(NTargetManager.Instance);
@@ -56,110 +51,78 @@ internal static class CombatPotionPredictionController
 
     public static void OnPotionPopupClose(NPotionHolder holder)
     {
-        if (_session is not { IsTargeting: true })
+        if (Session is not { IsTargeting: true })
         {
-            EndSession(CombatPredictionInteractionMode.Action, holder);
+            EndSession(CombatInteractionMode.Use, holder);
         }
     }
 
     public static IReadOnlyList<IHoverTip>? GetActiveHoverTips(PotionModel potion)
     {
-        if (_session is not { } session || session.Source != potion)
-        {
-            return null;
-        }
-
-        return session.Projection?.HoverTips ?? [];
-    }
-
-    private static void OnProjectionChanged(PotionPredictionSession session)
-    {
-        if (session == _session && session.IsTargeting)
-        {
-            ShowTargetingHoverTips(session);
-        }
+        return Session is { } session && session.Source == potion
+            ? session.Projection?.HoverTips ?? []
+            : null;
     }
 
     private static void OnTargetingFinishing(PotionPredictionSession session)
     {
-        if (_session == session)
+        if (Session == session)
         {
-            PredictionHoverTipSetHelper.RemoveOwnedHoverTipSet(session.Holder);
-            _session = null;
-            session.Dispose();
+            CombatPredictionController.Release(session);
         }
     }
 
-    private static void BeginSession(CombatPredictionInteractionMode mode, NPotionHolder holder)
+    private static void BeginSession(CombatInteractionMode mode, NPotionHolder holder)
     {
         var settings = ModData.Settings;
 
         if (!settings.IsPredictionEnabled || !settings.PotionPredictionEnabled ||
             !CombatManager.Instance.IsInProgress ||
-            holder.Potion?.Model is not { Owner.Creature.CombatState: not null } potion ||
-            _session?.Mode > mode)
+            holder.Potion?.Model is not { Owner.Creature.CombatState: CombatState } potion ||
+            !CombatPredictionController.CanActivate(mode))
         {
             return;
         }
 
         var session = new PotionPredictionSession(potion, holder, mode);
-        session.ProjectionChanged += () => OnProjectionChanged(session);
         session.TargetingFinishing += () => OnTargetingFinishing(session);
 
-        var previousSession = _session;
-        _session = session;
-        try
-        {
-            session.RefreshUntargeted();
-        }
-        finally
-        {
-            // Transfer projection ownership before releasing the old session to avoid clearing shared UI between them.
-            previousSession?.Dispose();
-        }
+        CombatPredictionController.Activate(session);
     }
 
-    private static void EndSession(CombatPredictionInteractionMode mode, NPotionHolder holder)
+    private static void EndSession(CombatInteractionMode mode, NPotionHolder holder)
     {
-        if (_session is { } session && session.Mode == mode && ReferenceEquals(session.Holder, holder))
-        {
-            _session = null;
-            session.Dispose();
-        }
-    }
-
-    private static void ShowTargetingHoverTips(PotionPredictionSession session)
-    {
-        var holder = session.Holder;
-        PredictionHoverTipSetHelper.RemoveOwnedHoverTipSet(holder);
-        if (session.Projection?.HoverTips is not { Count: > 0 })
+        if (Session is not { } session || session.Mode != mode || !ReferenceEquals(session.Holder, holder))
         {
             return;
         }
 
-        // NTargetManager blocks ordinary HoverTips during selection. This target-specific surface deliberately
-        // bypasses the block and remains attached to the potion holder while the selected target is active.
-        var shouldBlockHoverTips = NHoverTipSet.shouldBlockHoverTips;
-        NHoverTipSet.shouldBlockHoverTips = false;
-        try
-        {
-            PredictionHoverTipSetHelper.EnsureHoverTipSet(holder)?.SetAlignmentBelow(holder.HoverTipPosition);
-        }
-        finally
-        {
-            NHoverTipSet.shouldBlockHoverTips = shouldBlockHoverTips;
-        }
+        CombatPredictionController.Release(session);
     }
 
     private sealed class PotionPredictionSession(
         PotionModel potion,
         NPotionHolder holder,
-        CombatPredictionInteractionMode mode)
-        : CombatPredictionInteractionSession(mode)
+        CombatInteractionMode mode)
+        : CombatInteractionSession(mode)
     {
         public override AbstractModel Source => potion;
 
         public NPotionHolder Holder { get; } = holder;
+
+        protected override void RefreshHoverTips()
+        {
+            if (IsTargeting)
+            {
+                PredictionHoverTipSetHelper.RefreshTargetingHoverTips(Holder, Projection?.HoverTips is { Count: > 0 })
+                    ?.SetAlignmentBelow(Holder.HoverTipPosition);
+            }
+        }
+
+        protected override void ClearHoverTips()
+        {
+            PredictionHoverTipSetHelper.RemoveOwnedHoverTipSet(Holder);
+        }
 
         protected override CombatPredictionProjection? Predict(Creature? target)
         {

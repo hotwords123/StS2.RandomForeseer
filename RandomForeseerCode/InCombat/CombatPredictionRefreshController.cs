@@ -13,7 +13,8 @@ using STS2RitsuLib.Settings;
 
 namespace RandomForeseer.InCombat;
 
-internal static class EndTurnPredictionController
+/// <summary>Schedules combat prediction refreshes for the lifetime of the combat room.</summary>
+internal static class CombatPredictionRefreshController
 {
     private static bool _isSubscribed;
     private static bool _isDeferredRefreshScheduled;
@@ -57,10 +58,10 @@ internal static class EndTurnPredictionController
         Cleanup();
     }
 
-    public static void OnEndTurnButtonFocused(NEndTurnButton endTurnButton) =>
-        RunSafely(() => CombatPredictionProjectionController.SetEndTurnButton(endTurnButton));
+    public static void OnEndButtonFocus(NEndTurnButton button) =>
+        RunSafely(() => CombatPredictionProjectionController.SetEndTurnButton(button));
 
-    public static void OnEndTurnButtonUnfocused() =>
+    public static void OnEndButtonUnfocus() =>
         RunSafely(() => CombatPredictionProjectionController.SetEndTurnButton(null));
 
     private static void RunSafely(Action refresh)
@@ -83,7 +84,7 @@ internal static class EndTurnPredictionController
         if (NCombatRoom.Instance == null || !EndTurnPrediction.ShouldPredict())
         {
             _refreshPending = false;
-            CombatPredictionProjectionController.SetEndTurn(null);
+            CombatPredictionController.ClearEndTurn();
             return;
         }
 
@@ -94,25 +95,13 @@ internal static class EndTurnPredictionController
         }
 
         _refreshPending = false;
-
-        CombatPredictionProjection? projection = null;
-        try
-        {
-            projection = EndTurnPrediction.Predict();
-        }
-        catch (Exception ex)
-        {
-            Entry.Logger.Warn($"End-turn prediction refresh failed: {ex}");
-            ModTelemetry.CaptureException(ex, "end_turn_prediction", "refresh");
-        }
-
-        CombatPredictionProjectionController.SetEndTurn(projection);
+        CombatPredictionController.RefreshEndTurn();
     }
 
     private static void Clear()
     {
         _refreshPending = false;
-        CombatPredictionProjectionController.ClearAll();
+        CombatPredictionController.Clear();
     }
 
     private static void Cleanup()
