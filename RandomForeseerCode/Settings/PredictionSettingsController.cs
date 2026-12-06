@@ -1,0 +1,107 @@
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
+using RandomForeseer.Data;
+using RandomForeseer.InCombat.Controllers;
+using RandomForeseer.InCombat.Mirrors.Cards.OnPlay;
+using RandomForeseer.InCombat.UI;
+using STS2RitsuLib.Settings;
+
+namespace RandomForeseer.Settings;
+
+internal static class PredictionSettingsController
+{
+    private static readonly HashSet<IModSettingsBinding> CombatRefreshBindings = new(ReferenceEqualityComparer.Instance)
+    {
+        SettingsUiBindings.SingleplayerPredictionEnabled,
+        SettingsUiBindings.MultiplayerPredictionEnabled,
+        SettingsUiBindings.FairModeEnabled,
+        SettingsUiBindings.CardPlayPredictionEnabled,
+        SettingsUiBindings.PotionPredictionEnabled,
+        SettingsUiBindings.EndTurnPredictionEnabled,
+        SettingsUiBindings.EnemyAttackPredictionEnabled,
+        SettingsUiBindings.CombatCardGenerationPredictionEnabled,
+        SettingsUiBindings.CardDrawPredictionEnabled,
+        SettingsUiBindings.CombatCardSelectionPredictionEnabled,
+        SettingsUiBindings.CombatOrbGenerationPredictionEnabled,
+        SettingsUiBindings.PotionCardGenerationPredictionEnabled,
+        SettingsUiBindings.PotionDrawPredictionEnabled,
+        SettingsUiBindings.PotionGenerationPredictionEnabled,
+        SettingsUiBindings.AutoPlayFromDrawPilePredictionEnabled,
+        SettingsUiBindings.CombatDamagePredictionEnabled,
+        SettingsUiBindings.OrbDamagePredictionEnabled,
+        SettingsUiBindings.RandomTargetAttackPredictionEnabled
+    };
+
+    private static bool _isRegistered;
+
+    public static void Register()
+    {
+        if (_isRegistered)
+        {
+            return;
+        }
+
+        SyncInferenceSetting();
+        ModSettingsBindingWriteEvents.ValueWritten += OnValueWritten;
+        _isRegistered = true;
+    }
+
+    private static void OnValueWritten(IModSettingsBinding binding)
+    {
+        if (binding is not { ModId: Entry.ModId, DataKey: ModData.SettingsKey })
+        {
+            return;
+        }
+
+        if (ReferenceEquals(binding, SettingsUiBindings.InferCardOnPlayEffectsEnabled))
+        {
+            RunSafely(SyncInferenceSetting);
+        }
+        else if (ReferenceEquals(binding, SettingsUiBindings.PredictBaseGameCardsOnly))
+        {
+            RunSafely(CardOnPlayMirrors.InvalidateLookupCache);
+        }
+
+        if (NCombatRoom.Instance != null && CombatManager.Instance.IsInProgress)
+        {
+            RefreshCombatPrediction(binding);
+        }
+    }
+
+    private static void RefreshCombatPrediction(IModSettingsBinding binding)
+    {
+        if (ReferenceEquals(binding, SettingsUiBindings.DamagePredictionHealthBarColor) ||
+            ReferenceEquals(binding, SettingsUiBindings.EnemyTurnDamageHealthBarColor))
+        {
+            DamagePredictionHealthBarForecast.RefreshActiveForecasts();
+        }
+        else if (ReferenceEquals(binding, SettingsUiBindings.EndTurnDamageIndicatorDisplayMode) ||
+                 ReferenceEquals(binding, SettingsUiBindings.EndTurnHealthBarForecastDisplayMode) ||
+                 ReferenceEquals(binding, SettingsUiBindings.EndTurnCardHighlightDisplayMode) ||
+                 ReferenceEquals(binding, SettingsUiBindings.CardHighlightSourceIconsEnabled))
+        {
+            CombatPredictionDisplay.RefreshEndTurnDisplay();
+        }
+        else if (CombatRefreshBindings.Contains(binding))
+        {
+            CombatPredictionRefreshController.RefreshForSettingsChange();
+        }
+    }
+
+    private static void SyncInferenceSetting()
+    {
+        CardOnPlayMirrors.AllowInference = ModData.Settings.InferCardOnPlayEffectsEnabled;
+    }
+
+    private static void RunSafely(Action applyChange)
+    {
+        try
+        {
+            applyChange();
+        }
+        catch (Exception ex)
+        {
+            Entry.Logger.Warn($"Could not apply prediction setting change: {ex}");
+        }
+    }
+}

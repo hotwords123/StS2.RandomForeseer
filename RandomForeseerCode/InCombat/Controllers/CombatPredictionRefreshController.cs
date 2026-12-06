@@ -9,9 +9,7 @@ using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.InCombat.Extensions;
 using RandomForeseer.InCombat.UI;
-using RandomForeseer.Settings;
 using RandomForeseer.Telemetry;
-using STS2RitsuLib.Settings;
 
 namespace RandomForeseer.InCombat.Controllers;
 
@@ -37,7 +35,6 @@ internal static class CombatPredictionRefreshController
         CombatManager.Instance.CombatEnded += OnCombatEnded;
         CombatManager.Instance.StateTracker.CombatStateChanged += OnCombatStateChanged;
         RunManager.Instance.ActionQueueSet.ActionQueueChanged += OnActionQueueChanged;
-        ModSettingsBindingWriteEvents.ValueWritten += OnSettingsValueWritten;
 
         _isSubscribed = true;
         RefreshSafely();
@@ -56,7 +53,6 @@ internal static class CombatPredictionRefreshController
         CombatManager.Instance.CombatEnded -= OnCombatEnded;
         CombatManager.Instance.StateTracker.CombatStateChanged -= OnCombatStateChanged;
         RunManager.Instance.ActionQueueSet.ActionQueueChanged -= OnActionQueueChanged;
-        ModSettingsBindingWriteEvents.ValueWritten -= OnSettingsValueWritten;
 
         _isSubscribed = false;
         Cleanup();
@@ -67,6 +63,16 @@ internal static class CombatPredictionRefreshController
 
     public static void OnEndButtonUnfocus() =>
         RunSafely(() => CombatPredictionDisplay.SetEndTurnButton(null));
+
+    public static void RefreshForSettingsChange()
+    {
+        if (!_isSubscribed)
+        {
+            return;
+        }
+
+        RefreshSafely();
+    }
 
     private static void RunSafely(Action refresh)
     {
@@ -175,30 +181,4 @@ internal static class CombatPredictionRefreshController
     private static void OnCombatEnded(CombatRoom _) => Cleanup();
 
     private static void OnCombatStateChanged(CombatState _) => RefreshSafely();
-
-    private static void OnSettingsValueWritten(IModSettingsBinding binding)
-    {
-        if (IsHealthBarColorBinding(binding))
-        {
-            DamagePredictionHealthBarForecast.RefreshActiveForecasts();
-        }
-        else if (IsDisplayModeBinding(binding))
-        {
-            RunSafely(CombatPredictionDisplay.RefreshEndTurnDisplay);
-        }
-        else
-        {
-            RefreshSafely();
-        }
-    }
-
-    private static bool IsHealthBarColorBinding(IModSettingsBinding binding) =>
-        ReferenceEquals(binding, SettingsUiBindings.DamagePredictionHealthBarColor) ||
-        ReferenceEquals(binding, SettingsUiBindings.EnemyTurnDamageHealthBarColor);
-
-    private static bool IsDisplayModeBinding(IModSettingsBinding binding) =>
-        ReferenceEquals(binding, SettingsUiBindings.EndTurnDamageIndicatorDisplayMode) ||
-        ReferenceEquals(binding, SettingsUiBindings.EndTurnHealthBarForecastDisplayMode) ||
-        ReferenceEquals(binding, SettingsUiBindings.EndTurnCardHighlightDisplayMode) ||
-        ReferenceEquals(binding, SettingsUiBindings.CardHighlightSourceIconsEnabled);
 }

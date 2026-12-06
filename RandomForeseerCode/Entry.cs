@@ -53,7 +53,7 @@ public partial class Entry
         ModTelemetry.Register();
         SettingsBootstrap.Register();
         ModSettingsLoggingController.Register();
-        CombatCardPredictionSettingsController.Register();
+        PredictionSettingsController.Register();
         RitsuLibFramework.RegisterHealthBarForecast<DamagePredictionHealthBarForecastSource>(ModId);
 
         var harmony = new Harmony($"{ModId}.Harmony");
