@@ -27,6 +27,9 @@
 - 战斗状态变化时，当前卡牌或药水的预测会自动刷新。<br>
   Active card and potion previews now update when combat state changes.
 
+- 玩家头顶的伤害预测提示现在更贴近角色立绘。<br>
+  Damage prediction indicators above players now sit closer to their character art.
+
 - 修正部分卡牌出牌预览中的条件效果、格挡次数和攻击目标。<br>
   Fixed conditional effects, repeated Block gains, and attack targets in previews for several cards.
 

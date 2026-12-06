@@ -13,7 +13,7 @@ namespace RandomForeseer.InCombat.UI;
 
 internal static class CombatPredictionOverlay
 {
-    private const float IntentGap = 6f;
+    private const float IndicatorGap = 6f;
     private const float OrbAvoidanceGap = 8f;
 
     private static readonly Dictionary<Creature, NCombatPredictionDamageIndicator> Indicators = [];
@@ -112,9 +112,12 @@ internal static class CombatPredictionOverlay
     private static Vector2 GetIndicatorPosition(NCreature creatureNode, Vector2 indicatorSize)
     {
         var intentRect = creatureNode.IntentContainer.GetGlobalRect();
+        var anchorTop = creatureNode.Entity.IsPlayer
+            ? creatureNode.Hitbox.GetGlobalRect().Position.Y
+            : intentRect.Position.Y;
         var position = new Vector2(
             intentRect.GetCenter().X - indicatorSize.X / 2f,
-            intentRect.Position.Y - indicatorSize.Y - IntentGap);
+            anchorTop - indicatorSize.Y - IndicatorGap);
 
         if (creatureNode.OrbManager is { } orbManager)
         {
