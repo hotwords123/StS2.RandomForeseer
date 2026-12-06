@@ -10,7 +10,7 @@ using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using RandomForeseer.Common.HoverTips;
 using RandomForeseer.Data;
 
-namespace RandomForeseer.InCombat;
+namespace RandomForeseer.InCombat.Controllers;
 
 internal static class CombatCardPredictionController
 {

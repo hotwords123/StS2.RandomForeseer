@@ -1,6 +1,7 @@
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
+using RandomForeseer.InCombat.Controllers;
 
 namespace RandomForeseer.InCombat.Patches;
 

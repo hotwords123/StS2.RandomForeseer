@@ -1,5 +1,6 @@
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Nodes.Potions;
+using RandomForeseer.InCombat.Controllers;
 using RandomForeseer.Telemetry;
 
 namespace RandomForeseer.InCombat.Patches;

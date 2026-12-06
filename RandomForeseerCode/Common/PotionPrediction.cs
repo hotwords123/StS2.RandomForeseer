@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Models.Potions;
 using RandomForeseer.Common.HoverTips;
 using RandomForeseer.Data;
 using RandomForeseer.InCombat;
+using RandomForeseer.InCombat.Controllers;
 using RandomForeseer.InCombat.Extensions;
 using RandomForeseer.InCombat.Mirrors.Potions.OnUse;
 using RandomForeseer.Telemetry;

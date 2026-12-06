@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Potions;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.InCombat;
+using RandomForeseer.InCombat.Controllers;
 
 namespace RandomForeseer.Common.HoverTips;
 

@@ -9,7 +9,7 @@ using RandomForeseer.Common.HoverTips;
 using RandomForeseer.Data;
 using RandomForeseer.InCombat.Extensions;
 
-namespace RandomForeseer.InCombat;
+namespace RandomForeseer.InCombat.Controllers;
 
 /// <summary>Owns combat potion hover, use, targeting, and presentation sessions.</summary>
 internal static class CombatPotionPredictionController

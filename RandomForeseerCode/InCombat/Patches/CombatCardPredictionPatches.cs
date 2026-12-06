@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using RandomForeseer.InCombat.Controllers;
 using RandomForeseer.Telemetry;
 
 namespace RandomForeseer.InCombat.Patches;

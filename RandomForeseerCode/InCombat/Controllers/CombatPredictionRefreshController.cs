@@ -12,7 +12,7 @@ using RandomForeseer.Settings;
 using RandomForeseer.Telemetry;
 using STS2RitsuLib.Settings;
 
-namespace RandomForeseer.InCombat;
+namespace RandomForeseer.InCombat.Controllers;
 
 /// <summary>Schedules combat prediction refreshes for the lifetime of the combat room.</summary>
 internal static class CombatPredictionRefreshController

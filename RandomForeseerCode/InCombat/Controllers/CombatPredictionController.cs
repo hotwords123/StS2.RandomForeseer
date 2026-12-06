@@ -1,6 +1,6 @@
 using MegaCrit.Sts2.Core.Combat;
 
-namespace RandomForeseer.InCombat;
+namespace RandomForeseer.InCombat.Controllers;
 
 /// <summary>Owns the active interaction and publishes its result alongside the independent end-turn forecast.</summary>
 internal static class CombatPredictionController

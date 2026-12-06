@@ -3,7 +3,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using RandomForeseer.Telemetry;
 
-namespace RandomForeseer.InCombat;
+namespace RandomForeseer.InCombat.Controllers;
 
 /// <summary>Describes which interaction owns a combat prediction session's presentation.</summary>
 internal enum CombatInteractionMode

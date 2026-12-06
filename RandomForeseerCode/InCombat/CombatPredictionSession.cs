@@ -1,4 +1,5 @@
 using MegaCrit.Sts2.Core.Combat;
+using RandomForeseer.InCombat.Controllers;
 using RandomForeseer.InCombat.Simulation;
 
 namespace RandomForeseer.InCombat;
