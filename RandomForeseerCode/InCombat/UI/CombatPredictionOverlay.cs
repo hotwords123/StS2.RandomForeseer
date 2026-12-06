@@ -7,8 +7,9 @@ using MegaCrit.Sts2.Core.Nodes.Orbs;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using RandomForeseer.Common;
 using RandomForeseer.InCombat.Nodes;
+using RandomForeseer.InCombat.Projection;
 
-namespace RandomForeseer.InCombat;
+namespace RandomForeseer.InCombat.UI;
 
 internal static class CombatPredictionOverlay
 {

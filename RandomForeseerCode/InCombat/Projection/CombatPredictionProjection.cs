@@ -4,7 +4,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using RandomForeseer.Common;
 
-namespace RandomForeseer.InCombat;
+namespace RandomForeseer.InCombat.Projection;
 
 /// <summary>
 /// Contains the presentation payload produced from one unified combat-action simulation.
@@ -42,6 +42,8 @@ internal sealed class CombatActionPredictionProjection(
 
     public IPredictionRisk Risk => Action.Risk;
 }
+
+internal sealed record CardHighlight(IReadOnlyList<AbstractModel> Sources);
 
 internal sealed record DamageProjection(DamagePrediction DamagePrediction, IPredictionRisk Risk);
 

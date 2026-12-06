@@ -3,13 +3,14 @@ using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using RandomForeseer.Data;
 using RandomForeseer.InCombat.Extensions;
+using RandomForeseer.InCombat.Projection;
 
-namespace RandomForeseer.InCombat;
+namespace RandomForeseer.InCombat.UI;
 
 /// <summary>
 /// Selects which prediction to show on each shared combat UI surface.
 /// </summary>
-internal static class CombatPredictionProjectionController
+internal static class CombatPredictionDisplay
 {
     private static CombatActionPredictionProjection? _actionProjection;
     private static CombatPredictionProjection? _endTurnProjection;

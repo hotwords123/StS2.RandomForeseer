@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.InCombat.Extensions;
+using RandomForeseer.InCombat.UI;
 using RandomForeseer.Settings;
 using RandomForeseer.Telemetry;
 using STS2RitsuLib.Settings;
@@ -62,10 +63,10 @@ internal static class CombatPredictionRefreshController
     }
 
     public static void OnEndButtonFocus(NEndTurnButton button) =>
-        RunSafely(() => CombatPredictionProjectionController.SetEndTurnButton(button));
+        RunSafely(() => CombatPredictionDisplay.SetEndTurnButton(button));
 
     public static void OnEndButtonUnfocus() =>
-        RunSafely(() => CombatPredictionProjectionController.SetEndTurnButton(null));
+        RunSafely(() => CombatPredictionDisplay.SetEndTurnButton(null));
 
     private static void RunSafely(Action refresh)
     {
@@ -111,7 +112,7 @@ internal static class CombatPredictionRefreshController
     private static void Cleanup()
     {
         Clear();
-        CombatPredictionProjectionController.SetEndTurnButton(null);
+        CombatPredictionDisplay.SetEndTurnButton(null);
     }
 
     private static bool ShouldDeferRefresh()
@@ -183,7 +184,7 @@ internal static class CombatPredictionRefreshController
         }
         else if (IsDisplayModeBinding(binding))
         {
-            RunSafely(CombatPredictionProjectionController.RefreshEndTurnDisplay);
+            RunSafely(CombatPredictionDisplay.RefreshEndTurnDisplay);
         }
         else
         {

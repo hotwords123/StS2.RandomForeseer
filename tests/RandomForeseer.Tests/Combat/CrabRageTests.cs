@@ -1,6 +1,5 @@
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
-using RandomForeseer.InCombat;
 using RandomForeseer.InCombat.Mirrors;
 using RandomForeseer.InCombat.Mirrors.Hooks.Death;
 using RandomForeseer.InCombat.Simulation;

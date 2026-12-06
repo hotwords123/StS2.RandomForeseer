@@ -10,6 +10,7 @@ using MegaCrit.Sts2.Core.Nodes.Screens.CardLibrary;
 using RandomForeseer.Common;
 using RandomForeseer.Data;
 using RandomForeseer.InCombat.Extensions;
+using RandomForeseer.InCombat.Simulation;
 using RandomForeseer.Telemetry;
 
 namespace RandomForeseer.InCombat;

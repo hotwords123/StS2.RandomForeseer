@@ -6,7 +6,7 @@ using RandomForeseer.InCombat.Extensions;
 using RandomForeseer.InCombat.Simulation;
 using RandomForeseer.Localization;
 
-namespace RandomForeseer.InCombat;
+namespace RandomForeseer.InCombat.Projection;
 
 /// <summary>
 /// Collects causal lines for projected combat effects.

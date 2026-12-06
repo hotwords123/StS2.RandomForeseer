@@ -4,9 +4,10 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using RandomForeseer.Common;
 using RandomForeseer.Common.HoverTips;
+using RandomForeseer.InCombat.Projection;
 using RandomForeseer.Localization;
 
-namespace RandomForeseer.InCombat;
+namespace RandomForeseer.InCombat.UI;
 
 internal static class EndTurnPredictionCreatureHoverTips
 {

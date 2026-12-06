@@ -2,6 +2,7 @@ using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Players;
 using RandomForeseer.Data;
+using RandomForeseer.InCombat.Projection;
 using RandomForeseer.InCombat.Simulation;
 using RandomForeseer.Telemetry;
 

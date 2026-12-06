@@ -3,7 +3,7 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Modding;
 using RandomForeseer.Data;
-using RandomForeseer.InCombat;
+using RandomForeseer.InCombat.UI;
 using RandomForeseer.Integrations.LemonSpire;
 using RandomForeseer.Localization;
 using RandomForeseer.Settings;

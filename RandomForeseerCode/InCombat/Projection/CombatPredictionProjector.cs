@@ -11,7 +11,7 @@ using RandomForeseer.Data;
 using RandomForeseer.InCombat.Extensions;
 using RandomForeseer.InCombat.Simulation;
 
-namespace RandomForeseer.InCombat;
+namespace RandomForeseer.InCombat.Projection;
 
 /// <summary>
 /// Streams completed combat prediction history into hover tips, damage, and card highlights.

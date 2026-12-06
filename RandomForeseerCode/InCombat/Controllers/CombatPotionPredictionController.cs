@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Nodes.Potions;
 using RandomForeseer.Common.HoverTips;
 using RandomForeseer.Data;
 using RandomForeseer.InCombat.Extensions;
+using RandomForeseer.InCombat.Projection;
 
 namespace RandomForeseer.InCombat.Controllers;
 

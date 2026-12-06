@@ -1,6 +1,6 @@
 using Godot;
 using MegaCrit.Sts2.Core.HoverTips;
-using RandomForeseer.InCombat;
+using RandomForeseer.InCombat.UI;
 using RandomForeseer.Integrations.LemonSpire;
 using RandomForeseer.OutOfCombat;
 using RandomForeseer.Telemetry;

@@ -1,8 +1,7 @@
 using MegaCrit.Sts2.Core.Combat;
 using RandomForeseer.InCombat.Controllers;
-using RandomForeseer.InCombat.Simulation;
 
-namespace RandomForeseer.InCombat;
+namespace RandomForeseer.InCombat.Simulation;
 
 /// <summary>Owns the legacy simulator for one synchronous prediction and its result projection.</summary>
 /// <remarks>

@@ -5,11 +5,10 @@ using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using RandomForeseer.Common;
 using RandomForeseer.Data;
+using RandomForeseer.InCombat.Projection;
 using RandomForeseer.Telemetry;
 
-namespace RandomForeseer.InCombat;
-
-internal sealed record CardHighlight(IReadOnlyList<AbstractModel> Sources);
+namespace RandomForeseer.InCombat.UI;
 
 /// <summary>Displays prediction highlights and source icons on the supplied hand cards.</summary>
 internal static class CombatPredictionCardHighlight

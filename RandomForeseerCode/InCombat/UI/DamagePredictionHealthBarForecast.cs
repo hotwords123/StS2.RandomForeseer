@@ -7,9 +7,10 @@ using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Multiplayer;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using RandomForeseer.Data;
+using RandomForeseer.InCombat.Projection;
 using STS2RitsuLib.Combat.HealthBars;
 
-namespace RandomForeseer.InCombat;
+namespace RandomForeseer.InCombat.UI;
 
 internal sealed class DamagePredictionHealthBarForecastSource : IHealthBarForecastSource
 {

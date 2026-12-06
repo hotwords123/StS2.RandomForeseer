@@ -10,6 +10,7 @@ using MegaCrit.Sts2.Core.Models.Relics;
 using RandomForeseer.Common;
 using RandomForeseer.Data;
 using RandomForeseer.InCombat.Extensions;
+using RandomForeseer.InCombat.Projection;
 using RandomForeseer.InCombat.Simulation;
 using RandomForeseer.Telemetry;
 

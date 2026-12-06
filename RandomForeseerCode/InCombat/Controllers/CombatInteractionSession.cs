@@ -1,6 +1,7 @@
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using RandomForeseer.InCombat.Projection;
 using RandomForeseer.Telemetry;
 
 namespace RandomForeseer.InCombat.Controllers;

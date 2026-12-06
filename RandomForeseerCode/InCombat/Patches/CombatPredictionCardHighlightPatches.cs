@@ -1,5 +1,6 @@
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
+using RandomForeseer.InCombat.UI;
 using RandomForeseer.Telemetry;
 
 namespace RandomForeseer.InCombat.Patches;

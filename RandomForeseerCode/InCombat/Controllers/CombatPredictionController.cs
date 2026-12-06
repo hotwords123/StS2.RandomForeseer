@@ -1,4 +1,6 @@
 using MegaCrit.Sts2.Core.Combat;
+using RandomForeseer.InCombat.Projection;
+using RandomForeseer.InCombat.UI;
 
 namespace RandomForeseer.InCombat.Controllers;
 
@@ -67,5 +69,5 @@ internal static class CombatPredictionController
     }
 
     private static void Publish() =>
-        CombatPredictionProjectionController.SetPredictions(Session?.Projection, _endTurn);
+        CombatPredictionDisplay.SetPredictions(Session?.Projection, _endTurn);
 }

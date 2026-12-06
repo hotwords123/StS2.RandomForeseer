@@ -3,7 +3,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
 
-namespace RandomForeseer.InCombat;
+namespace RandomForeseer.InCombat.UI;
 
 internal static class EndTurnButtonHoverTips
 {

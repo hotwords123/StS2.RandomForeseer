@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using RandomForeseer.Common.HoverTips;
 using RandomForeseer.Data;
+using RandomForeseer.InCombat.Projection;
 
 namespace RandomForeseer.InCombat.Controllers;
 

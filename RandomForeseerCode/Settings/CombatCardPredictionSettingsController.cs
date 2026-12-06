@@ -1,9 +1,8 @@
 using RandomForeseer.Data;
 using RandomForeseer.InCombat.Mirrors.Cards.OnPlay;
-using RandomForeseer.Settings;
 using STS2RitsuLib.Settings;
 
-namespace RandomForeseer.InCombat;
+namespace RandomForeseer.Settings;
 
 /// <summary>
 /// Synchronizes live combat-card prediction policies that are owned by the settings page.
