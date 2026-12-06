@@ -112,7 +112,7 @@
 
   "header.frozen_eye_predictions.label": "Frozen Eye",
   "toggle.frozen_eye_enabled.label": "Enable Frozen Eye",
-  "toggle.frozen_eye_enabled.description": "When enabled, cards are shown in their actual draw order when viewing the Draw Pile during combat.",
+  "toggle.frozen_eye_enabled.description": "When enabled, cards are shown in actual draw order when viewing or selecting from the draw pile during combat.",
   "toggle.shuffle_prediction_enabled.label": "Predict post-shuffle order",
   "toggle.shuffle_prediction_enabled.description": "When enabled, the Frozen Eye Draw Pile view previews the post-shuffle draw order if you empty the Draw Pile during the current turn.",
 

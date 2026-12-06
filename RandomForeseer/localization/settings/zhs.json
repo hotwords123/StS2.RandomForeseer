@@ -112,7 +112,7 @@
 
   "header.frozen_eye_predictions.label": "冻结之眼",
   "toggle.frozen_eye_enabled.label": "启用冻结之眼",
-  "toggle.frozen_eye_enabled.description": "启用后，战斗中查看抽牌堆时，卡牌将按实际抽牌顺序显示。",
+  "toggle.frozen_eye_enabled.description": "启用后，战斗中查看抽牌堆或从中选牌时，卡牌将按实际抽牌顺序显示。",
   "toggle.shuffle_prediction_enabled.label": "预测洗牌后牌序",
   "toggle.shuffle_prediction_enabled.description": "启用后，冻结之眼抽牌堆界面会预览当前回合内将抽牌堆抽空后弃牌堆洗入抽牌堆的顺序。",
 

@@ -16,6 +16,9 @@
 - 事件选项预测现在可以按事件单独开关。<br>
   Event option predictions can now be toggled individually.
 
+- 开启冻结之眼后，从抽牌堆选牌时也会按实际抽牌顺序显示候选牌。<br>
+  With Frozen Eye enabled, cards offered for selection from the draw pile appear in actual draw order.
+
 ### fix
 
 - 战斗状态变化时，当前卡牌或药水的预测会自动刷新。<br>

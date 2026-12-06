@@ -29,7 +29,7 @@ The Workshop package automatically loads the newest compatible Mod version for t
 
 - **Combat transform prediction**: shows the cards that Entropy will transform selected hand cards into during combat.
 - **End-turn effect prediction**: shows end-turn damage effects and card selection results during the player turn. Hover over a target creature or damage icon to see per-hit damage sources.
-- **Frozen Eye**: shows the combat draw pile in actual draw order when opened, and previews the discard pile order after shuffle during the player's turn.
+- **Frozen Eye**: displays cards in actual draw order when viewing or selecting from the draw pile in combat. Viewing the draw pile during the player's turn can also preview the order after the discard pile is shuffled in.
 - **Combat card generation prediction**: shows predicted generated cards when hovering supported random-card generators in hand during combat.
 - **Card draw prediction**: shows cards drawn by supported card-play effects, including cards after shuffle.
 - **Combat card selection prediction**: shows or highlights existing cards that supported combat card-selection effects will select when hovering cards in hand or card-play targets; predictions that may be shifted by side effects show a warning that can be disabled.

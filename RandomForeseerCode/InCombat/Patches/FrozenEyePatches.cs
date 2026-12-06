@@ -4,10 +4,13 @@ using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Localization;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Screens;
+using MegaCrit.Sts2.Core.Nodes.Screens.CardLibrary;
+using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
 using RandomForeseer.Data;
 using RandomForeseer.Localization;
 using RandomForeseer.Telemetry;
@@ -85,6 +88,58 @@ internal static class FrozenEyeCardPileScreenPatches
 
             FrozenEyeDrawPileView.TryRefresh(screen);
         }
+    }
+}
+
+[HarmonyPatch(typeof(NCombatPileCardSelectScreen), "UpdatePileContents")]
+internal static class FrozenEyeDrawPileSelectionPatch
+{
+    private static IEnumerable<CodeInstruction> Transpiler(
+        IEnumerable<CodeInstruction> instructions,
+        MethodBase original)
+    {
+        var instructionList = instructions.ToList();
+
+        try
+        {
+            var rewriter = HarmonyIlRewriter.From(instructionList, original);
+            var fromMethod = AccessTools.Method(typeof(NCardGrid), nameof(NCardGrid.SetCards));
+            var toMethod = AccessTools.Method(typeof(FrozenEyeDrawPileSelectionPatch), nameof(SetSelectionCards));
+            rewriter
+                .ReplaceCall(
+                    "show draw pile selection in draw order",
+                    fromMethod,
+                    toMethod,
+                    alreadySatisfied: code => code.Any(HarmonyIl.IsCall(toMethod)))
+                .RequireExactSitesOrAlreadySatisfied();
+
+            return rewriter.InstructionsChecked("Frozen Eye draw pile selection");
+        }
+        catch (Exception ex)
+        {
+            Entry.Logger.Error($"Frozen Eye draw pile selection transpiler failed for {original.FullDescription()}: {ex}");
+            ModTelemetry.CaptureException(
+                ex,
+                "frozen_eye_patch",
+                "rewrite_draw_pile_selection",
+                TelemetryContext.ForMethod(original));
+            return instructionList;
+        }
+    }
+
+    private static void SetSelectionCards(
+        NCardGrid grid,
+        IReadOnlyList<CardModel> cards,
+        PileType pileType,
+        List<SortingOrders> sortingPriority,
+        Task? taskToWaitOn)
+    {
+        if (pileType == PileType.Draw && ModData.Settings is { IsPredictionEnabled: true, FrozenEyeEnabled: true })
+        {
+            sortingPriority = [SortingOrders.Ascending];
+        }
+
+        grid.SetCards(cards, pileType, sortingPriority, taskToWaitOn);
     }
 }
 
