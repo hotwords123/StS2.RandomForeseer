@@ -9,25 +9,21 @@ namespace RandomForeseer.InCombat;
 /// <summary>
 /// Contains the presentation payload produced from one unified combat-action simulation.
 /// </summary>
-internal sealed class CombatPredictionProjection(
-    IReadOnlyList<IHoverTip> hoverTips,
-    DamagePrediction damagePrediction,
-    IReadOnlyDictionary<CardModel, CardHighlight> cardHighlights,
-    IPredictionRisk risk,
-    bool isTruncated)
+internal sealed class CombatPredictionProjection
 {
     /// <summary>Ordered prediction tips before the game separates text and card containers.</summary>
-    public IReadOnlyList<IHoverTip> HoverTips { get; } = hoverTips;
+    public required IReadOnlyList<IHoverTip> HoverTips { get; init; }
 
-    public DamagePrediction DamagePrediction { get; } = damagePrediction;
+    /// <summary>Projected damage grouped by target.</summary>
+    public required DamagePrediction DamagePrediction { get; init; }
 
     /// <summary>Selected original cards mapped to their direct effect sources, deduplicated by model ID.</summary>
-    public IReadOnlyDictionary<CardModel, CardHighlight> CardHighlights { get; } = cardHighlights;
+    public required IReadOnlyDictionary<CardModel, CardHighlight> CardHighlights { get; init; }
 
     /// <summary>Shared risk accumulated through the completion boundaries of accepted results.</summary>
-    public IPredictionRisk Risk { get; } = risk;
+    public required IPredictionRisk Risk { get; init; }
 
-    public bool IsTruncated { get; } = isTruncated;
+    public required bool IsTruncated { get; init; }
 }
 
 internal sealed class CombatActionPredictionProjection(
@@ -74,7 +70,10 @@ internal sealed class DamagePrediction(IReadOnlyList<DamagePredictionTarget> tar
 
         var targets = Targets.Concat(next.Targets)
             .GroupBy(target => target.Target)
-            .Select(group => new DamagePredictionTarget(group.Key, [.. group.SelectMany(target => target.DamageLines)]));
+            .Select(group => new DamagePredictionTarget(
+                group.Key,
+                [.. group.SelectMany(target => target.DamageLines)],
+                group.Select(target => target.DoomAmount).LastOrDefault(amount => amount != null)));
         return new DamagePrediction([.. targets]);
     }
 }
@@ -82,11 +81,16 @@ internal sealed class DamagePrediction(IReadOnlyList<DamagePredictionTarget> tar
 /// <summary>
 /// Contains the ordered damage lines projected for one creature.
 /// </summary>
-internal sealed class DamagePredictionTarget(Creature target, IReadOnlyList<DamagePredictionLine> lines)
+internal sealed class DamagePredictionTarget(
+    Creature target,
+    IReadOnlyList<DamagePredictionLine> lines,
+    int? doomAmount)
 {
     public Creature Target { get; } = target;
 
     public IReadOnlyList<DamagePredictionLine> DamageLines { get; } = lines;
+
+    public int? DoomAmount { get; } = doomAmount;
 
     public decimal TotalDamage => DamageLines.Sum(static line => line.Damage);
 

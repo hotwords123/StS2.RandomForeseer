@@ -22,10 +22,18 @@ internal sealed class DamagePredictionHealthBarForecastSource : IHealthBarForeca
 internal static class DamagePredictionHealthBarForecast
 {
     // Null delegates to the native preview. A projected poison hit can deal zero HP damage.
-    private readonly record struct Forecast(int PlayerTurnDamage, int EnemyTurnDamage, int? PoisonDamage);
+    private readonly record struct Forecast(
+        int PlayerTurnDamage,
+        int EnemyTurnDamage,
+        int? PoisonDamage,
+        int? DoomAmount)
+    {
+        public static Forecast Empty { get; } = new(0, 0, null, null);
+    }
 
     private static readonly Color PoisonLethalTextColor = new("76FF40");
     private static readonly Color PoisonOverlayColor = new("79C03C");
+    private static readonly Color DoomLethalTextColor = new("FB8DFF");
     private static readonly Dictionary<Creature, Forecast> Forecasts = [];
 
     public static IEnumerable<HealthBarForecastSegment> GetSegments(HealthBarForecastContext context)
@@ -64,6 +72,22 @@ internal static class DamagePredictionHealthBarForecast
                 HealthBarForecastGrowthDirection.FromRight,
                 HealthBarForecastOrder.ForSideTurnStart(context.Creature, CombatSide.Enemy));
         }
+
+        // RitsuLib's left segment uses DoomForeground as its template. Both start at zero HP,
+        // so project the total threshold and reuse the native shader and tint.
+        var creature = context.Creature;
+        if (forecast.DoomAmount > creature.GetPowerAmount<DoomPower>() &&
+            NCombatRoom.Instance?.GetCreatureNode(creature)?._stateDisplay._healthBar._doomForeground is { } doom)
+        {
+            yield return new HealthBarForecastSegment(
+                forecast.DoomAmount.Value,
+                DoomLethalTextColor,
+                HealthBarForecastGrowthDirection.FromLeft,
+                order: 0,
+                doom.Material,
+                doom.SelfModulate,
+                HealthBarForecastLeftOriginLayout.OverlapFromOrigin);
+        }
     }
 
     public static int? GetPoisonDamage(Creature creature) => Forecasts.GetValueOrDefault(creature).PoisonDamage;
@@ -97,9 +121,10 @@ internal static class DamagePredictionHealthBarForecast
                 }
             }
 
-            if (playerTurnDamage > 0 || enemyTurnDamage > 0 || poisonDamage != null)
+            var forecast = new Forecast(playerTurnDamage, enemyTurnDamage, poisonDamage, target.DoomAmount);
+            if (forecast != Forecast.Empty)
             {
-                Forecasts[target.Target] = new Forecast(playerTurnDamage, enemyTurnDamage, poisonDamage);
+                Forecasts[target.Target] = forecast;
             }
         }
 

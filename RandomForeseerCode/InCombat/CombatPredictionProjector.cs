@@ -33,6 +33,7 @@ internal sealed class CombatPredictionProjector
     private readonly List<IHoverTip> _hoverTips = [];
     private readonly Dictionary<CardModel, List<AbstractModel>> _cardHighlightSources = [];
     private readonly Dictionary<Creature, List<DamagePredictionLine>> _damageLines = [];
+    private readonly Dictionary<Creature, int> _doomAmounts = [];
     private readonly List<CombatPredictionHistoryEntry> _relevantEntries = [];
 
     // Once an entry owned by a nested action triggers the chained-prediction gate, no later entry may contribute.
@@ -151,6 +152,10 @@ internal sealed class CombatPredictionProjector
         Register<CombatPredictionOrbChanneledEntry>(
             HandleOrbChanneled,
             settings.CombatOrbGenerationPredictionEnabled);
+
+        Register<CombatPredictionPowerReceivedEntry>(
+            HandlePowerReceived,
+            settings.CombatDamagePredictionEnabled);
 
         RegisterDamageRules(settings);
     }
@@ -350,6 +355,23 @@ internal sealed class CombatPredictionProjector
         return entry;
     }
 
+    private CombatPredictionHistoryEntry? HandlePowerReceived(CombatPredictionPowerReceivedEntry entry)
+    {
+        if (entry.Power is not DoomPower doom || (int)entry.Amount == 0)
+        {
+            return null;
+        }
+
+        var owner = doom.Owner;
+        if (!_doomAmounts.TryGetValue(owner, out var amount))
+        {
+            amount = owner.GetPowerAmount<DoomPower>();
+        }
+
+        _doomAmounts[owner] = amount + (int)entry.Amount;
+        return entry;
+    }
+
     private CombatPredictionHistoryEntry? HandleDamage(CombatPredictionDamageReceivedEntry entry)
     {
         return AddDamageLine(
@@ -367,11 +389,15 @@ internal sealed class CombatPredictionProjector
 
     private DamagePrediction BuildDamagePrediction()
     {
-        return _damageLines.Count == 0
-            ? DamagePrediction.Empty
-            : new DamagePrediction([
-                .. _damageLines.Select(pair => new DamagePredictionTarget(pair.Key, pair.Value))
-            ]);
+        return new DamagePrediction([
+            .. _damageLines.Keys
+                .Concat(_doomAmounts.Keys)
+                .Distinct()
+                .Select(creature => new DamagePredictionTarget(
+                    creature,
+                    _damageLines.TryGetValue(creature, out var lines) ? lines : [],
+                    _doomAmounts.TryGetValue(creature, out var doom) ? doom : null))
+        ]);
     }
 
     private CombatPredictionHistoryEntry? AddDamageLine(
@@ -426,12 +452,14 @@ internal sealed class CombatPredictionProjector
 
         _hoverTips.AddRange(risk.ToHoverTips());
 
-        return new CombatPredictionProjection(
-            _hoverTips,
-            damagePrediction,
-            cardHighlights,
-            risk,
-            _projectionTruncated);
+        return new CombatPredictionProjection
+        {
+            HoverTips = _hoverTips,
+            DamagePrediction = damagePrediction,
+            CardHighlights = cardHighlights,
+            Risk = risk,
+            IsTruncated = _projectionTruncated
+        };
     }
 
     private void AddHoverTip(IHoverTip hoverTip)

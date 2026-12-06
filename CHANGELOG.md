@@ -7,6 +7,9 @@
 - 出牌预测现在支持更多卡牌施加的能力。<br>
   Card previews now account for powers applied by more cards.
 
+- 血条现在会预览出牌后增加的灾厄层数。<br>
+  Health bars now preview the Doom a card would add.
+
 - 新增结束回合后的敌方伤害预测。预览出牌或使用药水时，血条也会显示随后立即结束回合的伤害。支持自定义玩家回合与敌方回合的血条伤害预览颜色。<br>
   Preview incoming enemy damage after ending your turn. Card and potion previews also show damage on health bars if you end your turn immediately after playing the card or using the potion. You can customize the health bar damage preview colors for player and enemy turns separately.
 
