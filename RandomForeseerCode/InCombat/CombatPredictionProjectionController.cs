@@ -11,11 +11,11 @@ namespace RandomForeseer.InCombat;
 /// </summary>
 internal static class CombatPredictionProjectionController
 {
-    private static CombatPredictionProjection? _actionProjection;
+    private static CombatActionPredictionProjection? _actionProjection;
     private static CombatPredictionProjection? _endTurnProjection;
     private static NEndTurnButton? _focusedEndTurnButton;
 
-    public static void SetPredictions(CombatPredictionProjection? action, CombatPredictionProjection? endTurn)
+    public static void SetPredictions(CombatActionPredictionProjection? action, CombatPredictionProjection? endTurn)
     {
         var actionChanged = !ReferenceEquals(_actionProjection, action);
         var endTurnChanged = !ReferenceEquals(_endTurnProjection, endTurn);
@@ -101,45 +101,46 @@ internal static class CombatPredictionProjectionController
 
     private static void RefreshDamage()
     {
-        var action = _actionProjection;
         var settings = ModData.Settings;
-        var indicator = action ?? (ShouldShow(settings.EndTurnDamageIndicatorDisplayMode) ? _endTurnProjection : null);
-        var healthBarTurnEnd = action switch
+        if (_actionProjection is { } action)
         {
-            CombatPredictionProjectionWithTurnEnd continued => continued.TurnEndDamage.DamagePrediction,
-            null when ShouldShow(settings.EndTurnHealthBarForecastDisplayMode) => _endTurnProjection?.DamagePrediction,
-            _ => null
-        };
-        var immediate = action?.DamagePrediction ?? DamagePrediction.Empty;
-        var healthBar = healthBarTurnEnd == null ? immediate : immediate.FollowedBy(healthBarTurnEnd);
+            var healthBar = action.TurnEnd != null
+                ? action.DamagePrediction.FollowedBy(action.TurnEnd.DamagePrediction)
+                : action.DamagePrediction;
 
-        if (action == null && _endTurnProjection != null)
+            EndTurnPredictionCreatureHoverTips.Clear();
+            CombatPredictionOverlay.Show(action.DamagePrediction, action.Risk);
+            DamagePredictionHealthBarForecast.Set(healthBar);
+        }
+        else if (_endTurnProjection is { } endTurn)
         {
-            EndTurnPredictionCreatureHoverTips.Set(_endTurnProjection.DamagePrediction, _endTurnProjection.Risk);
+            EndTurnPredictionCreatureHoverTips.Set(endTurn.DamagePrediction, endTurn.Risk);
+
+            if (ShouldShow(settings.EndTurnDamageIndicatorDisplayMode))
+            {
+                CombatPredictionOverlay.Show(
+                    endTurn.DamagePrediction,
+                    endTurn.Risk,
+                    EndTurnPredictionCreatureHoverTips.GetHoverTips);
+            }
+            else
+            {
+                CombatPredictionOverlay.Clear();
+            }
+
+            if (ShouldShow(settings.EndTurnHealthBarForecastDisplayMode))
+            {
+                DamagePredictionHealthBarForecast.Set(endTurn.DamagePrediction);
+            }
+            else
+            {
+                DamagePredictionHealthBarForecast.Clear();
+            }
         }
         else
         {
             EndTurnPredictionCreatureHoverTips.Clear();
-        }
-
-        if (indicator is { DamagePrediction.HasTargets: true })
-        {
-            CombatPredictionOverlay.Show(
-                indicator.DamagePrediction,
-                indicator.Risk,
-                action == null ? EndTurnPredictionCreatureHoverTips.GetHoverTips : null);
-        }
-        else
-        {
             CombatPredictionOverlay.Clear();
-        }
-
-        if (healthBar.HasTargets)
-        {
-            DamagePredictionHealthBarForecast.Set(healthBar);
-        }
-        else
-        {
             DamagePredictionHealthBarForecast.Clear();
         }
     }

@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
+using RandomForeseer.InCombat.Extensions;
 using RandomForeseer.Settings;
 using RandomForeseer.Telemetry;
 using STS2RitsuLib.Settings;
@@ -83,7 +84,9 @@ internal static class CombatPredictionRefreshController
 
     private static void Refresh()
     {
-        if (NCombatRoom.Instance == null || !CombatManager.Instance.IsInProgress)
+        if (NCombatRoom.Instance == null || !CombatManager.Instance.IsInProgress ||
+            CombatManager.Instance.LiveCombatState is not { } combatState ||
+            !combatState.IsPlayerPlayPhase())
         {
             Clear();
             return;
@@ -96,7 +99,7 @@ internal static class CombatPredictionRefreshController
         }
 
         _refreshPendingSinceMs = null;
-        CombatPredictionController.RefreshCombat();
+        CombatPredictionController.RefreshCombat(combatState);
     }
 
     private static void Clear()

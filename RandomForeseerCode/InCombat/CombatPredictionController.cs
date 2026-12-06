@@ -1,3 +1,5 @@
+using MegaCrit.Sts2.Core.Combat;
+
 namespace RandomForeseer.InCombat;
 
 /// <summary>Owns the active interaction and publishes its result alongside the independent end-turn forecast.</summary>
@@ -41,13 +43,13 @@ internal static class CombatPredictionController
         Publish();
     }
 
-    public static void RefreshCombat()
+    public static void RefreshCombat(CombatState combatState)
     {
         _endTurn = null;
         try
         {
             Session?.Refresh();
-            _endTurn = EndTurnPrediction.Predict();
+            _endTurn = EndTurnPrediction.Predict(combatState);
         }
         finally
         {

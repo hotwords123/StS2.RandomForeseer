@@ -1,8 +1,53 @@
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
+using RandomForeseer.Common;
 
 namespace RandomForeseer.InCombat;
+
+/// <summary>
+/// Contains the presentation payload produced from one unified combat-action simulation.
+/// </summary>
+internal sealed class CombatPredictionProjection(
+    IReadOnlyList<IHoverTip> hoverTips,
+    DamagePrediction damagePrediction,
+    IReadOnlyDictionary<CardModel, CardHighlight> cardHighlights,
+    IPredictionRisk risk,
+    bool isTruncated)
+{
+    /// <summary>Ordered prediction tips before the game separates text and card containers.</summary>
+    public IReadOnlyList<IHoverTip> HoverTips { get; } = hoverTips;
+
+    public DamagePrediction DamagePrediction { get; } = damagePrediction;
+
+    /// <summary>Selected original cards mapped to their direct effect sources, deduplicated by model ID.</summary>
+    public IReadOnlyDictionary<CardModel, CardHighlight> CardHighlights { get; } = cardHighlights;
+
+    /// <summary>Shared risk accumulated through the completion boundaries of accepted results.</summary>
+    public IPredictionRisk Risk { get; } = risk;
+
+    public bool IsTruncated { get; } = isTruncated;
+}
+
+internal sealed class CombatActionPredictionProjection(
+    CombatPredictionProjection action,
+    DamageProjection? turnEnd = null)
+{
+    public CombatPredictionProjection Action { get; } = action;
+
+    public DamageProjection? TurnEnd { get; } = turnEnd;
+
+    public IReadOnlyList<IHoverTip> HoverTips => Action.HoverTips;
+
+    public DamagePrediction DamagePrediction => Action.DamagePrediction;
+
+    public IReadOnlyDictionary<CardModel, CardHighlight> CardHighlights => Action.CardHighlights;
+
+    public IPredictionRisk Risk => Action.Risk;
+}
+
+internal sealed record DamageProjection(DamagePrediction DamagePrediction, IPredictionRisk Risk);
 
 /// <summary>
 /// Represents projected damage grouped by target without carrying display-surface-specific risk state.

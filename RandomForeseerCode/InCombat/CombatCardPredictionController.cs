@@ -129,7 +129,7 @@ internal static class CombatCardPredictionController
             }
         }
 
-        protected override CombatPredictionProjection? Predict(Creature? target)
+        protected override CombatActionPredictionProjection? Predict(Creature? target)
         {
             var settings = ModData.Settings;
             // Transform removes the original from hand before updating the existing card node.

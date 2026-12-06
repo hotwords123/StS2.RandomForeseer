@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Models.Potions;
 using RandomForeseer.Common.HoverTips;
 using RandomForeseer.Data;
 using RandomForeseer.InCombat;
+using RandomForeseer.InCombat.Extensions;
 using RandomForeseer.InCombat.Mirrors.Potions.OnUse;
 using RandomForeseer.Telemetry;
 
@@ -21,7 +22,9 @@ internal static class PotionPrediction
             return [];
         }
 
-        if (CombatManager.Instance.IsInProgress && potion.Owner.Creature.CombatState is not null)
+        if (CombatManager.Instance.IsInProgress &&
+            potion.Owner.Creature.CombatState is CombatState combatState &&
+            combatState.IsPlayerPlayPhase())
         {
             return CombatPotionPredictionController.GetActiveHoverTips(potion)
                    ?? CombatPotionPrediction.GetHoverTips(potion);

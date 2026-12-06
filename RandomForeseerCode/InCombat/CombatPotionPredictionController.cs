@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Potions;
 using RandomForeseer.Common.HoverTips;
 using RandomForeseer.Data;
+using RandomForeseer.InCombat.Extensions;
 
 namespace RandomForeseer.InCombat;
 
@@ -71,8 +72,8 @@ internal static class CombatPotionPredictionController
 
         if (!settings.IsPredictionEnabled || !settings.PotionPredictionEnabled ||
             !CombatManager.Instance.IsInProgress ||
-            holder.Potion?.Model is not { Owner.Creature.CombatState: CombatState } potion ||
-            !CombatPredictionController.CanActivate(mode))
+            holder.Potion?.Model is not { Owner.Creature.CombatState: CombatState combatState } potion ||
+            !combatState.IsPlayerPlayPhase() || !CombatPredictionController.CanActivate(mode))
         {
             return;
         }
@@ -134,11 +135,11 @@ internal static class CombatPotionPredictionController
                 NHoverTipSet.CreateAndShow(popup._hoverTipBounds, potion.HoverTips, HoverTipAlignment.Right));
         }
 
-        protected override CombatPredictionProjection? Predict(Creature? target)
+        protected override CombatActionPredictionProjection? Predict(Creature? target)
         {
             var settings = ModData.Settings;
             return settings.IsPredictionEnabled && settings.PotionPredictionEnabled
-                ? CombatPotionPrediction.Predict(potion, target)
+                ? CombatPotionPrediction.Predict(potion, target, includeTurnEnd: true)
                 : null;
         }
     }

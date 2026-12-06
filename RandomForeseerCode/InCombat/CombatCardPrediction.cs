@@ -70,7 +70,7 @@ internal static class CombatCardPrediction
     /// The completed presentation projection, or <see langword="null"/> when the card cannot be mirrored, its target cannot be
     /// resolved, or the simulated play is invalid.
     /// </returns>
-    public static CombatPredictionProjection? Predict(
+    public static CombatActionPredictionProjection? Predict(
         CardModel card,
         Creature? target,
         bool includeTurnEnd = false)
@@ -117,31 +117,25 @@ internal static class CombatCardPrediction
 
         simulator.ManualPlay(predictedCard, target, out var frame);
         var projection = CombatPredictionProjector.Project(simulator.History, frame);
-
-        if (!includeTurnEnd || projection.IsTruncated || simulator.IsOverOrEnding ||
-            !settings.EndTurnPredictionEnabled || !settings.CombatDamagePredictionEnabled)
+        if (!includeTurnEnd || projection.IsTruncated)
         {
-            return projection;
+            return new CombatActionPredictionProjection(projection);
         }
 
         try
         {
-            var startIndex = simulator.History.Entries.Count;
-            EndTurnPrediction.Simulate(simulator, predictedCard.Preview.Owner);
-
-            return new CombatPredictionProjectionWithTurnEnd(
-                projection,
-                CombatPredictionProjector.ProjectTurnEndDamage(simulator.History, startIndex));
+            var endTurn = EndTurnPrediction.ContinueAfterAction(simulator);
+            return new CombatActionPredictionProjection(projection, endTurn);
         }
         catch (Exception ex)
         {
-            Entry.Logger.Error($"End-turn continuation failed after {predictedCard.Original.Id}: {ex}");
+            Entry.Logger.Error($"End-turn continuation failed after {card.Id}: {ex}");
             ModTelemetry.CaptureException(
                 ex,
                 "combat_card_prediction",
                 "end_turn_continuation",
-                TelemetryContext.ForModel(predictedCard.Original));
-            return projection;
+                TelemetryContext.ForModel(card));
+            return new CombatActionPredictionProjection(projection);
         }
     }
 

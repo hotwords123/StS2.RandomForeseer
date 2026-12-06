@@ -14,49 +14,6 @@ using RandomForeseer.InCombat.Simulation;
 namespace RandomForeseer.InCombat;
 
 /// <summary>
-/// Contains the presentation payload produced from one unified combat-action simulation.
-/// </summary>
-internal class CombatPredictionProjection(
-    IReadOnlyList<IHoverTip> hoverTips,
-    DamagePrediction damagePrediction,
-    IReadOnlyDictionary<CardModel, CardHighlight> cardHighlights,
-    IPredictionRisk risk,
-    bool isTruncated)
-{
-    /// <summary>Ordered prediction tips before the game separates text and card containers.</summary>
-    public IReadOnlyList<IHoverTip> HoverTips { get; } = hoverTips;
-
-    public DamagePrediction DamagePrediction { get; } = damagePrediction;
-
-    /// <summary>Selected original cards mapped to their direct effect sources, deduplicated by model ID.</summary>
-    public IReadOnlyDictionary<CardModel, CardHighlight> CardHighlights { get; } = cardHighlights;
-
-    /// <summary>Shared risk accumulated through the completion boundaries of accepted results.</summary>
-    public IPredictionRisk Risk { get; } = risk;
-
-    public bool IsTruncated { get; } = isTruncated;
-
-    protected CombatPredictionProjection(CombatPredictionProjection projection)
-        : this(
-            projection.HoverTips,
-            projection.DamagePrediction,
-            projection.CardHighlights,
-            projection.Risk,
-            projection.IsTruncated)
-    {
-    }
-}
-
-internal sealed class CombatPredictionProjectionWithTurnEnd(
-    CombatPredictionProjection projection,
-    DamageProjection turnEndDamage) : CombatPredictionProjection(projection)
-{
-    public DamageProjection TurnEndDamage { get; } = turnEndDamage;
-}
-
-internal sealed record DamageProjection(DamagePrediction DamagePrediction, IPredictionRisk Risk);
-
-/// <summary>
 /// Streams completed combat prediction history into hover tips, damage, and card highlights.
 /// </summary>
 /// <remarks>

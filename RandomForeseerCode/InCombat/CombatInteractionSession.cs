@@ -40,7 +40,7 @@ internal abstract class CombatInteractionSession(CombatInteractionMode mode) : I
     public Creature? Target { get; private set; }
 
     /// <summary>The most recently completed projection, or <see langword="null"/> when none should be presented.</summary>
-    public CombatPredictionProjection? Projection { get; private set; }
+    public CombatActionPredictionProjection? Projection { get; private set; }
 
     /// <summary>Whether the projection has any hover tips to present.</summary>
     public bool HasHoverTips => Projection?.HoverTips is { Count: > 0 };
@@ -87,7 +87,7 @@ internal abstract class CombatInteractionSession(CombatInteractionMode mode) : I
     }
 
     /// <summary>Runs the source-specific facade for the supplied explicit or automatically resolved target.</summary>
-    protected abstract CombatPredictionProjection? Predict(Creature? target);
+    protected abstract CombatActionPredictionProjection? Predict(Creature? target);
 
     protected abstract void ShowTargetingHoverTips();
 
