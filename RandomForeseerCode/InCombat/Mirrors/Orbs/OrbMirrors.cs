@@ -4,7 +4,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Orbs;
 using RandomForeseer.Common.Mirrors;
 using RandomForeseer.InCombat.Simulation;
-using RandomForeseer.Common;
+using RandomForeseer.Utils;
 
 namespace RandomForeseer.InCombat.Mirrors.Orbs;
 

@@ -2,8 +2,8 @@ using System.Runtime.CompilerServices;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
-using RandomForeseer.Common;
 using RandomForeseer.HoverTips;
+using RandomForeseer.Utils;
 using STS2RitsuLib.Patching.Models;
 
 namespace RandomForeseer.Integrations.LemonSpire.Patches;

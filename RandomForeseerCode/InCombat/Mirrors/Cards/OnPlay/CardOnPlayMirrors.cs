@@ -6,6 +6,7 @@ using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
 using RandomForeseer.InCombat.Mirrors.Cards.OnPlay.Inference;
 using RandomForeseer.InCombat.Simulation;
+using RandomForeseer.Utils;
 
 namespace RandomForeseer.InCombat.Mirrors.Cards.OnPlay;
 

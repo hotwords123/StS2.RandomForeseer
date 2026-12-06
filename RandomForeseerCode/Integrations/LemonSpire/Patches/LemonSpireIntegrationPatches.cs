@@ -6,7 +6,7 @@ using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Nodes.Potions;
 using MegaCrit.Sts2.Core.Nodes.Relics;
 using MegaCrit.Sts2.Core.Nodes.Screens.RunHistoryScreen;
-using RandomForeseer.Common;
+using RandomForeseer.Utils;
 using STS2RitsuLib.Patching.Models;
 
 namespace RandomForeseer.Integrations.LemonSpire.Patches;

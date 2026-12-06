@@ -2,7 +2,7 @@ using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
-using RandomForeseer.Common;
+using RandomForeseer.Utils;
 
 namespace RandomForeseer.HoverTips.Patches;
 

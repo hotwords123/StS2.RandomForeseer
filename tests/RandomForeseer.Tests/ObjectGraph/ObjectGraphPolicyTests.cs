@@ -3,8 +3,8 @@ using Godot;
 using Xunit.Sdk;
 using RandomForeseer.ObjectGraph;
 using RandomForeseer.ObjectGraph.Policies;
-using RandomForeseer.Common;
 using RandomForeseer.Tests.ObjectGraph.Infrastructure;
+using RandomForeseer.Utils;
 
 namespace RandomForeseer.Tests.ObjectGraph;
 

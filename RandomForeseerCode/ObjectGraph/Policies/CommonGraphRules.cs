@@ -6,7 +6,7 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using RandomForeseer.ObjectGraph.Copiers;
 using RandomForeseer.ObjectGraph.Metadata;
-using RandomForeseer.Common;
+using RandomForeseer.Utils;
 
 namespace RandomForeseer.ObjectGraph.Policies;
 

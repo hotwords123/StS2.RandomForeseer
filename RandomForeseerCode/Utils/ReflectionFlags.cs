@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace RandomForeseer.Common;
+namespace RandomForeseer.Utils;
 
 internal static class ReflectionFlags
 {

@@ -2,7 +2,7 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
-using RandomForeseer.Common;
+using RandomForeseer.Utils;
 
 namespace RandomForeseer.InCombat.Patches;
 

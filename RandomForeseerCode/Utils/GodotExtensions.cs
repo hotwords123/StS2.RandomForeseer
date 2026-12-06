@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RandomForeseer.Common;
+namespace RandomForeseer.Utils;
 
 internal static class GodotExtensions
 {

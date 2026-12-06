@@ -1,4 +1,4 @@
-namespace RandomForeseer.Common;
+namespace RandomForeseer.Utils;
 
 internal static class TaskExtensions
 {

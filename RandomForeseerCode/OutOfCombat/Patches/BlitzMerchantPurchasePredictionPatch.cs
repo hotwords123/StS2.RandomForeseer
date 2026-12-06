@@ -1,6 +1,6 @@
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Merchant;
-using RandomForeseer.Common;
+using RandomForeseer.Utils;
 
 namespace RandomForeseer.OutOfCombat.Patches;
 

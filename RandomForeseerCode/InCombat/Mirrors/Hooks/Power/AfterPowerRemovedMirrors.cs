@@ -3,9 +3,9 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Afflictions;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Powers;
-using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
 using RandomForeseer.InCombat.Simulation;
+using RandomForeseer.Utils;
 
 namespace RandomForeseer.InCombat.Mirrors.Hooks.Power;
 

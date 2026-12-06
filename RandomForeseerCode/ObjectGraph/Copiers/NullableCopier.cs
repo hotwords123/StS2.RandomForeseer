@@ -1,5 +1,5 @@
 using System.Reflection;
-using RandomForeseer.Common;
+using RandomForeseer.Utils;
 
 namespace RandomForeseer.ObjectGraph.Copiers;
 

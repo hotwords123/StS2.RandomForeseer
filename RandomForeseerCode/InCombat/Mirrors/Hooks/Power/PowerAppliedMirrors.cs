@@ -7,6 +7,7 @@ using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
 using RandomForeseer.InCombat.Mirrors.Hooks.Card;
 using RandomForeseer.InCombat.Simulation;
+using RandomForeseer.Utils;
 
 namespace RandomForeseer.InCombat.Mirrors.Hooks.Power;
 
