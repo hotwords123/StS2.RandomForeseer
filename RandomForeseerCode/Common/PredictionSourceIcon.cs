@@ -45,8 +45,8 @@ internal static class PredictionSourceIcon
     private static void AddCardPortrait(Control parent, CardModel card, Texture2D portrait, float size)
     {
         // Mirrors NCard's PortraitBorder, Portrait and TitleBanner rectangles as one uniformly scaled group.
-        // Size refers to the portrait frame's outer width; the title ribbon may extend beyond it.
-        var scale = size / 275f;
+        // Reduce the nominal frame width slightly to account for the wider title ribbon.
+        var scale = size * 0.9f / 275f;
         var groupSize = new Vector2(327f, 253f) * scale;
         var groupPosition = (parent.Size - groupSize) / 2f;
         var frameSize = new Vector2(275f, 210f) * scale;
