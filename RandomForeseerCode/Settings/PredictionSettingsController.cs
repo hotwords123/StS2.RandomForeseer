@@ -4,6 +4,7 @@ using RandomForeseer.Data;
 using RandomForeseer.InCombat.Controllers;
 using RandomForeseer.InCombat.Mirrors.Cards.OnPlay;
 using RandomForeseer.InCombat.UI;
+using RandomForeseer.OutOfCombat;
 using STS2RitsuLib.Settings;
 
 namespace RandomForeseer.Settings;
@@ -51,6 +52,14 @@ internal static class PredictionSettingsController
         if (binding is not { ModId: Entry.ModId, DataKey: ModData.SettingsKey })
         {
             return;
+        }
+
+        if (ReferenceEquals(binding, SettingsUiBindings.AncientRelicPickupPredictionEnabled) ||
+            ReferenceEquals(binding, SettingsUiBindings.FairModeEnabled) ||
+            ReferenceEquals(binding, SettingsUiBindings.SingleplayerPredictionEnabled) ||
+            ReferenceEquals(binding, SettingsUiBindings.MultiplayerPredictionEnabled))
+        {
+            RunSafely(FurCoatMapPrediction.RefreshOpenMap);
         }
 
         if (ReferenceEquals(binding, SettingsUiBindings.InferCardOnPlayEffectsEnabled))

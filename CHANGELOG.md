@@ -19,6 +19,9 @@
 - 开启冻结之眼后，从抽牌堆选牌时也会按实际抽牌顺序显示候选牌。<br>
   With Frozen Eye enabled, cards offered for selection from the draw pile appear in actual draw order.
 
+- 先古遗物预测现在支持皮草大衣，可以在地图上预览将被标记的节点。<br>
+  Ancient relic predictions now support Fur Coat, with a map preview of the nodes it will mark.
+
 ### fix
 
 - 战斗状态变化时，当前卡牌或药水的预测会自动刷新。<br>
