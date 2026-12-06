@@ -3,7 +3,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using RandomForeseer.Common;
-using RandomForeseer.Common.HoverTips;
+using RandomForeseer.HoverTips;
 using RandomForeseer.InCombat.Projection;
 using RandomForeseer.Localization;
 

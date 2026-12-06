@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RandomForeseer.Common.HoverTips;
+namespace RandomForeseer.HoverTips;
 
 /// <summary>
 /// Identifies prediction card nodes during hover tip layout.

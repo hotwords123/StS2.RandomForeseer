@@ -123,10 +123,11 @@ RandomForeseer.csproj - C# project and build configuration
 RandomForeseer.json - Mod manifest
 RandomForeseer/localization/ - Mod settings and UI localization resources
 RandomForeseerCode/ - C# source code
-RandomForeseerCode/Common/ - Shared prediction HoverTip, RNG, and localization utilities
+RandomForeseerCode/Common/ - Shared prediction models and utilities
 RandomForeseerCode/Data/ - Settings data, persistence, and migrations
 RandomForeseerCode/Debug/ - Debug entry points and test reward screens
 RandomForeseerCode/Entry.cs - Mod entry point and Harmony patch registration
+RandomForeseerCode/HoverTips/ - Prediction HoverTip collection, creation, and presentation
 RandomForeseerCode/InCombat/ - In-combat card, potion, and Frozen Eye predictions
 RandomForeseerCode/Integrations/ - Optional integration patches for other mods
 RandomForeseerCode/Localization/ - Mod localization registration and text access

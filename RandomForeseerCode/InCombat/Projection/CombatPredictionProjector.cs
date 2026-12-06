@@ -6,8 +6,8 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Powers;
 using RandomForeseer.Common;
-using RandomForeseer.Common.HoverTips;
 using RandomForeseer.Data;
+using RandomForeseer.HoverTips;
 using RandomForeseer.InCombat.Extensions;
 using RandomForeseer.InCombat.Simulation;
 

@@ -7,7 +7,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.Rooms;
-using RandomForeseer.Common.HoverTips;
+using RandomForeseer.HoverTips;
 
 namespace RandomForeseer.OutOfCombat.Nodes;
 

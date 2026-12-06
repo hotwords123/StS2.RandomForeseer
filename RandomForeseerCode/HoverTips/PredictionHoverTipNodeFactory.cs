@@ -5,9 +5,10 @@ using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
+using RandomForeseer.Common;
 using RandomForeseer.Data;
 
-namespace RandomForeseer.Common.HoverTips;
+namespace RandomForeseer.HoverTips;
 
 /// <summary>
 /// Builds Godot controls for prediction card bundles without invoking vanilla HoverTip card creation.

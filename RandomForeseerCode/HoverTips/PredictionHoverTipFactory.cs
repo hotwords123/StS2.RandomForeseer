@@ -5,7 +5,7 @@ using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using RandomForeseer.Localization;
 
-namespace RandomForeseer.Common.HoverTips;
+namespace RandomForeseer.HoverTips;
 
 /// <summary>
 /// Creates individual prediction HoverTips without advancing RNG or changing game model state.

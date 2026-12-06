@@ -2,7 +2,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using RandomForeseer.Utils;
 
-namespace RandomForeseer.Common.HoverTips;
+namespace RandomForeseer.HoverTips;
 
 /// <summary>
 /// Identifies prediction cards while their HoverTip nodes are being created, so vanilla card discovery is skipped.

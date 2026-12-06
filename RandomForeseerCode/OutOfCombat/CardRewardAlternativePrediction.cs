@@ -5,7 +5,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Rewards;
-using RandomForeseer.Common.HoverTips;
+using RandomForeseer.HoverTips;
 
 namespace RandomForeseer.OutOfCombat;
 

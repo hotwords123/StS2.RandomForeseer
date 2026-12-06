@@ -5,7 +5,7 @@ using RandomForeseer.Integrations.LemonSpire;
 using RandomForeseer.OutOfCombat;
 using RandomForeseer.Telemetry;
 
-namespace RandomForeseer.Common.HoverTips;
+namespace RandomForeseer.HoverTips;
 
 /// <summary>
 /// Collects prediction HoverTips from registered control providers.
@@ -18,8 +18,8 @@ internal static class ControlHoverTipPredictionRegistry
 {
     private static readonly (string Name, Func<Control, IReadOnlyList<IHoverTip>> GetHoverTips)[] Providers =
     [
-        ("combat card", CombatHoverTipProviders.ForCard),
-        ("potion", CombatHoverTipProviders.ForPotion),
+        ("combat card", CombatCardHoverTipProvider.GetHoverTips),
+        ("potion", PotionHoverTipProvider.GetHoverTips),
 
         ("deck transform", OutOfCombatHoverTipProviders.ForDeckTransform),
         ("event option", OutOfCombatHoverTipProviders.ForEventOption),

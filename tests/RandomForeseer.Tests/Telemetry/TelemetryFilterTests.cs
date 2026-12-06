@@ -72,7 +72,7 @@ public sealed class TelemetryFilterTests
             ["code"] = "Method/function failed. Returning: nullptr",
             ["script_backtrace"] = "C# backtrace:\n    [0] void Godot.Node.GetNode()"
         };
-        error[field] = "   at RandomForeseer.Common.HoverTips.PredictionHoverTipControlFactory.CreateAndAddCard()";
+        error[field] = "   at RandomForeseer.HoverTips.PredictionHoverTipControlFactory.CreateAndAddCard()";
         var original = error.DeepClone();
         Assert.True(ShouldCapture("godot_engine_error", error));
         Assert.True(JsonNode.DeepEquals(original, error));

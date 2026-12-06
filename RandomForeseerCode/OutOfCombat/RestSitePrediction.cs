@@ -5,8 +5,8 @@ using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Common;
-using RandomForeseer.Common.HoverTips;
 using RandomForeseer.Data;
+using RandomForeseer.HoverTips;
 
 namespace RandomForeseer.OutOfCombat;
 

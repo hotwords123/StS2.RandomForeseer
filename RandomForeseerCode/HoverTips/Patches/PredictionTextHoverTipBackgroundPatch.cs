@@ -2,8 +2,9 @@ using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
+using RandomForeseer.Common;
 
-namespace RandomForeseer.Common.HoverTips.Patches;
+namespace RandomForeseer.HoverTips.Patches;
 
 [HarmonyPatch(typeof(NHoverTipSet), nameof(NHoverTipSet.Init))]
 internal static class PredictionTextHoverTipBackgroundPatch

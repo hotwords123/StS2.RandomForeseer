@@ -13,8 +13,8 @@ using MegaCrit.Sts2.Core.Models.Events;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Common;
-using RandomForeseer.Common.HoverTips;
 using RandomForeseer.Data;
+using RandomForeseer.HoverTips;
 using RandomForeseer.OutOfCombat.Mirrors;
 using RandomForeseer.Telemetry;
 

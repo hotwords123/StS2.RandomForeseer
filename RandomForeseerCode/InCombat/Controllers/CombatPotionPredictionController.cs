@@ -5,8 +5,8 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Potions;
-using RandomForeseer.Common.HoverTips;
 using RandomForeseer.Data;
+using RandomForeseer.HoverTips;
 using RandomForeseer.InCombat.Extensions;
 using RandomForeseer.InCombat.Projection;
 

@@ -1,7 +1,7 @@
 using HarmonyLib;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.RestSite;
-using RandomForeseer.Common.HoverTips;
+using RandomForeseer.HoverTips;
 
 namespace RandomForeseer.OutOfCombat.Patches;
 

@@ -3,7 +3,7 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using RandomForeseer.Common;
-using RandomForeseer.Common.HoverTips;
+using RandomForeseer.HoverTips;
 using STS2RitsuLib.Patching.Models;
 
 namespace RandomForeseer.Integrations.LemonSpire.Patches;

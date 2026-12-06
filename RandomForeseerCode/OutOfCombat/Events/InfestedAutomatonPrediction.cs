@@ -3,7 +3,7 @@ using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models.Events;
 using MegaCrit.Sts2.Core.Runs;
-using RandomForeseer.Common.HoverTips;
+using RandomForeseer.HoverTips;
 
 namespace RandomForeseer.OutOfCombat.Events;
 

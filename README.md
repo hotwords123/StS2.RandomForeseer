@@ -122,10 +122,11 @@ RandomForeseer.csproj - C# 项目与构建配置
 RandomForeseer.json - Mod manifest
 RandomForeseer/localization/ - 模组设置和界面本地化资源
 RandomForeseerCode/ - C# 源码
-RandomForeseerCode/Common/ - 通用预测 HoverTip、RNG 和本地化工具
+RandomForeseerCode/Common/ - 跨场景的预测模型和辅助代码
 RandomForeseerCode/Data/ - 设置数据、持久化和迁移
 RandomForeseerCode/Debug/ - 调试入口和测试用奖励界面
 RandomForeseerCode/Entry.cs - 模组入口与 Harmony patch 注册
+RandomForeseerCode/HoverTips/ - 预测 HoverTip 的收集、创建和展示
 RandomForeseerCode/InCombat/ - 战斗内卡牌、药水和冻结之眼预测
 RandomForeseerCode/Integrations/ - 与其它模组的可选联动补丁
 RandomForeseerCode/Localization/ - 模组本地化注册和文本访问

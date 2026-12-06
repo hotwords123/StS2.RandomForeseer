@@ -8,7 +8,7 @@ using MegaCrit.Sts2.Core.Nodes.Potions;
 using MegaCrit.Sts2.Core.Nodes.Relics;
 using MegaCrit.Sts2.Core.Nodes.Screens.Shops;
 using MegaCrit.Sts2.Core.Nodes.Screens.TreasureRoomRelic;
-using RandomForeseer.Common.HoverTips;
+using RandomForeseer.HoverTips;
 using RandomForeseer.Integrations.LemonSpire.Patches;
 using STS2RitsuLib.Patching;
 
@@ -145,7 +145,7 @@ internal static class LemonSpireHoverTipSharing<TMsgSegment, TTooltipSegment, TC
             NPotionHolder holder => holder.Potion?.Model,
             NMerchantSlot { Entry: MerchantRelicEntry relic } => relic.Model,
             NMerchantSlot { Entry: MerchantPotionEntry potion } => potion.Model,
-            _ => CombatHoverTipProviders.GetPotionHolderFromPopup(owner)?.Potion?.Model
+            _ => PotionHoverTipProvider.GetPotionHolderFromPopup(owner)?.Potion?.Model
         };
 
         return item is null

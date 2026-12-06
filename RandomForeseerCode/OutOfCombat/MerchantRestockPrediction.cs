@@ -6,8 +6,8 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Common;
-using RandomForeseer.Common.HoverTips;
 using RandomForeseer.Data;
+using RandomForeseer.HoverTips;
 using RandomForeseer.OutOfCombat.Mirrors;
 
 namespace RandomForeseer.OutOfCombat;

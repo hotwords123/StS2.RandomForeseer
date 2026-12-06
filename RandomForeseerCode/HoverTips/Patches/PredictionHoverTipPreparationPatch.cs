@@ -6,7 +6,7 @@ using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using RandomForeseer.Data;
 using RandomForeseer.OutOfCombat.Events;
 
-namespace RandomForeseer.Common.HoverTips.Patches;
+namespace RandomForeseer.HoverTips.Patches;
 
 [HarmonyPatch(typeof(NHoverTipSet), nameof(NHoverTipSet.Init))]
 internal static class PredictionHoverTipPreparationPatch

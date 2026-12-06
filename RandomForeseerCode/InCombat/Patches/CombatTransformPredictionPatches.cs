@@ -3,7 +3,7 @@ using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Combat;
-using RandomForeseer.Common.HoverTips;
+using RandomForeseer.HoverTips;
 using RandomForeseer.Telemetry;
 
 namespace RandomForeseer.InCombat.Patches;
