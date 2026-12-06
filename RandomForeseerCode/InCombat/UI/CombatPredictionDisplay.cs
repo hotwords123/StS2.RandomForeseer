@@ -66,7 +66,7 @@ internal static class CombatPredictionDisplay
 
     private static void RefreshCardHighlights()
     {
-        var actionCards = _actionProjection?.CardHighlights;
+        var actionCards = _actionProjection?.Action.CardHighlights;
         var endTurnCards = ShouldShow(ModData.Settings.EndTurnCardHighlightDisplayMode)
             ? _endTurnProjection?.CardHighlights
             : null;
@@ -102,46 +102,56 @@ internal static class CombatPredictionDisplay
 
     private static void RefreshDamage()
     {
-        var settings = ModData.Settings;
         if (_actionProjection is { } action)
         {
-            var healthBar = action.TurnEnd != null
-                ? action.DamagePrediction.FollowedBy(action.TurnEnd.DamagePrediction)
-                : action.DamagePrediction;
-
-            EndTurnPredictionCreatureHoverTips.Clear();
-            CombatPredictionOverlay.Show(action.DamagePrediction, action.Risk);
-            DamagePredictionHealthBarForecast.Set(healthBar);
+            RefreshActionDamage(action);
         }
         else if (_endTurnProjection is { } endTurn)
         {
-            EndTurnPredictionCreatureHoverTips.Set(endTurn.DamagePrediction, endTurn.Risk);
-
-            if (ShouldShow(settings.EndTurnDamageIndicatorDisplayMode))
-            {
-                CombatPredictionOverlay.Show(
-                    endTurn.DamagePrediction,
-                    endTurn.Risk,
-                    EndTurnPredictionCreatureHoverTips.GetHoverTips);
-            }
-            else
-            {
-                CombatPredictionOverlay.Clear();
-            }
-
-            if (ShouldShow(settings.EndTurnHealthBarForecastDisplayMode))
-            {
-                DamagePredictionHealthBarForecast.Set(endTurn.DamagePrediction);
-            }
-            else
-            {
-                DamagePredictionHealthBarForecast.Clear();
-            }
+            RefreshEndTurnDamage(endTurn);
         }
         else
         {
             EndTurnPredictionCreatureHoverTips.Clear();
             CombatPredictionOverlay.Clear();
+            DamagePredictionHealthBarForecast.Clear();
+        }
+    }
+
+    private static void RefreshActionDamage(CombatActionPredictionProjection projection)
+    {
+        var (action, turnEnd) = projection;
+        var healthBar = turnEnd is not null
+            ? action.DamagePrediction.FollowedBy(turnEnd.DamagePrediction)
+            : action.DamagePrediction;
+
+        EndTurnPredictionCreatureHoverTips.Clear();
+        CombatPredictionOverlay.Show(action.GetDamageProjection(), turnEnd);
+        DamagePredictionHealthBarForecast.Set(healthBar);
+    }
+
+    private static void RefreshEndTurnDamage(CombatPredictionProjection projection)
+    {
+        var settings = ModData.Settings;
+        EndTurnPredictionCreatureHoverTips.Set(projection.DamagePrediction, projection.Risk);
+        if (ShouldShow(settings.EndTurnDamageIndicatorDisplayMode))
+        {
+            var focused = _focusedEndTurnButton is not null;
+            var damage = projection.GetDamageProjection();
+
+            CombatPredictionOverlay.Show(focused ? damage : null, focused ? null : damage);
+        }
+        else
+        {
+            CombatPredictionOverlay.Clear();
+        }
+
+        if (ShouldShow(settings.EndTurnHealthBarForecastDisplayMode))
+        {
+            DamagePredictionHealthBarForecast.Set(projection.DamagePrediction);
+        }
+        else
+        {
             DamagePredictionHealthBarForecast.Clear();
         }
     }

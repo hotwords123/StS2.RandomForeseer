@@ -10,19 +10,22 @@ using RandomForeseer.InCombat.Projection;
 
 namespace RandomForeseer.InCombat.Nodes;
 
+internal readonly record struct DamageIndicatorSection(
+    DamagePredictionTarget Target,
+    bool HasRisk);
+
 internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
 {
     private static readonly Color DefaultOutlineColor = StsColors.halfTransparentBlack;
     private static readonly Color BlockedOutlineColor = new("2B5A85");
     private static readonly Color LethalOutlineColor = new("900000");
+    private static readonly Color SecondaryModulation = Colors.White with { A = 0.5f };
 
     private readonly Creature _target;
 
-    private HBoxContainer _sourceIcons;
-    private Label _damageLabel;
-
-    private DamagePredictionTarget? _prediction;
-    private bool _hasRisk;
+    private readonly HBoxContainer _sourceIcons;
+    private readonly MegaLabel _primaryDamageLabel;
+    private readonly MegaLabel _secondaryDamageLabel;
 
     private IEnumerable<IHoverTip> _hoverTips = [];
     private bool _isHovering;
@@ -59,40 +62,57 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
             MouseFilter = MouseFilterEnum.Ignore
         });
 
-        // Mirrors res://scenes/combat/health_bar.tscn's HpLabel styling.
-        _damageLabel = new MegaLabel
+        _primaryDamageLabel = CreateDamageLabel("PrimaryDamageLabel");
+        _secondaryDamageLabel = CreateDamageLabel("SecondaryDamageLabel");
+        var damageLabels = new HBoxContainer
         {
-            Name = "DamageLabel",
+            Name = "DamageLabels",
             CustomMinimumSize = new Vector2(20f, 40f),
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            AutoSizeEnabled = false,
-            MaxFontSize = 22
+            MouseFilter = MouseFilterEnum.Ignore,
+            Alignment = BoxContainer.AlignmentMode.Center
         };
-        _damageLabel.AddThemeFontOverride(
-            ThemeConstants.Label.Font,
-            PreloadManager.Cache.GetAsset<Font>("res://themes/kreon_bold_glyph_space_one.tres"));
-        _damageLabel.AddThemeColorOverride(ThemeConstants.Label.FontColor, StsColors.cream);
-        _damageLabel.AddThemeColorOverride(ThemeConstants.Label.FontShadowColor, StsColors.quarterTransparentBlack);
-        _damageLabel.AddThemeColorOverride(ThemeConstants.Label.FontOutlineColor, DefaultOutlineColor);
-        _damageLabel.AddThemeConstantOverride("shadow_offset_x", 3);
-        _damageLabel.AddThemeConstantOverride("shadow_offset_y", 3);
-        _damageLabel.AddThemeConstantOverride("outline_size", 8);
-        _damageLabel.AddThemeConstantOverride("shadow_outline_size", 0);
-        _damageLabel.AddThemeFontSizeOverride(ThemeConstants.Label.FontSize, 22);
-        content.AddChild(_damageLabel);
+        damageLabels.AddThemeConstantOverride("separation", 0);
+        damageLabels.AddChild(_primaryDamageLabel);
+        damageLabels.AddChild(_secondaryDamageLabel);
+        content.AddChild(damageLabels);
         AddChild(content);
 
         Connect(Control.SignalName.MouseEntered, Callable.From(OnMouseEntered));
         Connect(Control.SignalName.MouseExited, Callable.From(OnMouseExited));
     }
 
-    public void SetPrediction(DamagePredictionTarget prediction, bool hasRisk)
+    private static MegaLabel CreateDamageLabel(string name)
     {
-        _prediction = prediction;
-        _hasRisk = hasRisk;
+        // Mirrors res://scenes/combat/health_bar.tscn's HpLabel styling.
+        var label = new MegaLabel
+        {
+            Name = name,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            AutoSizeEnabled = false,
+            MouseFilter = MouseFilterEnum.Ignore,
+            MaxFontSize = 22
+        };
+        label.AddThemeFontOverride(
+            ThemeConstants.Label.Font,
+            PreloadManager.Cache.GetAsset<Font>("res://themes/kreon_bold_glyph_space_one.tres"));
+        label.AddThemeColorOverride(ThemeConstants.Label.FontColor, StsColors.cream);
+        label.AddThemeColorOverride(ThemeConstants.Label.FontShadowColor, StsColors.quarterTransparentBlack);
+        label.AddThemeConstantOverride("shadow_offset_x", 3);
+        label.AddThemeConstantOverride("shadow_offset_y", 3);
+        label.AddThemeConstantOverride("outline_size", 8);
+        label.AddThemeConstantOverride("shadow_outline_size", 0);
+        label.AddThemeFontSizeOverride(ThemeConstants.Label.FontSize, 22);
+        return label;
+    }
 
-        ShowPrediction();
+    public void SetPrediction(DamageIndicatorSection? primary, DamageIndicatorSection? secondary)
+    {
+        ClearSourceIcons();
+        ShowSection(_primaryDamageLabel, primary, Colors.White);
+        ShowSection(_secondaryDamageLabel, secondary, SecondaryModulation, prefix: primary.HasValue ? "+" : "");
+
+        Size = GetCombinedMinimumSize();
     }
 
     public void SetHoverTips(IEnumerable<IHoverTip> hoverTips)
@@ -105,19 +125,15 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
         }
     }
 
-    private void ShowPrediction()
+    private void ShowSection(Label label, DamageIndicatorSection? section, Color modulation, string prefix = "")
     {
-        ClearSourceIcons();
-
-        if (_prediction is not { DamageLines.Count: > 0 } prediction)
+        label.Visible = section.HasValue;
+        if (section is not { } shown)
         {
-            Visible = false;
-            Size = Vector2.Zero;
-            CustomMinimumSize = Vector2.Zero;
             return;
         }
 
-        var sourceGroups = prediction.DamageLines
+        var sourceGroups = shown.Target.DamageLines
             .GroupBy(static line => line.Source is MonsterModel ? null : line.Source.Id);
 
         foreach (var group in sourceGroups)
@@ -130,18 +146,13 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
                     hitCount,
                     totalDamage: (int)group.Sum(static line => line.Damage))
                 : NCombatPredictionSourceIcon.Create(source, hitCount);
+            sourceIcon.Modulate = modulation;
             _sourceIcons.AddChildSafely(sourceIcon);
         }
 
-        var amountText = GetAmountText(prediction, _hasRisk);
-        var outlineColor = GetOutlineColor(prediction);
-
-        _damageLabel.Text = amountText;
-        _damageLabel.AddThemeColorOverride(ThemeConstants.Label.FontOutlineColor, outlineColor);
-
-        Visible = true;
-        CustomMinimumSize = Vector2.Zero;
-        Size = GetCombinedMinimumSize();
+        label.Text = prefix + GetAmountText(shown.Target, shown.HasRisk);
+        label.SelfModulate = modulation;
+        label.AddThemeColorOverride(ThemeConstants.Label.FontOutlineColor, GetOutlineColor(shown.Target));
     }
 
     private void ClearSourceIcons()

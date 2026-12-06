@@ -24,6 +24,8 @@ internal sealed class CombatPredictionProjection
     public required IPredictionRisk Risk { get; init; }
 
     public required bool IsTruncated { get; init; }
+
+    public DamageProjection GetDamageProjection() => new(DamagePrediction, Risk);
 }
 
 internal sealed class CombatActionPredictionProjection(
@@ -36,11 +38,11 @@ internal sealed class CombatActionPredictionProjection(
 
     public IReadOnlyList<IHoverTip> HoverTips => Action.HoverTips;
 
-    public DamagePrediction DamagePrediction => Action.DamagePrediction;
-
-    public IReadOnlyDictionary<CardModel, CardHighlight> CardHighlights => Action.CardHighlights;
-
-    public IPredictionRisk Risk => Action.Risk;
+    public void Deconstruct(out CombatPredictionProjection action, out DamageProjection? turnEnd)
+    {
+        action = Action;
+        turnEnd = TurnEnd;
+    }
 }
 
 internal sealed record CardHighlight(IReadOnlyList<AbstractModel> Sources);
@@ -56,16 +58,18 @@ internal sealed class DamagePrediction(IReadOnlyList<DamagePredictionTarget> tar
 
     public IReadOnlyList<DamagePredictionTarget> Targets { get; } = targets;
 
-    public bool HasTargets => Targets.Count > 0;
+    public bool IsEmpty => Targets.Count == 0;
+
+    public bool HasDamage => Targets.Any(static target => target.DamageLines.Count > 0);
 
     public DamagePrediction FollowedBy(DamagePrediction next)
     {
-        if (!HasTargets)
+        if (IsEmpty)
         {
             return next;
         }
 
-        if (!next.HasTargets)
+        if (next.IsEmpty)
         {
             return this;
         }

@@ -1,11 +1,9 @@
 using Godot;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Helpers;
-using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Orbs;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
-using RandomForeseer.Common;
 using RandomForeseer.InCombat.Nodes;
 using RandomForeseer.InCombat.Projection;
 
@@ -19,38 +17,53 @@ internal static class CombatPredictionOverlay
     private static readonly Dictionary<Creature, NCombatPredictionDamageIndicator> Indicators = [];
 
     /// <summary>
-    /// Shows a damage projection, including its corresponding risk flag.
+    /// Routes the primary and secondary damage projections to each affected creature's indicator.
     /// </summary>
-    public static void Show(
-        DamagePrediction prediction,
-        IPredictionRisk risk,
-        Func<Creature, IEnumerable<IHoverTip>>? getHoverTips = null)
+    public static void Show(DamageProjection? primary, DamageProjection? secondary)
     {
-        var staleTargets = Indicators.Keys
-            .Except(prediction.Targets.Select(static target => target.Target))
-            .ToList();
+        var primarySections = BuildSections(primary);
+        var secondarySections = BuildSections(secondary);
+        var visibleTargets = primarySections.Keys.Concat(secondarySections.Keys).ToHashSet();
+        var staleTargets = Indicators.Keys.Where(target => !visibleTargets.Contains(target)).ToArray();
         foreach (var target in staleTargets)
         {
             Indicators.Remove(target, out var indicator);
             indicator?.QueueFreeSafely();
         }
 
-        foreach (var target in prediction.Targets)
+        foreach (var target in visibleTargets)
         {
-            if (!Indicators.TryGetValue(target.Target, out var indicator))
+            if (!Indicators.TryGetValue(target, out var indicator))
             {
-                indicator = CreateIndicator(target.Target);
+                indicator = CreateIndicator(target);
                 if (indicator == null)
                 {
                     continue;
                 }
             }
 
-            indicator.SetPrediction(target, risk.HasVisibleRisk);
-            indicator.SetHoverTips(getHoverTips?.Invoke(target.Target) ?? []);
+            indicator.SetPrediction(
+                primarySections.TryGetValue(target, out var primarySection) ? primarySection : null,
+                secondarySections.TryGetValue(target, out var secondarySection) ? secondarySection : null);
+            indicator.SetHoverTips(EndTurnPredictionCreatureHoverTips.GetHoverTips(target));
         }
 
         RefreshPositions();
+    }
+
+    private static Dictionary<Creature, DamageIndicatorSection> BuildSections(DamageProjection? projection)
+    {
+        if (projection is not { DamagePrediction.HasDamage: true })
+        {
+            return [];
+        }
+
+        var hasRisk = projection.Risk.HasVisibleRisk;
+        return projection.DamagePrediction.Targets
+            .Where(static target => target.DamageLines.Count > 0)
+            .ToDictionary(
+                static target => target.Target,
+                target => new DamageIndicatorSection(target, hasRisk));
     }
 
     public static void Clear()
