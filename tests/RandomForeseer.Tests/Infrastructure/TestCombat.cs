@@ -1,7 +1,6 @@
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
-using MegaCrit.Sts2.Core.Combat.History.Entries;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -33,7 +32,7 @@ internal sealed class TestCombat : IDisposable
     private bool _disposed;
     /// <summary>Gets the source combat for arrangement and identity assertions.</summary>
     /// <remarks>
-    /// Session lifecycle tests may use this fixture only as a source builder and create/dispose their own
+    /// Repeated preview tests may use this fixture only as a source builder and create/dispose their own
     /// <see cref="CombatPredictionSession"/> instances. Finish all source setup before the first session is created;
     /// do not construct a simulator directly. External sessions are not owned or tracked by this fixture.
     /// </remarks>
@@ -50,10 +49,6 @@ internal sealed class TestCombat : IDisposable
                 ?? throw new InvalidOperationException("Call BeginPrediction before accessing prediction state.");
         }
     }
-    /// <summary>Gets the primary player's prediction state through <see cref="Simulator"/>.</summary>
-    /// <remarks>Requires a started, undisposed fixture, just like <see cref="Simulator"/>.</remarks>
-    public SimPlayerCombatState PlayerState => Simulator.State.GetPlayerCombatState(Player);
-
     /// <summary>Ends source arrangement and creates the fixture's single prediction session.</summary>
     /// <remarks>Arrange helpers reject further setup after this call.</remarks>
     /// <exception cref="InvalidOperationException">Prediction startup has already been attempted.</exception>
@@ -139,55 +134,17 @@ internal sealed class TestCombat : IDisposable
         return power;
     }
 
-    /// <summary>Creates a local Relic mirror receiver during source arrangement.</summary>
-    /// <remarks>
-    /// The relic can be passed directly to its mirror. Dispatch tests also add it to the owner's relic collection.
-    /// </remarks>
-    public T ArrangeRelic<T>(Player owner) where T : RelicModel
-    {
-        EnsureArrange();
-        ModelDb.Inject(typeof(T));
-        var relic = (T)ModelDb.Relic<T>().ToMutable();
-        relic._owner = owner;
-        return relic;
-    }
-
-    public static CardPlay Play(PredictedCard card, int index = 0, int energySpent = 0, Creature? target = null) => new()
+    public static CardPlay Play(PredictedCard card, Creature target) => new()
     {
         Card = card.Preview,
         Player = card.Preview.Owner,
         Target = target,
         ResultPile = PileType.Discard,
-        Resources = new ResourceInfo { EnergySpent = energySpent, EnergyValue = energySpent, StarsSpent = 0, StarValue = 0 },
+        Resources = new ResourceInfo { EnergySpent = 0, EnergyValue = 0, StarsSpent = 0, StarValue = 0 },
         IsAutoPlay = false,
-        PlayIndex = index,
+        PlayIndex = 0,
         PlayCount = 1
     };
-
-    public void Start(PredictedCard card) => Simulator.History.CardPlayStarted(card, Play(card));
-    public void Finish(PredictedCard card) => Simulator.History.CardPlayFinished(card, Play(card), false);
-    /// <summary>Adds a source card-play entry to global combat history before prediction starts.</summary>
-    /// <remarks>
-    /// Requires an undisposed fixture before <see cref="BeginPrediction"/>. During prediction, local recorder tests
-    /// use <see cref="Start"/> / <see cref="Finish"/> instead; these do not execute the complete card lifecycle.
-    /// </remarks>
-    public void ArrangeHistory(CardModel card, bool finished = false, int round = 1)
-    {
-        EnsureArrange();
-        var history = CombatManager.Instance.History;
-        history._entries.Add(finished
-            ? new CardPlayFinishedEntry(SourcePlay(card), round, CombatSide.Player, history, [card.Owner])
-            : new CardPlayStartedEntry(SourcePlay(card), round, CombatSide.Player, history, [card.Owner]));
-    }
-
-    private static CardPlay SourcePlay(CardModel card) => new()
-    {
-        Card = card, Player = card.Owner, Target = null, ResultPile = PileType.Discard,
-        Resources = new ResourceInfo { EnergySpent = 0, EnergyValue = 0, StarsSpent = 0, StarValue = 0 },
-        IsAutoPlay = false, PlayIndex = 0, PlayCount = 1
-    };
-
-    public int Amount(PowerModel power) => Simulator.State.GetPowerAmount(power);
 
     public static void SetBackingField(object instance, string property, object value) =>
         // Compiler-generated fields are deliberately excluded from Publicizer in both projects.

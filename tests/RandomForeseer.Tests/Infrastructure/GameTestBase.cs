@@ -1,15 +1,11 @@
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
-using MegaCrit.Sts2.Core.Entities.Creatures;
-using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Saves;
 using RandomForeseer.Common;
-using RandomForeseer.InCombat.Mirrors;
-using RandomForeseer.InCombat.Simulation;
 
 namespace RandomForeseer.Tests.Infrastructure;
 
@@ -28,13 +24,9 @@ public abstract class GameTestBase : IDisposable
     private static GameTestBase? _active;
     private readonly Harmony _harmony = new($"RandomForeseer.Tests.{Guid.NewGuid():N}");
     private bool _disposed;
-    internal List<string> Calls { get; } = [];
-    internal Action<CombatPredictionSimulator>? AfterAttack { get; set; }
-    internal int BlockBreaks { get; private set; }
-    internal int Drawn { get; private set; }
     internal int SaveManagerReads { get; private set; }
 
-    protected GameTestBase(bool observePowerCommands = false, bool isolateGraphSourceServices = false)
+    protected GameTestBase(bool allowInference = false, bool isolateGraphSourceServices = false)
     {
         if (_active is not null) throw new InvalidOperationException("Game tests must not run concurrently.");
         _active = this;
@@ -67,8 +59,11 @@ public abstract class GameTestBase : IDisposable
             ModelDb.Init([typeof(ArtifactPower), typeof(WeakPower), typeof(VulnerablePower),
                 typeof(StrengthPower), typeof(PoisonPower)]);
             CombatManager.Instance.History.Clear();
-            // Keep optional patch setup inside this cleanup boundary: a failed test constructor is not disposed by xUnit.
-            if (observePowerCommands) ObservePowerCommands();
+            if (allowInference)
+            {
+                // The headless fixture has no mod settings store.
+                Patch(typeof(CompatibilityUtils), nameof(CompatibilityUtils.IsPredictionAllowedForType), nameof(Allow));
+            }
         }
         catch
         {
@@ -84,19 +79,6 @@ public abstract class GameTestBase : IDisposable
             prefix: new HarmonyMethod(typeof(GameTestBase), nameof(SkipGodotLoggerProbe)));
         _harmony.Patch(AccessTools.Method(typeof(Logger), nameof(Logger.WillLog)),
             prefix: new HarmonyMethod(typeof(GameTestBase), nameof(SkipLogOutput)));
-    }
-
-    private void ObservePowerCommands()
-    {
-        // Observe power/block command order without replacing the command or hook implementation.
-        Patch(typeof(HookMirrors), nameof(HookMirrors.BeforePowerAmountChanged), nameof(BeforePower));
-        Patch(typeof(HookMirrors), nameof(HookMirrors.AfterBlockBroken), nameof(BlockBroken));
-        // These tests assert OnPlay command ordering, not attack damage or card drawing internals.
-        Patch(typeof(CombatPredictionSimulator), nameof(CombatPredictionSimulator.ExecuteAttack), nameof(Attack));
-        Patch(typeof(CompatibilityUtils), nameof(CompatibilityUtils.IsPredictionAllowedForType), nameof(Allow));
-        _harmony.Patch(AccessTools.Method(typeof(CombatPredictionSimulator), nameof(CombatPredictionSimulator.Draw),
-                [typeof(Player), typeof(int), typeof(bool)]),
-            prefix: new HarmonyMethod(typeof(GameTestBase), nameof(Draw)));
     }
 
     private void Patch(Type type, string method, string prefix) =>
@@ -119,26 +101,6 @@ public abstract class GameTestBase : IDisposable
         __result = listeners;
         return false;
     }
-    private static void BeforePower(PowerModel __1, Creature __3) =>
-        _active!.Calls.Add($"{__1.GetType().Name}:{__3.CombatId}");
-    private static void BlockBroken()
-    {
-        _active!.BlockBreaks++;
-        _active.Calls.Add("BlockBroken");
-    }
-    private static bool Attack(CombatPredictionSimulator __instance)
-    {
-        _active!.Calls.Add("Attack");
-        _active.AfterAttack?.Invoke(__instance);
-        return false;
-    }
-    private static bool Draw(int __1, ref IReadOnlyList<PredictedCard> __result)
-    {
-        _active!.Drawn += __1;
-        __result = [];
-        return false;
-    }
-
     public void Dispose()
     {
         if (_disposed) return;

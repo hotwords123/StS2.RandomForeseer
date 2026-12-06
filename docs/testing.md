@@ -21,7 +21,7 @@ dotnet test
 可指定配置、筛选或逐项显示结果：
 
 ```powershell
-dotnet test --filter 'FullyQualifiedName~MummifiedHandTests'
+dotnet test --filter 'FullyQualifiedName~CardOnPlayInferenceTests'
 dotnet test --filter 'FullyQualifiedName~RandomForeseer.Tests.ObjectGraph'
 dotnet test --filter 'FullyQualifiedName~RandomForeseer.Tests.ObjectGraph.Combat'
 dotnet test --configuration Release
@@ -91,7 +91,7 @@ PCK 先生成到当前构建配置的中间目录，再随程序集和 manifest 
 | 范围 | 职责 |
 | --- | --- |
 | `ObjectGraph/` | 通用复制策略、模型快照与游戏数据图的身份关系和来源隔离；战斗数据场景位于其 `Combat/` 子目录 |
-| `Combat/` | InCombat simulator、hook 和正式预测入口的行为 |
+| `Combat/` | 预测隔离、跨阶段结算，以及基于实际游戏程序集的 OnPlay IL 推断 |
 
 对象图测试将数据关系检查与来源隔离检查结合，分别核对 policy 声明的复制边界，以及捕获和修改副本对来源的影响。
 架构与功能边界见[运行时对象图复制](runtime-object-graph/README.md)。具体场景、断言和辅助 API 由测试源码维护。
