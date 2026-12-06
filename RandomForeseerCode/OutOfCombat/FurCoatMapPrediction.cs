@@ -16,6 +16,8 @@ namespace RandomForeseer.OutOfCombat;
 
 internal static class FurCoatMapPrediction
 {
+    private const float IconSizeRatio = 2f / 3f;
+
     private static readonly List<(TextureRect QuestIcon, TextureRect PreviewIcon)> ActiveIcons = [];
 
     public static void RefreshOpenMap()
@@ -64,12 +66,13 @@ internal static class FurCoatMapPrediction
             }
 
             var texture = furCoat.Icon;
+            var outlineTexture = furCoat.IconOutline;
             foreach (var coord in PredictMarkedCoords(furCoat))
             {
                 if (screen._mapPointDictionary.TryGetValue(coord, out var point) &&
                     point is NNormalMapPoint { _questIcon: { } questIcon })
                 {
-                    AddIcon(questIcon, texture);
+                    AddIcon(questIcon, texture, outlineTexture);
                 }
             }
         }
@@ -96,14 +99,35 @@ internal static class FurCoatMapPrediction
             .Select(point => point.coord);
     }
 
-    private static void AddIcon(TextureRect questIcon, Texture2D texture)
+    private static void AddIcon(TextureRect questIcon, Texture2D texture, Texture2D outlineTexture)
     {
-        // Reuse the vanilla marker's layout so the preview scales with the same map point.
+        // Shrink around the vanilla marker's center and keep its pivot in the same place.
+        var inset = questIcon.Size * ((1f - IconSizeRatio) / 2f);
         var icon = (TextureRect)questIcon.Duplicate(0);
         icon.Name = $"{Entry.ModId}_FurCoatPrediction";
         icon.UniqueNameInOwner = false;
+        icon.OffsetLeft += inset.X;
+        icon.OffsetTop += inset.Y;
+        icon.OffsetRight -= inset.X;
+        icon.OffsetBottom -= inset.Y;
+        icon.PivotOffset -= inset;
         icon.Texture = texture;
+        icon.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
+        icon.SelfModulate = new Color(0.94f, 0.94f, 0.94f, 0.94f);
         icon.MouseFilter = Control.MouseFilterEnum.Ignore;
+
+        var outline = new TextureRect
+        {
+            Texture = outlineTexture,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            SelfModulate = new Color(0.13f, 0.105f, 0.08f, 0.72f),
+            ShowBehindParent = true,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        icon.AddChild(outline);
+        outline.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+
         icon.Show();
         questIcon.AddSiblingSafely(icon);
         ActiveIcons.Add((questIcon, icon));
