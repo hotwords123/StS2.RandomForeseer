@@ -25,7 +25,7 @@ listeners.
 | Model | 中文名 | Original effect | Current mirror status |
 | --- | --- | --- | --- |
 | `CorruptionPower` | 腐化 | Owner Skills move to exhaust. | Value method uses the original read-only path; selected after hook is visual-only and registered ignored. |
-| `FeralPower` | 野性 | The first configured number of non-dupe, zero-energy owner Attacks each turn return to hand. | Implemented with prediction-local used count initialized from the live power and committed only when this listener changes the result location. |
+| `FeralPower` | 野性 | The first configured number of non-dupe, zero-energy owner Attacks each turn return to hand. | Implemented with a prediction-local count that advances when this listener changes the result location. |
 | `NostalgiaPower` | 怀旧 | The first configured number of owner Attacks or Skills each turn move to the top of the draw pile. | Implemented by combining live and shadow card-play-started history. Its selected after hook is visual-only. |
 | `ReboundPower` | 弹回 | The next configured number of owner cards that would discard instead move to the top of the draw pile. | Uses the original modifier. Each selected result-location change consumes one stack through the simulated power command. |
 

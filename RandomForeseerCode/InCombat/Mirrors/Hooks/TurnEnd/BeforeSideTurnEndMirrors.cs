@@ -1,7 +1,6 @@
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
-using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Afflictions;
@@ -11,7 +10,6 @@ using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.ValueProps;
 using RandomForeseer.Common.Mirrors;
-using RandomForeseer.InCombat.Simulation;
 
 namespace RandomForeseer.InCombat.Mirrors.Hooks.TurnEnd;
 
@@ -68,7 +66,7 @@ internal static class BeforeSideTurnEndMirrors
 
         registry.Register<PlatingPower>(HandlePlatingPower);
         registry.Register<RegenPower>(HandleRegenPower);
-        registry.Register<PaelsEye>(HandlePaelsEye);
+        registry.Register<PaelsEye>(PaelsEyeMirrors.BeforeSideTurnEndEarly);
 
         return registry;
     }
@@ -113,21 +111,6 @@ internal static class BeforeSideTurnEndMirrors
         }
     }
 
-    private static void HandlePaelsEye(PaelsEye relic, SideTurnEndMirrorContext context)
-    {
-        if (!context.Participants.Contains(relic.Owner.Creature) ||
-            relic._usedThisCombat ||
-            AnyCardsPlayedThisTurn(relic.Owner) ||
-            !relic._wasOwnerPartOfLastPlayerTurn)
-        {
-            return;
-        }
-
-        context.Simulator.ExhaustHand(relic.Owner);
-        // The extra-turn scheduling after Pael's Eye resolves is outside the current
-        // end-turn simulator, but the immediate hand exhaust side effects are mirrored.
-    }
-
     private static void HandleCloakClasp(CloakClasp relic, SideTurnEndMirrorContext context)
     {
         if (!context.Participants.Contains(relic.Owner.Creature))
@@ -150,7 +133,8 @@ internal static class BeforeSideTurnEndMirrors
     private static void HandleRippleBasin(RippleBasin relic, SideTurnEndMirrorContext context)
     {
         if (!context.Participants.Contains(relic.Owner.Creature) ||
-            HasPlayedAttackThisTurn(relic.Owner))
+            context.History.CardPlaysFinishedThisTurn.Any(cardPlay =>
+                cardPlay.Player == relic.Owner && cardPlay.Card.Type == CardType.Attack))
         {
             return;
         }
@@ -265,27 +249,5 @@ internal static class BeforeSideTurnEndMirrors
                 context.Simulator.ClearAffliction(card);
             }
         }
-    }
-
-    private static bool HasPlayedAttackThisTurn(Player owner)
-    {
-        return CombatManager.Instance.History.CardPlaysFinished.Any(entry =>
-            entry.HappenedThisTurn(owner.Creature.CombatState) &&
-            entry.CardPlay.Card.Type == CardType.Attack &&
-            entry.CardPlay.Player == owner);
-    }
-
-    private static bool AnyCardsPlayedThisTurn(Player owner)
-    {
-        if (owner.PlayerCombatState is { TurnNumber: 1 } &&
-            owner.Relics.Any(static relic => relic is WhisperingEarring))
-        {
-            return true;
-        }
-
-        return CombatManager.Instance.History.CardPlaysFinished.Any(entry =>
-            entry.Actor == owner.Creature &&
-            entry.HappenedThisTurn(owner.Creature.CombatState) &&
-            !entry.CardPlay.IsAutoPlay);
     }
 }

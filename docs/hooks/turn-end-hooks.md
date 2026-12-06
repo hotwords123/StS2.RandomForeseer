@@ -2,7 +2,7 @@
 
 Simulation-facing hook facade: `InCombat/Mirrors/HookMirrors.cs`.
 
-`ShouldTakeExtraTurn` returns false when the simulated combat is ending or over. During active combat it forwards to the vanilla hook for the local player. The incoming-attack preview skips enemy actions when that player earns an extra turn. If only teammates earn extra turns, it projects the current enemy intents assuming those turns leave combat state unchanged.
+`ShouldTakeExtraTurn` runs the early and normal phases over predicted combat listeners. The preview skips enemy actions when the local player earns an extra turn. If only teammates earn extra turns, it projects the current enemy intents assuming those turns leave combat state unchanged.
 
 Mirror files:
 
@@ -14,6 +14,8 @@ Mirror files:
 - `InCombat/Mirrors/Hooks/TurnEnd/BeforeSideTurnEndMirrors.cs`
 - `InCombat/Mirrors/Hooks/TurnEnd/DoomPowerMirrors.cs`
 - `InCombat/Mirrors/Hooks/TurnEnd/OrichalcumMirrors.cs`
+- `InCombat/Mirrors/Hooks/TurnEnd/PaelsEyeMirrors.cs`
+- `InCombat/Mirrors/Hooks/TurnEnd/ShouldTakeExtraTurnMirrors.cs`
 - `InCombat/Mirrors/Hooks/TurnEnd/SideTurnEndMirrorContext.cs`
 - `InCombat/Mirrors/Shared/JossPaperMirrors.cs`
 
@@ -54,7 +56,7 @@ Mirror files:
 | --- | --- | --- | --- |
 | `PlatingPower` | 覆甲 | Owner gains block before damage effects. | Implemented via `GainBlock`. |
 | `RegenPower` | 再生 | If the owner is a living participant, heals owner by amount and decrements Regen. | Heals by the predicted stacks, then decrements Regen before normal side-turn-end effects such as Doom. |
-| `PaelsEye` | 佩尔之眼 | If owner played no cards, exhausts all cards in hand before granting an extra turn. | Implemented for immediate hand exhaust and exhaust hooks; still marks risk because extra-turn scheduling is not modeled. |
+| `PaelsEye` | 佩尔之眼 | If eligible and the owner completed no manual plays, exhausts all cards in hand before granting an extra turn. | Mirrors hand exhaust and its hooks. |
 
 ## BeforeSideTurnEnd listeners
 
@@ -64,7 +66,7 @@ Mirror files:
 | `FakeOrichalcum` | 奥利哈钢？？？ | Same as Orichalcum. | Implemented. |
 | `CloakClasp` | 斗篷扣 | Owner gains block per card in hand. | Implemented. |
 | `ObsidianVice` | 黑曜石钳子 | At owner's turn end, deals unpowered damage per card in hand to a random hittable enemy. | Implemented using shadow hand size, cloned `CombatTargets`, and simulator `Damage`. |
-| `RippleBasin` | 波纹水盆 | Owner gains block if no Attack was played this turn. | Implemented. Uses live combat history like original. |
+| `RippleBasin` | 波纹水盆 | Owner gains Block if they completed no Attacks this turn. | Implemented. |
 | `HailstormPower` | 冰雹风暴 | If owner has enough Frost orbs, damages all hittable enemies. | Implemented via `Damage`. |
 | `ScreamingFlagon` | 尖叫酒壶 | If owner hand is empty, damages all hittable enemies. | Implemented via `Damage`. |
 | `StoneCalendar` | 历石 | On configured turn, damages all hittable enemies. | Implemented via `Damage`. |

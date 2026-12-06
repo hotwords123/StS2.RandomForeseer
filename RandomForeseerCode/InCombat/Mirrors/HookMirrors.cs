@@ -290,16 +290,16 @@ internal static class HookMirrors
     }
 
     /// <summary>
-    /// Mirrors <see cref="Hook.ShouldTakeExtraTurn"/> by forwarding to vanilla.
+    /// Mirrors <see cref="Hook.ShouldTakeExtraTurn"/>.
     /// </summary>
-    /// <remarks>
-    /// Pael's Eye ignores autoplay, so live play history suffices when previewing End Turn directly.
-    /// A hypothetical manual play would need prediction history. An ExtraTurnPower first granted
-    /// during prediction is absent from the live listeners, so the preview can incorrectly show enemy attacks.
-    /// </remarks>
     public static bool ShouldTakeExtraTurn(CombatPredictionSimulator simulator, Player player)
     {
-        return !simulator.IsOverOrEnding && Hook.ShouldTakeExtraTurn(simulator.State.CombatState, player, out _);
+        var context = new ShouldTakeExtraTurnMirrorContext { Simulator = simulator, Player = player };
+
+        return IterateCombatHookListeners(simulator)
+                   .Any(listener => ShouldTakeExtraTurnMirrors.InvokeEarly(listener, context)) ||
+               IterateCombatHookListeners(simulator)
+                   .Any(listener => ShouldTakeExtraTurnMirrors.Invoke(listener, context));
     }
 
     /// <summary>

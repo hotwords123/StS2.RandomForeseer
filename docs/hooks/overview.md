@@ -65,8 +65,7 @@
   during a run callback participates in the combat portion of that pass. Combat subscribers follow the combat
   snapshot. Both subscriber lists come from the game's `ModHelper`. Mods that patch the original enumerators,
   including RitsuLib's capability listeners, require separate integration.
-- Whole hooks forwarded to vanilla, including `ShouldFlush` and `ShouldTakeExtraTurn`, still use the game's
-  own listener enumeration.
+- Whole hooks forwarded to vanilla use the game's own listener enumeration.
 - `Common/CompatibilityUtils.FilterHookListeners` provides the shared compatibility filter. When enabled, it preserves
   ordering while excluding listeners outside the base-game assembly. Facades retain their own enumeration rules;
   deliberate filtering exceptions are documented on the relevant hook page.

@@ -1,4 +1,7 @@
 using System.Runtime.InteropServices;
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Combat.History;
+using MegaCrit.Sts2.Core.Combat.History.Entries;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -34,6 +37,34 @@ internal sealed class CombatPredictionHistory(CombatPredictionSimulator simulato
     {
         return _entryCounts.GetValueOrDefault(typeof(TEntry), 0);
     }
+
+    public IEnumerable<TEntry> LiveEntriesThisTurn<TEntry>()
+        where TEntry : CombatHistoryEntry
+    {
+        var state = simulator.State;
+        return state.CurrentSide == state.CombatState.CurrentSide
+            ? CombatManager.Instance.History.Entries.OfType<TEntry>()
+                .Where(entry => entry.HappenedThisTurn(state.CombatState))
+            : [];
+    }
+
+    public IEnumerable<TEntry> EntriesThisTurn<TEntry>()
+        where TEntry : CombatPredictionHistoryEntry
+    {
+        var state = simulator.State;
+        return _entries.OfType<TEntry>()
+            .Where(entry => entry.CurrentSide == state.CurrentSide);
+    }
+
+    /// <summary>Enumerates live and simulated play starts for the current side of the current turn.</summary>
+    public IEnumerable<CardPlay> CardPlaysStartedThisTurn =>
+        LiveEntriesThisTurn<CardPlayStartedEntry>().Select(entry => entry.CardPlay)
+            .Concat(EntriesThisTurn<CombatPredictionCardPlayStartedEntry>().Select(entry => entry.CardPlay));
+
+    /// <summary>Enumerates live and simulated completed plays for the current side of the current turn.</summary>
+    public IEnumerable<CardPlay> CardPlaysFinishedThisTurn =>
+        LiveEntriesThisTurn<CardPlayFinishedEntry>().Select(entry => entry.CardPlay)
+            .Concat(EntriesThisTurn<CombatPredictionCardPlayFinishedEntry>().Select(entry => entry.CardPlay));
 
     /// <summary>
     /// Aggregates risk through the latest supplied relevant entry.

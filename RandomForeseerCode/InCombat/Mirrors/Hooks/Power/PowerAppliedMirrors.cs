@@ -1,9 +1,11 @@
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
+using RandomForeseer.InCombat.Mirrors.Hooks.Card;
 using RandomForeseer.InCombat.Simulation;
 
 namespace RandomForeseer.InCombat.Mirrors.Hooks.Power;
@@ -43,9 +45,26 @@ internal static class PowerAppliedMirrors
     private static Registry CreateAfterRegistry()
     {
         var registry = new Registry(AfterApplied);
+        registry.Register<FeralPower>(HandleFeralPower);
+        registry.Register<JugglingPower>(HandleJugglingPower);
         registry.RegisterIgnored<PhantomBladesPower>();
         registry.Register<PlatingPower>(HandlePlatingPower);
         return registry;
+    }
+
+    private static void HandleFeralPower(FeralPower power, PowerAppliedMirrorContext context)
+    {
+        var state = context.StateStore.Get(power, () => new FeralPredictionState(power));
+        state.ZeroCostAttacksPlayed = context.History.CardPlaysStartedThisTurn.Count(cardPlay =>
+            cardPlay.Player == power.Owner.Player && cardPlay.Card.Type == CardType.Attack &&
+            cardPlay.Resources.EnergyValue == 0);
+    }
+
+    private static void HandleJugglingPower(JugglingPower power, PowerAppliedMirrorContext context)
+    {
+        var state = context.StateStore.Get(power, () => new JugglingPredictionState(power));
+        state.AttacksPlayedThisTurn = context.History.CardPlaysStartedThisTurn.Count(cardPlay =>
+            cardPlay.Player == power.Owner.Player && cardPlay.Card.Type == CardType.Attack);
     }
 
     private static void HandlePlatingPower(PlatingPower power, PowerAppliedMirrorContext context)
