@@ -1,10 +1,11 @@
 using Godot;
+using MegaCrit.Sts2.Core.Assets;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.addons.mega_text;
-using MegaCrit.Sts2.Core.Assets;
 using RandomForeseer.InCombat.Projection;
 
 namespace RandomForeseer.InCombat.Nodes;
@@ -117,12 +118,18 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
         }
 
         var sourceGroups = prediction.DamageLines
-            .GroupBy(static line => line.Source.Id)
-            .Select(static group => (group.First().Source, group.Count()));
+            .GroupBy(static line => line.Source is MonsterModel ? null : line.Source.Id);
 
-        foreach (var (source, hitCount) in sourceGroups)
+        foreach (var group in sourceGroups)
         {
-            var sourceIcon = new NCombatPredictionSourceIcon(source, hitCount);
+            var source = group.First().Source;
+            var hitCount = group.Count();
+            var sourceIcon = source is MonsterModel
+                ? NCombatPredictionSourceIcon.CreateEnemyAttack(
+                    _target,
+                    hitCount,
+                    totalDamage: (int)group.Sum(static line => line.Damage))
+                : NCombatPredictionSourceIcon.Create(source, hitCount);
             _sourceIcons.AddChildSafely(sourceIcon);
         }
 
@@ -184,5 +191,4 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
 
         return hasRisk ? $"{amountText}*" : amountText;
     }
-
 }

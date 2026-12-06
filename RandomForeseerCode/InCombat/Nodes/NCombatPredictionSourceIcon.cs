@@ -1,22 +1,58 @@
 using Godot;
-using MegaCrit.Sts2.Core.Models;
-using RandomForeseer.Common;
-using MegaCrit.Sts2.addons.mega_text;
-using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Assets;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.MonsterMoves.Intents;
+using MegaCrit.Sts2.addons.mega_text;
+using RandomForeseer.Common;
 
 namespace RandomForeseer.InCombat.Nodes;
 
 // Mirrors the source icon/count layout from res://scenes/combat/power.tscn.
 internal sealed partial class NCombatPredictionSourceIcon : Control
 {
-    public NCombatPredictionSourceIcon(AbstractModel source, int hitCount)
+    public static NCombatPredictionSourceIcon Create(AbstractModel source, int hitCount)
+    {
+        var icon = PredictionSourceIcon.Create(source, 40f);
+        return new NCombatPredictionSourceIcon(icon, hitCount);
+    }
+
+    public static NCombatPredictionSourceIcon CreateEnemyAttack(Creature target, int hitCount, int totalDamage)
+    {
+        var intent = new CombinedAttackIntent(totalDamage);
+        var texture = intent.GetTexture([], target);
+        if (texture is AtlasTexture atlas && atlas.Margin != default)
+        {
+            // Use the trimmed atlas region without changing the cached intent texture.
+            texture = new AtlasTexture
+            {
+                Atlas = atlas.Atlas,
+                Region = atlas.Region,
+                FilterClip = atlas.FilterClip
+            };
+        }
+
+        var icon = new TextureRect
+        {
+            Name = "EnemyAttackIcon",
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            Texture = texture,
+            Size = new Vector2(40f, 40f),
+            MouseFilter = MouseFilterEnum.Ignore
+        };
+
+        return new NCombatPredictionSourceIcon(icon, hitCount);
+    }
+
+    private NCombatPredictionSourceIcon(Control icon, int hitCount)
     {
         MouseFilter = MouseFilterEnum.Ignore;
         CustomMinimumSize = new Vector2(48f, 40f);
         Size = CustomMinimumSize;
 
-        AddChild(PredictionSourceIcon.Create(source, 40f));
+        AddChild(icon);
 
         var amountLabel = new MegaLabel
         {
@@ -42,5 +78,11 @@ internal sealed partial class NCombatPredictionSourceIcon : Control
         amountLabel.AddThemeFontSizeOverride(ThemeConstants.Label.FontSize, 18);
         AddChild(amountLabel);
         amountLabel.SetTextAutoSize($"x{hitCount}");
+    }
+
+    private sealed class CombinedAttackIntent(int damage) : AttackIntent
+    {
+        // GetTexture uses this projected total to select the vanilla damage tier.
+        public override int GetTotalDamage(IEnumerable<Creature> targets, Creature owner) => damage;
     }
 }
