@@ -2,8 +2,8 @@ using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
-using MegaCrit.Sts2.Core.ValueProps;
 using RandomForeseer.Common.Mirrors;
+using RandomForeseer.InCombat.Mirrors.Shared;
 
 namespace RandomForeseer.InCombat.Mirrors.Hooks.TurnStart;
 
@@ -75,28 +75,9 @@ internal static class AfterSideTurnStartMirrors
 
     private static void HandlePoisonPower(PoisonPower power, SideTurnStartMirrorContext context)
     {
-        if (!context.Participants.Contains(power.Owner) || context.State.GetCreature(power.Owner).IsDead)
+        if (context.Participants.Contains(power.Owner))
         {
-            return;
-        }
-
-        var extraTriggers = context.State.GetOpponentsOf(power.Owner)
-            .Where(creature => context.State.GetCreature(creature).IsAlive)
-            .Sum(creature => context.State.GetPowerAmount<AccelerantPower>(creature));
-        var hits = Math.Min(context.State.GetPowerAmount(power), 1 + extraTriggers);
-        for (var i = 0; i < hits; i++)
-        {
-            context.Simulator.Damage(
-                power.Owner,
-                context.State.GetPowerAmount(power),
-                ValueProp.Unblockable | ValueProp.Unpowered,
-                null);
-            if (context.State.GetCreature(power.Owner).IsDead)
-            {
-                break;
-            }
-
-            context.Simulator.DecrementPower(power);
+            PoisonPowerMirrors.Trigger(power, context.Simulator);
         }
     }
 

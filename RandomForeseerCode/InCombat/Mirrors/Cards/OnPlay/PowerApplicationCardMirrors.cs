@@ -4,12 +4,24 @@ using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Powers;
 using RandomForeseer.Common;
 using RandomForeseer.InCombat.Mirrors.Hooks.TurnEnd;
+using RandomForeseer.InCombat.Mirrors.Shared;
 using RandomForeseer.InCombat.Simulation;
 
 namespace RandomForeseer.InCombat.Mirrors.Cards.OnPlay;
 
 internal static class PowerApplicationCardMirrors
 {
+    public static void BlightStrikeOnPlay(BlightStrike card, CardOnPlayMirrorContext context)
+    {
+        var attack = DamageCmd.Attack(card.DynamicVars.Damage.BaseValue)
+            .FromCard(card, context.CardPlay)
+            .Targeting(context.Target);
+        attack.Simulate(context.Simulator);
+
+        var totalDamage = attack.Results.SelectMany(hit => hit).Sum(result => result.TotalDamage);
+        context.ApplyPower<DoomPower>(context.Target, totalDamage);
+    }
+
     public static void BouncingFlaskOnPlay(BouncingFlask card, CardOnPlayMirrorContext context)
     {
         for (var i = 0; i < card.DynamicVars.Repeat.IntValue; i++)
@@ -165,6 +177,28 @@ internal static class PowerApplicationCardMirrors
         foreach (var target in context.State.HittableEnemies)
         {
             context.ApplyPower<DoomPower>(target);
+        }
+    }
+
+    public static void NoEscapeOnPlay(NoEscape card, CardOnPlayMirrorContext context)
+    {
+        var vars = card.DynamicVars;
+        var doom = context.State.GetPowerAmount<DoomPower>(context.Target);
+        var multiplier = Math.Floor(doom / vars["DoomThreshold"].BaseValue);
+        var amount = vars.CalculationBase.BaseValue + vars.CalculationExtra.BaseValue * multiplier;
+        context.ApplyPower<DoomPower>(context.Target, amount);
+    }
+
+    public static void OutbreakOnPlay(Outbreak card, CardOnPlayMirrorContext context)
+    {
+        context.ApplyPower<PoisonPower>(context.State.HittableEnemies);
+
+        foreach (var target in context.State.HittableEnemies)
+        {
+            if (context.State.GetPower<PoisonPower>(target) is { } poison)
+            {
+                PoisonPowerMirrors.Trigger(poison, context.Simulator);
+            }
         }
     }
 

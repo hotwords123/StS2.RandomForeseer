@@ -80,6 +80,7 @@ These cards need command ordering, conditions or dependent amounts beyond genera
 
 | Cards / 中文名 | Exact coverage |
 | --- | --- |
+| `BlightStrike` / 荒疫打击 | Attacks, then applies Doom to the selected target equal to the sum of total damage from the attack results, including blocked damage. |
 | `BouncingFlask` / 弹跳药瓶 | Picks a target from the current hittable enemies for each bounce using the predicted combat target RNG, then applies Poison. |
 | `Brace` / 绷紧 | Grants Aim to the owner once per modified energy X, dispatching power hooks separately for each application. |
 | `BubbleBubble` / 咕嘟冒泡 | Applies Poison only when the selected enemy already has Poison in the prediction. |
@@ -94,6 +95,8 @@ These cards need command ordering, conditions or dependent amounts beyond genera
 | `MoltenFist` / 熔融之拳 | Attack, then double existing shadow Vulnerable only if the target survives and has positive stacks. |
 | `Nail` / 钉住 | Attacks, then applies Weak and Vulnerable only when the selected target is currently impaled. Reads live arrow/power state without changing it. |
 | `NegativePulse` / 负能量脉冲 | Gains Block before applying Doom to each hittable enemy. |
+| `NoEscape` / 无处可逃 | Reads the target's predicted Doom and adds the card's extra amount for each full threshold of stacks. |
+| `Outbreak` / 毒性爆发 | Applies Poison to every hittable enemy, then triggers the resulting Poison on each current hittable enemy. Immediate damage is attributed to the card and shares Poison's trigger and decrement logic with the [turn-start hook](../hooks/turn-start-hooks.md). |
 | `PiercingWail` / 尖啸 | Applies temporary Strength loss separately to each hittable enemy. |
 | `Resonance` / 共鸣 | Grants Strength to the owner before reducing each hittable enemy's Strength by one. |
 | `Shockwave` / 震荡波 | Weak then Vulnerable for each enemy. |

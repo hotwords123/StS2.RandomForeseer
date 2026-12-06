@@ -77,6 +77,7 @@ internal static class CardOnPlayMirrors
         registry.Register<DeathsDoor>(BlockCardMirrors.DeathsDoorOnPlay);
         registry.Register<EvilEye>(BlockCardMirrors.EvilEyeOnPlay);
 
+        registry.Register<BlightStrike>(PowerApplicationCardMirrors.BlightStrikeOnPlay);
         registry.Register<BouncingFlask>(PowerApplicationCardMirrors.BouncingFlaskOnPlay);
         registry.Register<Brace>(PowerApplicationCardMirrors.BraceOnPlay);
         registry.Register<BubbleBubble>(PowerApplicationCardMirrors.BubbleBubbleOnPlay);
@@ -91,6 +92,8 @@ internal static class CardOnPlayMirrors
         registry.Register<MoltenFist>(PowerApplicationCardMirrors.MoltenFistOnPlay);
         registry.Register<Nail>(PowerApplicationCardMirrors.NailOnPlay);
         registry.Register<NegativePulse>(PowerApplicationCardMirrors.NegativePulseOnPlay);
+        registry.Register<NoEscape>(PowerApplicationCardMirrors.NoEscapeOnPlay);
+        registry.Register<Outbreak>(PowerApplicationCardMirrors.OutbreakOnPlay);
         registry.Register<PiercingWail>(PowerApplicationCardMirrors.PiercingWailOnPlay);
         registry.Register<Resonance>(PowerApplicationCardMirrors.ResonanceOnPlay);
         registry.Register<Shockwave>(PowerApplicationCardMirrors.ShockwaveOnPlay);
