@@ -95,7 +95,7 @@ internal static class TryModifyCardRewardOptionsMirrors
         {
             if (result.Card.IsUpgradable)
             {
-                result.ModifyCard(PredictionUtils.CreateUpgradedCard(result.Card));
+                result.ModifyCard(CardPreviewUtils.CreateUpgradedCard(result.Card));
             }
         }
 
@@ -237,7 +237,7 @@ internal static class TryModifyCardRewardOptionsMirrors
         }
 
         var amount = relic.DynamicVars[WingCharm._swiftAmountKey].BaseValue;
-        selected.ModifyCard(PredictionUtils.CreateEnchantedCard(swift.ToMutable(), selected.Card, amount), relic);
+        selected.ModifyCard(CardPreviewUtils.CreateEnchantedCard(swift.ToMutable(), selected.Card, amount), relic);
         return true;
     }
 

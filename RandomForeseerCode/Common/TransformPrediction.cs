@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Factories;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Random;
@@ -70,9 +71,17 @@ internal sealed class TransformPrediction(
 
     public CardModel PredictNext(CardModel card, Rng previewRng)
     {
-        var replacement = PredictionUtils.PredictTransformResult(card, previewRng, isInCombat);
+        var replacement = PredictResult(card, previewRng, isInCombat);
         return mapReplacement is not null
             ? mapReplacement(replacement)
             : replacement;
+    }
+
+    public static CardModel PredictResult(CardModel original, Rng rng, bool isInCombat)
+    {
+        var options = CardFactory.GetDefaultTransformationOptions(original, isInCombat);
+        var result = rng.NextItem(options)
+            ?? throw new InvalidOperationException($"Could not predict a transform result for {original.Id}.");
+        return result;
     }
 }

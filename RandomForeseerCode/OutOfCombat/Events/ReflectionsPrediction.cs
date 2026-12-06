@@ -55,7 +55,7 @@ internal static class ReflectionsPrediction
             }
 
             upgradableCards.Remove(card);
-            previews.Add(PredictionUtils.CreateUpgradedCard(card.Preview));
+            previews.Add(CardPreviewUtils.CreateUpgradedCard(card.Preview));
         }
 
         return previews;

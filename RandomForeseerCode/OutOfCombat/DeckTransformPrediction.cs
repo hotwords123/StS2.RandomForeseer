@@ -99,7 +99,7 @@ internal sealed class DeckTransformPreviewPredictor(int maxSelect, Rng realRng, 
     private readonly TransformPrediction _prediction = new(
         maxSelect,
         isInCombat: false,
-        mapReplacement: upgradePreview ? PredictionUtils.CreateUpgradedCard : null);
+        mapReplacement: upgradePreview ? CardPreviewUtils.CreateUpgradedCard : null);
 
     private readonly Dictionary<CardModel, CardTransformation> _transformations = [];
 

@@ -22,7 +22,7 @@ internal sealed class PredictedCard(
 
     public static PredictedCard Create(CardModel canonicalCard, Player player)
     {
-        return FromGenerated(PredictionUtils.CreateCard(canonicalCard, player));
+        return FromGenerated(CardPreviewUtils.CreateCard(canonicalCard, player));
     }
 
     public bool References(object? card)

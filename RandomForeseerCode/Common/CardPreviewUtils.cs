@@ -1,12 +1,10 @@
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Players;
-using MegaCrit.Sts2.Core.Factories;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Random;
 
 namespace RandomForeseer.Common;
 
-internal static class PredictionUtils
+internal static class CardPreviewUtils
 {
     public static CardModel CreateCard(CardModel canonicalCard, Player player)
     {
@@ -86,20 +84,5 @@ internal static class PredictionUtils
         var previewCard = (CardModel)card.MutableClone();
         EnchantCard(enchantment, previewCard, amount);
         return previewCard;
-    }
-
-    public static CardModel PredictTransformResult(CardModel original, Rng rng, bool isInCombat)
-    {
-        var options = CardFactory.GetDefaultTransformationOptions(original, isInCombat);
-        var result = rng.NextItem(options)
-            ?? throw new InvalidOperationException($"Could not predict a transform result for {original.Id}.");
-        return result;
-    }
-
-    public static IReadOnlyList<PotionModel> PredictPotionRewards(Player player, int count, Rng rng)
-    {
-        return Enumerable.Range(0, count)
-            .Select(_ => PotionFactory.CreateRandomPotionOutOfCombat(player, rng))
-            .ToList();
     }
 }

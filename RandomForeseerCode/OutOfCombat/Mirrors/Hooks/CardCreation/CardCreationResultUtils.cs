@@ -13,7 +13,7 @@ internal static class CardCreationResultUtils
     {
         foreach (var result in results.Where(result => result.Card.Type == cardType && result.Card.IsUpgradable))
         {
-            result.ModifyCard(PredictionUtils.CreateUpgradedCard(result.Card), modifyingRelic);
+            result.ModifyCard(CardPreviewUtils.CreateUpgradedCard(result.Card), modifyingRelic);
         }
     }
 
@@ -23,7 +23,7 @@ internal static class CardCreationResultUtils
     {
         foreach (var result in results.Where(result => result.Card.IsUpgradable))
         {
-            result.ModifyCard(PredictionUtils.CreateUpgradedCard(result.Card), modifyingRelic);
+            result.ModifyCard(CardPreviewUtils.CreateUpgradedCard(result.Card), modifyingRelic);
         }
     }
 
@@ -37,7 +37,7 @@ internal static class CardCreationResultUtils
 
         foreach (var result in results.Where(result => enchantment.CanEnchant(result.Card)))
         {
-            var enchantedCard = PredictionUtils.CreateEnchantedCard(enchantment.ToMutable(), result.Card, amount);
+            var enchantedCard = CardPreviewUtils.CreateEnchantedCard(enchantment.ToMutable(), result.Card, amount);
             result.ModifyCard(enchantedCard, modifyingRelic);
         }
     }

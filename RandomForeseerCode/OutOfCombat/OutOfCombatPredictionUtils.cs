@@ -33,7 +33,7 @@ internal static class OutOfCombatPredictionUtils
                     rng.Advance(rngCounterOffset);
                 }
 
-                return PredictionUtils.PredictTransformResult(card, rng, isInCombat: false);
+                return TransformPrediction.PredictResult(card, rng, isInCombat: false);
             })
             .DistinctBy(card => card.Id)
             .ToList();
@@ -109,7 +109,7 @@ internal static class OutOfCombatPredictionUtils
             .ToList()
             .StableShuffle(rng)
             .Take(count)
-            .Select(PredictionUtils.CreateUpgradedCard)
+            .Select(CardPreviewUtils.CreateUpgradedCard)
             .ToList();
     }
 
@@ -133,7 +133,7 @@ internal static class OutOfCombatPredictionUtils
             }
 
             candidates.Remove(card);
-            cards.Add(PredictionUtils.CreateUpgradedCard(card));
+            cards.Add(CardPreviewUtils.CreateUpgradedCard(card));
         }
 
         return cards;
@@ -220,6 +220,11 @@ internal static class OutOfCombatPredictionUtils
         }
 
         return potions;
+    }
+
+    public static RelicGrabBag Clone(this RelicGrabBag grabBag)
+    {
+        return RelicGrabBag.FromSerializable(grabBag.ToSerializable());
     }
 
     public static IReadOnlyList<RelicModel> PredictRelicRewards(Player player, int count)

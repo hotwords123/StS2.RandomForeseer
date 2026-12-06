@@ -52,7 +52,7 @@ internal static class RestSitePrediction
                 }
                 case TinyMailbox:
                 {
-                    var potions = PredictionUtils.PredictPotionRewards(player, 2, context.Rng.Rewards);
+                    var potions = PotionRewardPrediction.Generate(player, 2, context.Rng.Rewards);
                     tips.AddRange(potions.ToPredictionHoverTips());
                     break;
                 }

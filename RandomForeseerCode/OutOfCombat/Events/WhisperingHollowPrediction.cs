@@ -14,7 +14,7 @@ internal static class WhisperingHollowPrediction
         return option.TextKey switch
         {
             "WHISPERING_HOLLOW.pages.INITIAL.options.GOLD" =>
-                [.. PredictionUtils.PredictPotionRewards(
+                [.. PotionRewardPrediction.Generate(
                     whisperingHollow.Owner!,
                     2,
                     whisperingHollow.Owner!.PlayerRng.Rewards.Clone()).ToPredictionHoverTips()],

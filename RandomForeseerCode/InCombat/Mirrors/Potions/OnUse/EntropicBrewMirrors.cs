@@ -26,6 +26,6 @@ internal static class EntropicBrewMirrors
     {
         // The player may discard existing potions before drinking Entropic Brew, so preserve the existing
         // presentation policy of showing enough future results to fill the entire belt rather than only open slots.
-        return PredictionUtils.PredictPotionRewards(target, target.PotionSlots.Count, rng);
+        return PotionRewardPrediction.Generate(target, target.PotionSlots.Count, rng);
     }
 }

@@ -196,7 +196,7 @@ internal static class CardRewardPrediction
                 $"blacklist: {string.Join(",", blacklistSet.Select(card => card.Id))}");
         }
 
-        return PredictionUtils.CreateCard(canonical, player);
+        return CardPreviewUtils.CreateCard(canonical, player);
     }
 
     // Mirrors CardFactory.RollForRarity, including the encounter/ForceRarityOddsChange cases
@@ -257,7 +257,7 @@ internal static class CardRewardPrediction
         originalOdds = HookMirrors.ModifyCardRewardUpgradeOdds(player.RunState, player, card, originalOdds);
         if (roll <= originalOdds)
         {
-            PredictionUtils.UpgradeCard(card);
+            CardPreviewUtils.UpgradeCard(card);
         }
     }
 
@@ -300,7 +300,7 @@ internal static class CardRewardPrediction
     {
         foreach (var result in results.Where(result => result.Card.IsUpgradable))
         {
-            result.ModifyCard(PredictionUtils.CreateUpgradedCard(result.Card));
+            result.ModifyCard(CardPreviewUtils.CreateUpgradedCard(result.Card));
         }
     }
 }

@@ -13,7 +13,7 @@ internal static class PredictedCardExtensions
     {
         if (card.Preview.IsUpgradable)
         {
-            PredictionUtils.UpgradeCard(card.MutablePreview);
+            CardPreviewUtils.UpgradeCard(card.MutablePreview);
         }
 
         return card;
@@ -26,7 +26,7 @@ internal static class PredictedCardExtensions
     {
         if (enchantment.CanEnchant(card.Preview))
         {
-            PredictionUtils.EnchantCard(enchantment, card.MutablePreview, amount);
+            CardPreviewUtils.EnchantCard(enchantment, card.MutablePreview, amount);
         }
 
         return card;

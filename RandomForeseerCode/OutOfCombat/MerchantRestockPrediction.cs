@@ -81,7 +81,7 @@ internal static class MerchantRestockPrediction
 
         var canonicalCard = context.Rng.Shops.NextItem(candidates)
             ?? throw new InvalidOperationException("Could not predict a merchant restock card.");
-        var result = new CardCreationResult(PredictionUtils.CreateCard(canonicalCard, player));
+        var result = new CardCreationResult(CardPreviewUtils.CreateCard(canonicalCard, player));
 
         // Mirrors CardFactory.CreateForMerchant. Vanilla always consumes this Shops roll even though its
         // -999999999 base chance normally prevents a merchant card from being upgraded by this roll.

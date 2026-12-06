@@ -105,7 +105,7 @@ internal static class RelicPickupPrediction
                         .ToPredictionHoverTips()],
 
                 // Non-Ancient relics
-                Cauldron => [.. PredictionUtils.PredictPotionRewards(
+                Cauldron => [.. PotionRewardPrediction.Generate(
                     player,
                     relic.DynamicVars["Potions"].IntValue,
                     player.PlayerRng.Rewards.Clone()).ToPredictionHoverTips()],
@@ -231,7 +231,7 @@ internal static class RelicPickupPrediction
             player,
             player.PlayerRng.Transformations,
             3);
-        return [.. bundles.Select(cards => cards.Select(PredictionUtils.CreateUpgradedCard).ToArray())];
+        return [.. bundles.Select(cards => cards.Select(CardPreviewUtils.CreateUpgradedCard).ToArray())];
     }
 
     private static IReadOnlyList<IReadOnlyList<CardModel>> PredictGlassEyeBundles(RunPredictionContext context)
@@ -390,7 +390,7 @@ internal static class RelicPickupPrediction
                     card => card is { Type: CardType.Attack, IsUpgradable: true });
                 break;
             case Cauldron:
-                PredictionUtils.PredictPotionRewards(
+                PotionRewardPrediction.Generate(
                     context.Player,
                     relic.DynamicVars[Cauldron._potionsKey].IntValue,
                     context.Rng.Rewards);
@@ -457,7 +457,7 @@ internal static class RelicPickupPrediction
         var rng = player.PlayerRng.Transformations.Clone();
         return PileType.Deck.GetPile(player).Cards
             .Where(card => card.IsBasicStrikeOrDefend && card.IsRemovable)
-            .Select(card => PredictionUtils.PredictTransformResult(card, rng, isInCombat: false))
+            .Select(card => TransformPrediction.PredictResult(card, rng, isInCombat: false))
             .ToList();
     }
 
@@ -477,13 +477,13 @@ internal static class RelicPickupPrediction
         var strike = source.FirstOrDefault(card => card.Tags.Contains(CardTag.Strike));
         if (strike != null)
         {
-            cards.Add(PredictionUtils.PredictTransformResult(strike, rng, isInCombat: false));
+            cards.Add(TransformPrediction.PredictResult(strike, rng, isInCombat: false));
         }
 
         var defend = source.FirstOrDefault(card => card.Tags.Contains(CardTag.Defend));
         if (defend != null)
         {
-            cards.Add(PredictionUtils.PredictTransformResult(defend, rng, isInCombat: false));
+            cards.Add(TransformPrediction.PredictResult(defend, rng, isInCombat: false));
         }
 
         return cards;

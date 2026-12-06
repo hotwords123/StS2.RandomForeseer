@@ -41,7 +41,7 @@ internal static class TheFutureOfPotionsPrediction
         var cards = CardRewardPrediction.PredictCards(player, 3, options);
         foreach (var card in cards)
         {
-            PredictionUtils.UpgradeCard(card);
+            CardPreviewUtils.UpgradeCard(card);
         }
 
         return [.. cards.ToPredictionHoverTips()];

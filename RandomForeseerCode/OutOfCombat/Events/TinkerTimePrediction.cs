@@ -53,7 +53,7 @@ internal static class TinkerTimePrediction
         };
         var cards = chosen.Select(rider =>
         {
-            var card = (MadScience)PredictionUtils.CreateCard(ModelDb.Card<MadScience>(), tinkerTime.Owner!);
+            var card = (MadScience)CardPreviewUtils.CreateCard(ModelDb.Card<MadScience>(), tinkerTime.Owner!);
             card.TinkerTimeType = cardType;
             card.TinkerTimeRider = rider;
             return (CardModel)card;

@@ -70,7 +70,7 @@ internal static class BlitzMerchantPrediction
                     context,
                     rewards,
                     CreateOptions(context).WithFlags(CardCreationFlags.NoUpgrades),
-                    afterGenerated: PredictionUtils.UpgradeCard);
+                    afterGenerated: CardPreviewUtils.UpgradeCard);
                 break;
 
             case BlitzMerchantColorlessCardRewardEntry:
@@ -101,7 +101,7 @@ internal static class BlitzMerchantPrediction
                     context,
                     rewards,
                     CreateOptions(context).WithFilter(card => card.Rarity == CardRarity.Rare),
-                    afterGenerated: PredictionUtils.UpgradeCard);
+                    afterGenerated: CardPreviewUtils.UpgradeCard);
                 break;
 
             case BlitzMerchantCardRewardOfEachRarityEntry:
@@ -124,7 +124,7 @@ internal static class BlitzMerchantPrediction
                         card => card.Rarity == CardRarity.Rare)
                     .WithRngOverride(context.Rng.Shops);
                 var rareCard = CardRewardPrediction.PredictCards(context, 1, rareOptions)[0];
-                PredictionUtils.UpgradeCard(rareCard);
+                CardPreviewUtils.UpgradeCard(rareCard);
                 rewards.Add(new BlitzMerchantRewardPrediction.Card(rareCard));
                 break;
 
@@ -182,7 +182,7 @@ internal static class BlitzMerchantPrediction
             .OrderBy(card => card.Id);
         var curse = context.Rng.Shops.NextItem(candidates)
                     ?? throw new InvalidOperationException("Could not predict a Blitz merchant curse.");
-        return PredictionUtils.CreateCard(curse, player);
+        return CardPreviewUtils.CreateCard(curse, player);
     }
 
     private static CardCreationOptions CreateOptions(RunPredictionContext context, CardPoolModel? pool = null)
@@ -224,7 +224,7 @@ internal static class BlitzMerchantPrediction
 
         var (enchantment, amount) = context.Rng.Shops.NextItem(
             BlitzRunModel.shopEnchantmentOptions.Where(option => option.Item1.CanEnchant(card)));
-        PredictionUtils.EnchantCard(enchantment.ToMutable(), card, amount);
+        CardPreviewUtils.EnchantCard(enchantment.ToMutable(), card, amount);
     }
 
     private static void AddRelic(RunPredictionContext context, List<BlitzMerchantRewardPrediction> rewards)

@@ -17,7 +17,7 @@ internal static class WarHistorianRepyPrediction
 
         var player = warHistorianRepy.Owner!;
         var rewardRng = player.PlayerRng.Rewards.Clone();
-        var potions = PredictionUtils.PredictPotionRewards(player, 2, rewardRng);
+        var potions = PotionRewardPrediction.Generate(player, 2, rewardRng);
         var relics = OutOfCombatPredictionUtils.PredictRelicRewards(player, 2, rewardRng);
         return [
             .. potions.ToPredictionHoverTips(),
