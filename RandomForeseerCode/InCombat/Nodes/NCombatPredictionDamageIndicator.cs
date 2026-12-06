@@ -67,7 +67,7 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             AutoSizeEnabled = false,
-            MaxFontSize = 24
+            MaxFontSize = 22
         };
         _damageLabel.AddThemeFontOverride(
             ThemeConstants.Label.Font,
@@ -79,7 +79,7 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
         _damageLabel.AddThemeConstantOverride("shadow_offset_y", 3);
         _damageLabel.AddThemeConstantOverride("outline_size", 8);
         _damageLabel.AddThemeConstantOverride("shadow_outline_size", 0);
-        _damageLabel.AddThemeFontSizeOverride(ThemeConstants.Label.FontSize, 24);
+        _damageLabel.AddThemeFontSizeOverride(ThemeConstants.Label.FontSize, 22);
         content.AddChild(_damageLabel);
         AddChild(content);
 
