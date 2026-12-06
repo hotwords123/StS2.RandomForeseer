@@ -88,8 +88,10 @@ internal static class CardOnPlayMirrors
         registry.Register<EndOfDays>(PowerApplicationCardMirrors.EndOfDaysOnPlay);
         registry.Register<Expose>(PowerApplicationCardMirrors.ExposeOnPlay);
         registry.Register<GoForTheEyes>(PowerApplicationCardMirrors.GoForTheEyesOnPlay);
+        registry.Register<Hang>(PowerApplicationCardMirrors.HangOnPlay);
         registry.Register<HighFive>(PowerApplicationCardMirrors.HighFiveOnPlay);
         registry.Register<Malaise>(PowerApplicationCardMirrors.MalaiseOnPlay);
+        registry.Register<Misery>(PowerApplicationCardMirrors.MiseryOnPlay);
         registry.Register<MoltenFist>(PowerApplicationCardMirrors.MoltenFistOnPlay);
         registry.Register<Nail>(PowerApplicationCardMirrors.NailOnPlay);
         registry.Register<NegativePulse>(PowerApplicationCardMirrors.NegativePulseOnPlay);
@@ -98,6 +100,8 @@ internal static class CardOnPlayMirrors
         registry.Register<PiercingWail>(PowerApplicationCardMirrors.PiercingWailOnPlay);
         registry.Register<Resonance>(PowerApplicationCardMirrors.ResonanceOnPlay);
         registry.Register<Shockwave>(PowerApplicationCardMirrors.ShockwaveOnPlay);
+        registry.Register<TheBomb>(PowerApplicationCardMirrors.TheBombOnPlay);
+        registry.Register<TheHangedMan>(PowerApplicationCardMirrors.TheHangedManOnPlay);
         registry.Register<Uproot>(PowerApplicationCardMirrors.UprootOnPlay);
 
         registry.Register<CalculatedGamble>(CardDrawCardMirrors.CalculatedGambleOnPlay);
@@ -175,6 +179,7 @@ internal static class CardOnPlayMirrors
         registry.Register<Fusion>(OrbCardMirrors.FusionOnPlay);
         registry.Register<Glacier>(OrbCardMirrors.GlacierOnPlay);
         registry.Register<Glasswork>(OrbCardMirrors.GlassworkOnPlay);
+        registry.Register<Hibernate>(OrbCardMirrors.HibernateOnPlay);
         registry.Register<IceLance>(OrbCardMirrors.IceLanceOnPlay);
         registry.Register<Ignition>(OrbCardMirrors.IgnitionOnPlay);
         registry.Register<MeteorStrike>(OrbCardMirrors.MeteorStrikeOnPlay);

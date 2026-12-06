@@ -85,6 +85,13 @@ internal static class OrbCardMirrors
         context.Simulator.OrbChannel<GlassOrb>(card.Owner);
     }
 
+    public static void HibernateOnPlay(Hibernate card, CardOnPlayMirrorContext context)
+    {
+        // The simulated CardPlay.Card is the mutable preview carried by context.Card.
+        context.ApplyPower<HibernatePower>(card.Owner.Creature, 1m);
+        context.Simulator.OrbChannel<FrostOrb>(card.Owner, card.DynamicVars.Repeat.IntValue);
+    }
+
     public static void IceLanceOnPlay(IceLance card, CardOnPlayMirrorContext context)
     {
         context.AttackSingle();

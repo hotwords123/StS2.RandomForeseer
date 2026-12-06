@@ -4,8 +4,8 @@
 
 ### feat
 
-- 出牌预测现在支持更多卡牌施加的能力。<br>
-  Card previews now account for powers applied by more cards.
+- 出牌预测现在支持更多卡牌施加的能力，包括休眠、倒吊人、吊杀、炸弹和苦难。<br>
+  Card previews now account for powers applied by more cards, including Hibernate, The Hanged Man, Hang, The Bomb, and Misery.
 
 - 血条现在会预览出牌后增加的灾厄层数。<br>
   Health bars now preview the Doom a card would add.

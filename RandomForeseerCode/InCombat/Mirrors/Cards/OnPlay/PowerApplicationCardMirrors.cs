@@ -1,7 +1,10 @@
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Powers;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.ValueProps;
 using RandomForeseer.Common;
 using RandomForeseer.InCombat.Mirrors.Hooks.TurnEnd;
 using RandomForeseer.InCombat.Mirrors.Shared;
@@ -106,6 +109,16 @@ internal static class PowerApplicationCardMirrors
         }
     }
 
+    public static void HangOnPlay(Hang card, CardOnPlayMirrorContext context)
+    {
+        context.AttackSingle();
+
+        const int maxAmount = 999_999_999;
+        var currentAmount = context.State.GetPowerAmount<HangPower>(context.Target);
+        var increment = Math.Clamp(maxAmount - currentAmount, 0, Math.Max(2, currentAmount));
+        context.ApplyPower<HangPower>(context.Target, increment);
+    }
+
     public static void HighFiveOnPlay(HighFive card, CardOnPlayMirrorContext context)
     {
         if (card.Owner.Osty is not { } osty || !context.State.GetCreature(osty).IsAlive)
@@ -139,6 +152,66 @@ internal static class PowerApplicationCardMirrors
 
         context.ApplyPower<StrengthPower>(target, -amount);
         context.ApplyPower<WeakPower>(target, amount);
+    }
+
+    public static void MiseryOnPlay(Misery card, CardOnPlayMirrorContext context)
+    {
+        var debuffs = context.State.GetPowers(context.Target)
+            .Select(power => (Power: power, Amount: context.State.GetPowerAmount(power)))
+            .Where(entry => entry.Power.GetTypeForAmount(entry.Amount) == PowerType.Debuff)
+            .Select(entry =>
+            {
+                var snapshot = (PowerModel)entry.Power.ClonePreservingMutability();
+                snapshot._amount = entry.Amount;
+                return entry with { Power = snapshot };
+            })
+            .ToArray();
+
+        // The temporary power reapplies its own modifier. Fold it out of the underlying debuff's transfer amount.
+        foreach (var (power, amount) in debuffs)
+        {
+            if (power is not ITemporaryPower temporary)
+            {
+                continue;
+            }
+
+            var underlyingId = temporary.InternallyAppliedPower.Id;
+            var underlyingIndex = Array.FindIndex(debuffs, entry => entry.Power.Id == underlyingId);
+            if (underlyingIndex >= 0)
+            {
+                debuffs[underlyingIndex].Amount += amount;
+            }
+        }
+
+        context.AttackSingle();
+
+        foreach (var enemy in context.State.HittableEnemies)
+        {
+            if (enemy == context.Target)
+            {
+                continue;
+            }
+
+            foreach (var (power, amount) in debuffs)
+            {
+                if (amount == 0)
+                {
+                    continue;
+                }
+
+                var applier = power.Applier;
+                var existing = context.Simulator.FindExistingInstanceForStacking(power, enemy, applier);
+                if (existing is not null)
+                {
+                    context.Simulator.ModifyPowerAmount(existing, amount, applier, context.Card);
+                }
+                else
+                {
+                    var copy = (PowerModel)power.ClonePreservingMutability();
+                    context.Simulator.ApplyPower(copy, enemy, amount, applier, context.Card);
+                }
+            }
+        }
     }
 
     public static void MoltenFistOnPlay(MoltenFist card, CardOnPlayMirrorContext context)
@@ -223,6 +296,31 @@ internal static class PowerApplicationCardMirrors
         {
             ApplyWeakAndVulnerable(context, target, amount, amount);
         }
+    }
+
+    public static void TheBombOnPlay(TheBomb card, CardOnPlayMirrorContext context)
+    {
+        var power = context.Simulator.ApplyPower<TheBombPower>(
+            card.Owner.Creature,
+            card.DynamicVars[TheBomb._turnsKey].BaseValue,
+            card.Owner.Creature,
+            context.Card);
+
+        // TheBombPower is instanced, so the returned power is prediction-owned.
+        power?.SetDamage(card.DynamicVars[TheBomb._bombDamageKey].BaseValue);
+    }
+
+    public static void TheHangedManOnPlay(TheHangedMan card, CardOnPlayMirrorContext context)
+    {
+        var owner = card.Owner.Creature;
+        context.Simulator.Damage(
+            [owner],
+            card.DynamicVars.HpLoss.BaseValue,
+            DamageProps.cardHpLoss,
+            owner,
+            context.Card,
+            context.CardPlay);
+        context.Simulator.ApplyPower<ExtraTurnPower>(owner, 1m, owner, cardSource: null);
     }
 
     public static void UprootOnPlay(Uproot card, CardOnPlayMirrorContext context)

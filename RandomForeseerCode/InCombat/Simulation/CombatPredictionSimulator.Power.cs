@@ -196,7 +196,7 @@ internal sealed partial class CombatPredictionSimulator
     }
 
     /// <summary>Mirrors <see cref="PowerCmd.FindExistingInstanceForStacking"/>.</summary>
-    private PowerModel? FindExistingInstanceForStacking(PowerModel power, Creature target, Creature? applier)
+    public PowerModel? FindExistingInstanceForStacking(PowerModel power, Creature target, Creature? applier)
     {
         var powers = State.GetPowers(target);
         return power.InstanceType switch

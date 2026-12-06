@@ -89,9 +89,12 @@ These cards need command ordering, conditions or dependent amounts beyond genera
 | `EndOfDays` / 末日降临 | Applies Doom to each hittable enemy, then checks the current hittable enemies for lethal Doom. |
 | `Expose` / 暴露 | Lose shadow block, remove Artifact from the target's predicted powers, then apply Vulnerable. |
 | `GoForTheEyes` / 眼部攻击 | Attacks, then applies Weak if the selected enemy still intends to attack or use Death Blow after accounting for predicted stuns. |
+| `Hang` / 吊杀 | Attacks using the target's predicted Hang multiplier, then adds the larger of two or the current stack count, up to a total of 999,999,999 stacks. |
+| `Hibernate` / 休眠 | Applies Hibernate with the played card as the source before channeling Frost, so Frost evoked by that play already grants Block to all players. |
 | `HighFive` / 击掌 | Skip the entire effect without living Osty; otherwise attack from Osty and apply Vulnerable to all enemies. |
 | `MadScience` / 疯狂科学 | Attack + Sapping variant uses its custom Weak/Vulnerable variables after attacking. All nine event variants are listed below. |
 | `Malaise` / 萎靡 | Applies negative Strength and then Weak based on modified energy X, plus one for the upgraded card. |
+| `Misery` / 苦难 | Snapshots the target's predicted debuffs and their appliers before attacking. Adjusts underlying debuff amounts for temporary powers, then transfers the debuffs to the other hittable enemies after the attack. Existing instances use the normal stacking rules, and new instances are cloned from the snapshot. Follow-up effects use the existing power hook coverage. |
 | `MoltenFist` / 熔融之拳 | Attack, then double existing shadow Vulnerable only if the target survives and has positive stacks. |
 | `Nail` / 钉住 | Attacks, then applies Weak and Vulnerable only when the selected target is currently impaled. Reads live arrow/power state without changing it. |
 | `NegativePulse` / 负能量脉冲 | Gains Block before applying Doom to each hittable enemy. |
@@ -100,6 +103,8 @@ These cards need command ordering, conditions or dependent amounts beyond genera
 | `PiercingWail` / 尖啸 | Applies temporary Strength loss separately to each hittable enemy. |
 | `Resonance` / 共鸣 | Grants Strength to the owner before reducing each hittable enemy's Strength by one. |
 | `Shockwave` / 震荡波 | Weak then Vulnerable for each enemy. |
+| `TheBomb` / 炸弹 | Applies an independent countdown and stores the played card's damage on that instance for the explosion at turn end. |
+| `TheHangedMan` / 倒吊人 | Resolves the card's HP loss before applying Extra Turn with an empty card source. The extra turn prevents the local player's preview from advancing to enemy actions. |
 | `Uproot` / 连根拔起 | Applies Vulnerable only when the selected target currently holds the owner's arrow. Dislodging arrows and its hooks are intentionally omitted with incomplete risk. |
 
 A later card in the same prediction sees powers applied by earlier cards. For example, Molten Fist can double
