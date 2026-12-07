@@ -402,11 +402,13 @@ internal sealed class CombatPredictionProjector
 
     private CombatPredictionRisk GetRisk()
     {
-        var riskEntries = _truncation is { } truncation
-            ? _history.GetRiskEntriesThrough(truncation.Index - 1).Append(truncation)
-            : _history.GetRiskEntriesThrough(_maxRelevantIndex);
+        var riskEntries = _history.GetRiskEntriesThrough(_maxRelevantIndex).ToList();
+        if (_truncation != null)
+        {
+            riskEntries.Add(_truncation);
+        }
 
-        return new CombatPredictionRisk([.. riskEntries]);
+        return new CombatPredictionRisk(riskEntries);
     }
 
     private CombatPredictionProjection FinalizeProjection()
