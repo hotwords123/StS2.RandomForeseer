@@ -185,7 +185,7 @@ internal static class AfterCardDrawnMirrors
 
         if (state.CardsDrawn <= 0)
         {
-            var target = context.Rng.CombatTargets.NextItem(context.State.HittableEnemies);
+            var target = context.Simulator.SelectRandomTarget(context.State.HittableEnemies);
 
             // StS2 v0.111.0 resets the counter before dealing damage so nested draws caused by damage hooks
             // count toward the next trigger instead of retriggering Cacophony immediately.

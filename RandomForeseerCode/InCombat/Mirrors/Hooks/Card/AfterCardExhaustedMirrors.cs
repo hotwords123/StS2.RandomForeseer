@@ -105,7 +105,7 @@ internal static class AfterCardExhaustedMirrors
     {
         if (relic.Owner == context.PreviewCard.Owner)
         {
-            var target = context.Rng.CombatTargets.NextItem(context.State.HittableEnemies);
+            var target = context.Simulator.SelectRandomTarget(context.State.HittableEnemies);
             if (target is not null)
             {
                 context.Simulator.Damage(target, relic.DynamicVars.Damage, relic.Owner.Creature);

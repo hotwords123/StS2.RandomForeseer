@@ -150,7 +150,7 @@ internal static class BeforeSideTurnEndMirrors
         }
 
         var cardsInHand = context.State.GetPlayerCombatState(relic.Owner).Hand.Cards.Count;
-        if (cardsInHand != 0 && context.Rng.CombatTargets.NextItem(context.State.HittableEnemies) is { } target)
+        if (cardsInHand != 0 && context.Simulator.SelectRandomTarget(context.State.HittableEnemies) is { } target)
         {
             context.Simulator.Damage(
                 target,

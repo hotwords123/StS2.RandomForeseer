@@ -57,7 +57,7 @@ internal static class CardSelectionCardMirrors
             {
                 // BeatDown.OnPlay resolves this target before CardCmd.AutoPlay checks whether the
                 // selected card can play, so preserve that CombatTargets RNG consumption order.
-                target = context.Rng.CombatTargets.NextItem(context.State.HittableEnemies);
+                target = context.Simulator.SelectRandomTarget(context.State.HittableEnemies);
             }
 
             context.Simulator.AutoPlay(selectedCard, target);

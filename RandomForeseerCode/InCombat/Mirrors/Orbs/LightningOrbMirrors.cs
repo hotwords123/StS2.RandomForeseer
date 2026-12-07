@@ -40,7 +40,7 @@ internal static class LightningOrbMirrors
             return [];
         }
 
-        target ??= context.Rng.CombatTargets.NextItem(candidates);
+        target ??= context.Simulator.SelectRandomTarget(candidates);
         if (target is null)
         {
             return [];

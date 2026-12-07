@@ -80,7 +80,7 @@ internal static class AfterBlockGainedMirrors
     {
         if (context.Creature == power.Owner && context.Amount > 0m)
         {
-            var target = context.Rng.CombatTargets.NextItem(context.State.HittableEnemies);
+            var target = context.Simulator.SelectRandomTarget(context.State.HittableEnemies);
             if (target is not null)
             {
                 context.Simulator.Damage(target, context.State.GetPowerAmount(power), ValueProp.Unpowered, power.Owner);

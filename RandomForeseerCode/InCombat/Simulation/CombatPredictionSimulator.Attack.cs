@@ -176,7 +176,13 @@ internal sealed partial class CombatPredictionSimulator
             }
         }
 
-        return Rng.CombatTargets.NextItem(validTargets);
+        return SelectRandomTarget(validTargets);
+    }
+
+    /// <summary>Selects a target using the combat-target RNG.</summary>
+    public Creature? SelectRandomTarget(IReadOnlyList<Creature> candidates)
+    {
+        return Rng.CombatTargets.NextItem(candidates);
     }
 
     private decimal GetAttackDamageAmount(

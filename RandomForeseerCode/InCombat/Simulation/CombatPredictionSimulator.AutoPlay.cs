@@ -110,7 +110,7 @@ internal sealed partial class CombatPredictionSimulator
         switch (card.Preview.TargetType)
         {
             case TargetType.AnyEnemy:
-                target ??= Rng.CombatTargets.NextItem(State.HittableEnemies);
+                target ??= SelectRandomTarget(State.HittableEnemies);
                 return target != null;
 
             case TargetType.AnyAlly:

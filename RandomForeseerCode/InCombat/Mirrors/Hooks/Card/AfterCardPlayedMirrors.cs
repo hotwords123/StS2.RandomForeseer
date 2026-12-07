@@ -352,7 +352,7 @@ internal static class AfterCardPlayedMirrors
             return;
         }
 
-        var target = context.Rng.CombatTargets.NextItem(context.State.HittableEnemies);
+        var target = context.Simulator.SelectRandomTarget(context.State.HittableEnemies);
         if (target is not null)
         {
             context.Simulator.Damage(target, relic.DynamicVars.Damage, relic.Owner.Creature);
@@ -661,7 +661,7 @@ internal static class AfterCardPlayedMirrors
     {
         if (context.PreviewCard is Soul && context.PreviewCard.Owner.Creature == power.Owner)
         {
-            var target = context.Rng.CombatTargets.NextItem(context.State.HittableEnemies);
+            var target = context.Simulator.SelectRandomTarget(context.State.HittableEnemies);
             if (target is not null)
             {
                 context.Simulator.Damage(
@@ -774,7 +774,7 @@ internal static class AfterCardPlayedMirrors
     {
         if (TryTakeCardPlayAmount(power, context, out var amount) && amount > 0)
         {
-            var target = context.Rng.CombatTargets.NextItem(context.State.HittableEnemies);
+            var target = context.Simulator.SelectRandomTarget(context.State.HittableEnemies);
             if (target is not null)
             {
                 context.Simulator.Damage(target, amount, ValueProp.Unpowered, power.Owner);

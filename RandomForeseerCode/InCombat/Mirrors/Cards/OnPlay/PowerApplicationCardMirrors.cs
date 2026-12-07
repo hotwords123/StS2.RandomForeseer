@@ -29,7 +29,7 @@ internal static class PowerApplicationCardMirrors
     {
         for (var i = 0; i < card.DynamicVars.Repeat.IntValue; i++)
         {
-            if (context.Rng.CombatTargets.NextItem(context.State.HittableEnemies) is { } target)
+            if (context.Simulator.SelectRandomTarget(context.State.HittableEnemies) is { } target)
             {
                 context.ApplyPower<PoisonPower>(target, card.DynamicVars.Poison.BaseValue);
             }
