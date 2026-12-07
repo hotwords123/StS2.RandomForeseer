@@ -68,7 +68,7 @@ internal static class CombatCardPredictionController
     public static IReadOnlyList<IHoverTip>? GetActiveHoverTips(CardModel card)
     {
         return Session is { } session && session.Source == card
-            ? session.Projection?.HoverTips ?? []
+            ? session.HoverTips
             : null;
     }
 

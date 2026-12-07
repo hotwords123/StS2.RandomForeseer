@@ -63,7 +63,7 @@ internal static class CombatPotionPredictionController
     public static IReadOnlyList<IHoverTip>? GetActiveHoverTips(PotionModel potion)
     {
         return Session is { } session && session.Source == potion
-            ? session.Projection?.HoverTips ?? []
+            ? session.HoverTips
             : null;
     }
 

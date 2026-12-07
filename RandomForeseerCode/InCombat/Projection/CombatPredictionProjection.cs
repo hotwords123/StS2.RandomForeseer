@@ -24,16 +24,16 @@ internal sealed class CombatPredictionProjection
     public required IReadOnlyDictionary<CardModel, CardHighlight> CardHighlights { get; init; }
 
     /// <summary>Shared risk accumulated through the completion boundaries of accepted results.</summary>
-    public required IPredictionRisk Risk { get; init; }
+    public required CombatPredictionRisk Risk { get; init; }
 
     /// <summary>Combined hover tips for the prediction, including causal, effect, and risk tips.</summary>
-    public IReadOnlyList<IHoverTip> HoverTips => field ??= BuildHoverTips();
+    public IReadOnlyList<IHoverTip> HoverTips => field ??= BuildHoverTips(Risk);
 
     public DamageProjection GetDamageProjection() => new(DamagePrediction, Risk);
 
-    private IReadOnlyList<IHoverTip> BuildHoverTips()
+    public IReadOnlyList<IHoverTip> BuildHoverTips(IPredictionRisk risk)
     {
-        var tips = EffectTips.Concat(Risk.ToHoverTips());
+        var tips = EffectTips.Concat(risk.ToHoverTips());
         if (CausalTip != null)
         {
             tips = tips.Prepend(CausalTip);
@@ -62,7 +62,7 @@ internal sealed class CombatActionPredictionProjection(
 
 internal sealed record CardHighlight(IReadOnlyList<AbstractModel> Sources);
 
-internal sealed record DamageProjection(DamagePrediction DamagePrediction, IPredictionRisk Risk);
+internal sealed record DamageProjection(DamagePrediction DamagePrediction, CombatPredictionRisk Risk);
 
 /// <summary>
 /// Represents projected damage grouped by target without carrying display-surface-specific risk state.
@@ -70,6 +70,8 @@ internal sealed record DamageProjection(DamagePrediction DamagePrediction, IPred
 internal sealed class DamagePrediction(IReadOnlyList<DamagePredictionTarget> targets)
 {
     public IReadOnlyList<DamagePredictionTarget> Targets { get; } = targets;
+
+    public bool IsEmpty => Targets.Count == 0;
 
     public bool HasDamage => Targets.Any(static target => target.DamageLines.Count > 0);
 }

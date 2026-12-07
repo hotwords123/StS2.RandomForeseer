@@ -1,5 +1,6 @@
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Context;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using RandomForeseer.Data;
 using RandomForeseer.InCombat.Extensions;
@@ -50,6 +51,26 @@ internal static class CombatPredictionDisplay
         RefreshCardHighlights();
         RefreshDamage();
         RefreshButtonTips();
+    }
+
+    public static IReadOnlyList<IHoverTip> GetActionHoverTips(CombatActionPredictionProjection? projection)
+    {
+        if (projection == null)
+        {
+            return [];
+        }
+
+        var (action, turnEnd) = projection;
+        return turnEnd != null && ShowsTurnEndDamage(turnEnd.DamagePrediction)
+            ? action.BuildHoverTips(turnEnd.Risk)
+            : action.HoverTips;
+    }
+
+    private static bool ShowsTurnEndDamage(DamagePrediction damage)
+    {
+        var settings = ModData.Settings;
+        return ShouldShow(settings.EndTurnDamageIndicatorDisplayMode) && damage.HasDamage ||
+               ShouldShow(settings.EndTurnHealthBarForecastDisplayMode) && !damage.IsEmpty;
     }
 
     private static void RefreshButtonTips()

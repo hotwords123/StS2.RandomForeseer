@@ -1,4 +1,3 @@
-using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.HoverTips;
@@ -368,7 +367,7 @@ internal sealed class CombatPredictionProjector
         return entry;
     }
 
-    private CombatPredictionHistoryEntry? HandleDamage(CombatPredictionDamageReceivedEntry entry)
+    private CombatPredictionHistoryEntry HandleDamage(CombatPredictionDamageReceivedEntry entry)
     {
         return AddDamageLine(
             entry,
@@ -378,7 +377,7 @@ internal sealed class CombatPredictionProjector
             entry.Result.WasTargetKilled);
     }
 
-    private CombatPredictionHistoryEntry? HandleHpClamped(CombatPredictionHpClampedEntry entry)
+    private CombatPredictionHistoryEntry HandleHpClamped(CombatPredictionHpClampedEntry entry)
     {
         return AddDamageLine(entry, entry.Receiver, entry.HpLost, entry.HpLost, wasTargetKilled: false);
     }
@@ -422,7 +421,7 @@ internal sealed class CombatPredictionProjector
         };
     }
 
-    private CombatPredictionHistoryEntry? AddDamageLine(
+    private CombatPredictionHistoryEntry AddDamageLine(
         CombatPredictionHistoryEntry entry,
         Creature receiver,
         int totalDamage,

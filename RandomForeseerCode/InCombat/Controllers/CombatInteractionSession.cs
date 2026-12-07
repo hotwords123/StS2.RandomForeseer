@@ -1,7 +1,9 @@
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using RandomForeseer.InCombat.Projection;
+using RandomForeseer.InCombat.UI;
 using RandomForeseer.Telemetry;
 
 namespace RandomForeseer.InCombat.Controllers;
@@ -43,8 +45,11 @@ internal abstract class CombatInteractionSession(CombatInteractionMode mode) : I
     /// <summary>The most recently completed projection, or <see langword="null"/> when none should be presented.</summary>
     public CombatActionPredictionProjection? Projection { get; private set; }
 
+    /// <summary>The most recently computed hover tips, or an empty list when none should be presented.</summary>
+    public IReadOnlyList<IHoverTip> HoverTips { get; private set; } = [];
+
     /// <summary>Whether the projection has any hover tips to present.</summary>
-    public bool HasHoverTips => Projection?.HoverTips is { Count: > 0 };
+    public bool HasHoverTips => HoverTips.Count > 0;
 
     /// <summary>
     /// Enters explicit targeting, clears any automatically resolved projection, and observes actual target changes.
@@ -124,6 +129,7 @@ internal abstract class CombatInteractionSession(CombatInteractionMode mode) : I
     private void RefreshProjection()
     {
         Projection = null;
+        HoverTips = [];
         if (IsTargeting && (Target?.IsAlive != true || Target.CombatState?.ContainsCreature(Target) != true))
         {
             return;
@@ -132,6 +138,7 @@ internal abstract class CombatInteractionSession(CombatInteractionMode mode) : I
         try
         {
             Projection = Predict(Target);
+            HoverTips = CombatPredictionDisplay.GetActionHoverTips(Projection);
         }
         catch (Exception ex)
         {
