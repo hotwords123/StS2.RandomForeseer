@@ -23,14 +23,12 @@ internal sealed class DamagePredictionHealthBarForecastSource : IHealthBarForeca
 internal static class DamagePredictionHealthBarForecast
 {
     // Null delegates to the native preview. A projected poison hit can deal zero HP damage.
-    private readonly record struct Forecast(
-        int PlayerTurnDamage,
+    private record struct Forecast(
+        int ActionDamage,
+        int EndTurnDamage,
         int EnemyTurnDamage,
         int? PoisonDamage,
-        int? DoomAmount)
-    {
-        public static Forecast Empty { get; } = new(0, 0, null, null);
-    }
+        int? DoomAmount);
 
     private static readonly Color PoisonLethalTextColor = new("76FF40");
     private static readonly Color PoisonOverlayColor = new("79C03C");
@@ -44,13 +42,24 @@ internal static class DamagePredictionHealthBarForecast
             yield break;
         }
 
-        if (forecast.PlayerTurnDamage > 0)
+        var settings = ModData.Settings;
+        var playerTurnEndOrder = HealthBarForecastOrder.ForSideTurnEnd(context.Creature, CombatSide.Player);
+        if (forecast.ActionDamage > 0)
         {
             yield return new HealthBarForecastSegment(
-                forecast.PlayerTurnDamage,
-                ModData.Settings.DamagePredictionHealthBarColorValue,
+                forecast.ActionDamage,
+                settings.DamagePredictionHealthBarColorValue,
                 HealthBarForecastGrowthDirection.FromRight,
-                HealthBarForecastOrder.ForSideTurnEnd(context.Creature, CombatSide.Player));
+                playerTurnEndOrder - 1);
+        }
+
+        if (forecast.EndTurnDamage > 0)
+        {
+            yield return new HealthBarForecastSegment(
+                forecast.EndTurnDamage,
+                settings.EndTurnDamageHealthBarColorValue,
+                HealthBarForecastGrowthDirection.FromRight,
+                playerTurnEndOrder);
         }
 
         // The native segment requires a live PoisonPower, so supply a segment for newly applied poison.
@@ -69,7 +78,7 @@ internal static class DamagePredictionHealthBarForecast
         {
             yield return new HealthBarForecastSegment(
                 forecast.EnemyTurnDamage,
-                ModData.Settings.EnemyTurnDamageHealthBarColorValue,
+                settings.EnemyTurnDamageHealthBarColorValue,
                 HealthBarForecastGrowthDirection.FromRight,
                 HealthBarForecastOrder.ForSideTurnStart(context.Creature, CombatSide.Enemy));
         }
@@ -96,40 +105,53 @@ internal static class DamagePredictionHealthBarForecast
     /// <summary>
     /// Applies a damage projection to the shared combat-action/end-turn forecast surface.
     /// </summary>
-    public static void Set(DamagePrediction prediction)
+    public static void Set(DamagePrediction? action, DamagePrediction? turnEnd)
     {
         var staleTargets = Forecasts.Keys.ToArray();
         Forecasts.Clear();
 
+        AddPrediction(action, isAction: true);
+        AddPrediction(turnEnd, isAction: false);
+        RefreshHealthBars(staleTargets.Concat(Forecasts.Keys));
+    }
+
+    private static void AddPrediction(DamagePrediction? prediction, bool isAction)
+    {
+        if (prediction is null)
+        {
+            return;
+        }
+
         foreach (var target in prediction.Targets)
         {
-            var playerTurnDamage = 0;
-            var enemyTurnDamage = 0;
-            int? poisonDamage = null;
+            var forecast = Forecasts.GetValueOrDefault(target.Target);
             foreach (var line in target.DamageLines)
             {
+                var damage = (int)line.UnblockedDamage;
                 if (line.Source is PoisonPower)
                 {
-                    poisonDamage = (poisonDamage ?? 0) + (int)line.UnblockedDamage;
+                    forecast.PoisonDamage = (forecast.PoisonDamage ?? 0) + damage;
                 }
                 else if (line.TurnSide == CombatSide.Enemy)
                 {
-                    enemyTurnDamage += (int)line.UnblockedDamage;
+                    forecast.EnemyTurnDamage += damage;
+                }
+                else if (isAction)
+                {
+                    forecast.ActionDamage += damage;
                 }
                 else
                 {
-                    playerTurnDamage += (int)line.UnblockedDamage;
+                    forecast.EndTurnDamage += damage;
                 }
             }
 
-            var forecast = new Forecast(playerTurnDamage, enemyTurnDamage, poisonDamage, target.DoomAmount);
-            if (forecast != Forecast.Empty)
+            forecast.DoomAmount = target.DoomAmount ?? forecast.DoomAmount;
+            if (forecast != default)
             {
                 Forecasts[target.Target] = forecast;
             }
         }
-
-        RefreshHealthBars(staleTargets.Concat(Forecasts.Keys));
     }
 
     public static void Clear()

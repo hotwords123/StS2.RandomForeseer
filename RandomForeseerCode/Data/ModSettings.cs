@@ -93,7 +93,8 @@ internal sealed class ModSettings
     public bool OrbDamagePredictionEnabled { get; set; } = true;
     public bool RandomTargetAttackPredictionEnabled { get; set; } = true;
     public string DamagePredictionHealthBarColor { get; set; } = "#E8C91A";
-    public string EnemyTurnDamageHealthBarColor { get; set; } = "#F07854";
+    public string EndTurnDamageHealthBarColor { get; set; } = "#F27F5C";
+    public string EnemyTurnDamageHealthBarColor { get; set; } = "#9A2428";
 
     // End-turn prediction presentation
     public EndTurnPredictionDisplayMode EndTurnDamageIndicatorDisplayMode { get; set; } =

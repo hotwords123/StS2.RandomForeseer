@@ -80,6 +80,7 @@ internal static class PredictionSettingsController
     private static void RefreshCombatPrediction(IModSettingsBinding binding)
     {
         if (ReferenceEquals(binding, SettingsUiBindings.DamagePredictionHealthBarColor) ||
+            ReferenceEquals(binding, SettingsUiBindings.EndTurnDamageHealthBarColor) ||
             ReferenceEquals(binding, SettingsUiBindings.EnemyTurnDamageHealthBarColor))
         {
             DamagePredictionHealthBarForecast.RefreshActiveForecasts();

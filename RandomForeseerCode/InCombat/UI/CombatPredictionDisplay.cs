@@ -120,14 +120,16 @@ internal static class CombatPredictionDisplay
 
     private static void RefreshActionDamage(CombatActionPredictionProjection projection)
     {
+        var settings = ModData.Settings;
         var (action, turnEnd) = projection;
-        var healthBar = turnEnd is not null
-            ? action.DamagePrediction.FollowedBy(turnEnd.DamagePrediction)
-            : action.DamagePrediction;
 
         EndTurnPredictionCreatureHoverTips.Clear();
-        CombatPredictionOverlay.Show(action.GetDamageProjection(), turnEnd);
-        DamagePredictionHealthBarForecast.Set(healthBar);
+        CombatPredictionOverlay.Show(
+            action.GetDamageProjection(),
+            ShouldShow(settings.EndTurnDamageIndicatorDisplayMode) ? turnEnd : null);
+        DamagePredictionHealthBarForecast.Set(
+            action.DamagePrediction,
+            ShouldShow(settings.EndTurnHealthBarForecastDisplayMode) ? turnEnd?.DamagePrediction : null);
     }
 
     private static void RefreshEndTurnDamage(CombatPredictionProjection projection)
@@ -148,7 +150,7 @@ internal static class CombatPredictionDisplay
 
         if (ShouldShow(settings.EndTurnHealthBarForecastDisplayMode))
         {
-            DamagePredictionHealthBarForecast.Set(projection.DamagePrediction);
+            DamagePredictionHealthBarForecast.Set(null, projection.DamagePrediction);
         }
         else
         {

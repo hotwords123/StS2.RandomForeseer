@@ -212,13 +212,8 @@ internal static class SettingsBootstrap
                 .AddToggle("orb_damage_prediction_enabled", SettingsUiBindings.OrbDamagePredictionEnabled)
                 .AddToggle("random_target_attack_prediction_enabled", SettingsUiBindings.RandomTargetAttackPredictionEnabled)
                 .AddColor("damage_prediction_health_bar_color", SettingsUiBindings.DamagePredictionHealthBarColor)
+                .AddColor("end_turn_damage_health_bar_color", SettingsUiBindings.EndTurnDamageHealthBarColor)
                 .AddColor("enemy_turn_damage_health_bar_color", SettingsUiBindings.EnemyTurnDamageHealthBarColor)
-                .WithEntryEnabledWhen(
-                    "enemy_turn_damage_health_bar_color",
-                    () =>
-                        SettingsUiBindings.CombatDamagePredictionEnabled.Read() &&
-                        SettingsUiBindings.EndTurnPredictionEnabled.Read() &&
-                        SettingsUiBindings.EnemyAttackPredictionEnabled.Read())
                 .WithEntryEnabledWhen(
                     "orb_damage_prediction_enabled",
                     () => SettingsUiBindings.CombatDamagePredictionEnabled.Read())
@@ -227,7 +222,17 @@ internal static class SettingsBootstrap
                     () => SettingsUiBindings.CombatDamagePredictionEnabled.Read())
                 .WithEntryEnabledWhen(
                     "damage_prediction_health_bar_color",
-                    () => SettingsUiBindings.CombatDamagePredictionEnabled.Read()))
+                    () => SettingsUiBindings.CombatDamagePredictionEnabled.Read())
+                .WithEntryEnabledWhen(
+                    "end_turn_damage_health_bar_color",
+                    () => SettingsUiBindings.CombatDamagePredictionEnabled.Read() &&
+                          SettingsUiBindings.EndTurnPredictionEnabled.Read())
+                .WithEntryEnabledWhen(
+                    "enemy_turn_damage_health_bar_color",
+                    () =>
+                        SettingsUiBindings.CombatDamagePredictionEnabled.Read() &&
+                        SettingsUiBindings.EndTurnPredictionEnabled.Read() &&
+                        SettingsUiBindings.EnemyAttackPredictionEnabled.Read()))
             .AddSection("end_turn_prediction", section => section
                 .WithTitle(T("section.end_turn_prediction.title"))
                 .WithEnabledWhen(() => SettingsUiBindings.EndTurnPredictionEnabled.Read())

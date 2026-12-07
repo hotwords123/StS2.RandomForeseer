@@ -21,6 +21,11 @@ internal static class ModSettingsExtensions
                 ? color
                 : new(ModSettings.Default.DamagePredictionHealthBarColor);
 
+        public Color EndTurnDamageHealthBarColorValue =>
+            ModSettingsColorControl.TryDeserializeColorForSettings(settings.EndTurnDamageHealthBarColor, out var color)
+                ? color
+                : new(ModSettings.Default.EndTurnDamageHealthBarColor);
+
         public Color EnemyTurnDamageHealthBarColorValue =>
             ModSettingsColorControl.TryDeserializeColorForSettings(settings.EnemyTurnDamageHealthBarColor, out var color)
                 ? color

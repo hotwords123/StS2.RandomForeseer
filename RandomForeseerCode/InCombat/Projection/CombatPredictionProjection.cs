@@ -54,34 +54,9 @@ internal sealed record DamageProjection(DamagePrediction DamagePrediction, IPred
 /// </summary>
 internal sealed class DamagePrediction(IReadOnlyList<DamagePredictionTarget> targets)
 {
-    public static DamagePrediction Empty { get; } = new([]);
-
     public IReadOnlyList<DamagePredictionTarget> Targets { get; } = targets;
 
-    public bool IsEmpty => Targets.Count == 0;
-
     public bool HasDamage => Targets.Any(static target => target.DamageLines.Count > 0);
-
-    public DamagePrediction FollowedBy(DamagePrediction next)
-    {
-        if (IsEmpty)
-        {
-            return next;
-        }
-
-        if (next.IsEmpty)
-        {
-            return this;
-        }
-
-        var targets = Targets.Concat(next.Targets)
-            .GroupBy(target => target.Target)
-            .Select(group => new DamagePredictionTarget(
-                group.Key,
-                [.. group.SelectMany(target => target.DamageLines)],
-                group.Select(target => target.DoomAmount).LastOrDefault(amount => amount != null)));
-        return new DamagePrediction([.. targets]);
-    }
 }
 
 /// <summary>

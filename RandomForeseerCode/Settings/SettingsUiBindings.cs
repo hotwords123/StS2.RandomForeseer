@@ -164,6 +164,9 @@ internal static class SettingsUiBindings
     public static IModSettingsValueBinding<string> DamagePredictionHealthBarColor { get; } =
         Binding(s => s.DamagePredictionHealthBarColor, (s, v) => s.DamagePredictionHealthBarColor = v);
 
+    public static IModSettingsValueBinding<string> EndTurnDamageHealthBarColor { get; } =
+        Binding(s => s.EndTurnDamageHealthBarColor, (s, v) => s.EndTurnDamageHealthBarColor = v);
+
     public static IModSettingsValueBinding<string> EnemyTurnDamageHealthBarColor { get; } =
         Binding(s => s.EnemyTurnDamageHealthBarColor, (s, v) => s.EnemyTurnDamageHealthBarColor = v);
 
