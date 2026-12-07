@@ -4,6 +4,9 @@
 
 ### feat
 
+- 随机目标预测现在也适用于闪电充能球等效果。关闭后，预览只计入目标唯一的随机目标效果，并继续显示后续结算。<br>
+  Random target prediction now includes Lightning Orbs and similar effects. When disabled, the preview omits effects that randomly choose between multiple targets and continues with later effects.
+
 - 出牌预测现在支持更多卡牌施加的能力，包括休眠、倒吊人、吊杀、炸弹和苦难。<br>
   Card previews now account for powers applied by more cards, including Hibernate, The Hanged Man, Hang, The Bomb, and Misery.
 

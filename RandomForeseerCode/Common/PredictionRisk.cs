@@ -10,7 +10,8 @@ internal enum PredictionRiskReason
     UnresolvedPlayerChoice,
     CardDrawLimitExceeded,
     OrbChannelLimitExceeded,
-    PredictionTruncated
+    PredictionTruncated,
+    RandomTargetEffectOmitted
 }
 
 internal interface IPredictionRisk

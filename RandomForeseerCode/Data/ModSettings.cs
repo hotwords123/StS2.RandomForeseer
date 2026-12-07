@@ -5,7 +5,7 @@ namespace RandomForeseer.Data;
 
 internal sealed class ModSettings
 {
-    public const int CurrentSchemaVersion = 5;
+    public const int CurrentSchemaVersion = 6;
 
     public static ModSettings Default { get; } = new();
 
@@ -84,14 +84,13 @@ internal sealed class ModSettings
     public bool PotionGenerationPredictionEnabled { get; set; } = true;
     public bool AutoPlayFromDrawPilePredictionEnabled { get; set; } = true;
 
-    // Card resolution prediction
+    // Resolution scope
     public bool InferCardOnPlayEffectsEnabled { get; set; } = true;
     public bool ChainedCardEffectPredictionEnabled { get; set; } = true;
+    public bool RandomTargetPredictionEnabled { get; set; } = true;
 
     // Damage prediction
     public bool CombatDamagePredictionEnabled { get; set; } = true;
-    public bool OrbDamagePredictionEnabled { get; set; } = true;
-    public bool RandomTargetAttackPredictionEnabled { get; set; } = true;
     public string DamagePredictionHealthBarColor { get; set; } = "#E8C91A";
     public string EndTurnDamageHealthBarColor { get; set; } = "#F27F5C";
     public string EnemyTurnDamageHealthBarColor { get; set; } = "#9A2428";

@@ -43,7 +43,8 @@ internal static class ModData
                     new ModSettingsV1ToV2Migration(),
                     new ModSettingsV2ToV3Migration(),
                     new ModSettingsV3ToV4Migration(),
-                    new ModSettingsV4ToV5Migration()
+                    new ModSettingsV4ToV5Migration(),
+                    new ModSettingsV5ToV6Migration()
                 ]);
         }
 

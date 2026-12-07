@@ -28,9 +28,8 @@ internal static class PredictionSettingsController
         SettingsUiBindings.PotionDrawPredictionEnabled,
         SettingsUiBindings.PotionGenerationPredictionEnabled,
         SettingsUiBindings.AutoPlayFromDrawPilePredictionEnabled,
-        SettingsUiBindings.CombatDamagePredictionEnabled,
-        SettingsUiBindings.OrbDamagePredictionEnabled,
-        SettingsUiBindings.RandomTargetAttackPredictionEnabled
+        SettingsUiBindings.RandomTargetPredictionEnabled,
+        SettingsUiBindings.CombatDamagePredictionEnabled
     };
 
     private static bool _isRegistered;

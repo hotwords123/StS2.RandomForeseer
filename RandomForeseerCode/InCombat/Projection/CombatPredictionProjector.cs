@@ -430,20 +430,6 @@ internal sealed class CombatPredictionProjector
         bool wasTargetKilled)
     {
         var trace = entry.Trace ?? throw new InvalidOperationException("Damage preview has no source trace.");
-        var settings = ModData.Settings;
-        if (!settings.OrbDamagePredictionEnabled &&
-            trace.Ancestors().Any(static frame => frame.Source is OrbModel))
-        {
-            return null;
-        }
-
-        if (!settings.RandomTargetAttackPredictionEnabled &&
-            trace.Ancestors().Any(static frame =>
-                frame.Source is CardModel { Type: CardType.Attack, TargetType: TargetType.RandomEnemy }))
-        {
-            return null;
-        }
-
         if (!_damageLines.TryGetValue(receiver, out var lines))
         {
             lines = [];

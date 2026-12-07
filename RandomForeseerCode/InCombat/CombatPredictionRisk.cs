@@ -28,6 +28,7 @@ internal sealed class CombatPredictionRisk(IReadOnlyList<CombatPredictionRiskEnt
     {
         List<AbstractModel?> incompleteModels = [];
         List<AbstractModel?> playerChoiceModels = [];
+        List<AbstractModel?> omittedRandomTargetModels = [];
         var cardDrawLimitExceeded = false;
         var orbChannelLimitExceeded = false;
         CombatPredictionRiskEntry? truncation = null;
@@ -62,6 +63,10 @@ internal sealed class CombatPredictionRisk(IReadOnlyList<CombatPredictionRiskEnt
                 case PredictionRiskReason.PredictionTruncated:
                     truncation ??= entry;
                     break;
+
+                case PredictionRiskReason.RandomTargetEffectOmitted:
+                    omittedRandomTargetModels.Add(entry.Trace?.Source);
+                    break;
             }
         }
 
@@ -75,6 +80,11 @@ internal sealed class CombatPredictionRisk(IReadOnlyList<CombatPredictionRiskEnt
         if (playerChoiceModels.Count > 0)
         {
             AddModelRiskLine(lines, "player_choice", playerChoiceModels);
+        }
+
+        if (omittedRandomTargetModels.Count > 0)
+        {
+            AddModelRiskLine(lines, "random_target_omitted", omittedRandomTargetModels);
         }
 
         if (cardDrawLimitExceeded)

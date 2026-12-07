@@ -144,22 +144,19 @@ internal static class SettingsUiBindings
     public static IModSettingsValueBinding<bool> AutoPlayFromDrawPilePredictionEnabled { get; } =
         Binding(s => s.AutoPlayFromDrawPilePredictionEnabled, (s, v) => s.AutoPlayFromDrawPilePredictionEnabled = v);
 
-    // Card resolution prediction
+    // Resolution scope
     public static IModSettingsValueBinding<bool> InferCardOnPlayEffectsEnabled { get; } =
         Binding(s => s.InferCardOnPlayEffectsEnabled, (s, v) => s.InferCardOnPlayEffectsEnabled = v);
 
     public static IModSettingsValueBinding<bool> ChainedCardEffectPredictionEnabled { get; } =
         Binding(s => s.ChainedCardEffectPredictionEnabled, (s, v) => s.ChainedCardEffectPredictionEnabled = v);
 
+    public static IModSettingsValueBinding<bool> RandomTargetPredictionEnabled { get; } =
+        Binding(s => s.RandomTargetPredictionEnabled, (s, v) => s.RandomTargetPredictionEnabled = v);
+
     // Damage prediction
     public static IModSettingsValueBinding<bool> CombatDamagePredictionEnabled { get; } =
         Binding(s => s.CombatDamagePredictionEnabled, (s, v) => s.CombatDamagePredictionEnabled = v);
-
-    public static IModSettingsValueBinding<bool> OrbDamagePredictionEnabled { get; } =
-        Binding(s => s.OrbDamagePredictionEnabled, (s, v) => s.OrbDamagePredictionEnabled = v);
-
-    public static IModSettingsValueBinding<bool> RandomTargetAttackPredictionEnabled { get; } =
-        Binding(s => s.RandomTargetAttackPredictionEnabled, (s, v) => s.RandomTargetAttackPredictionEnabled = v);
 
     public static IModSettingsValueBinding<string> DamagePredictionHealthBarColor { get; } =
         Binding(s => s.DamagePredictionHealthBarColor, (s, v) => s.DamagePredictionHealthBarColor = v);

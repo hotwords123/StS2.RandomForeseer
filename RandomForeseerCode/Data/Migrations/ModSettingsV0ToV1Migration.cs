@@ -53,7 +53,7 @@ internal sealed class ModSettingsV0ToV1Migration : IMigration
         ("EnablePotionGenerationPrediction", nameof(ModSettings.PotionGenerationPredictionEnabled)),
         ("EnableAutoPlayFromDrawPilePrediction", nameof(ModSettings.AutoPlayFromDrawPilePredictionEnabled)),
         ("EnableCombatDamagePrediction", nameof(ModSettings.CombatDamagePredictionEnabled)),
-        ("EnableRandomTargetAttackPrediction", nameof(ModSettings.RandomTargetAttackPredictionEnabled)),
+        ("EnableRandomTargetAttackPrediction", "RandomTargetAttackPredictionEnabled"),
         ("ShowDebugSettingsPage", nameof(ModSettings.DebugSettingsEnabled)),
     ];
 
@@ -90,7 +90,7 @@ internal sealed class ModSettingsV0ToV1Migration : IMigration
         if (data.TryGetPropertyValue(legacyName, out var value))
         {
             data.SetIfMissing(nameof(ModSettings.CombatOrbGenerationPredictionEnabled), value);
-            data.SetIfMissing(nameof(ModSettings.OrbDamagePredictionEnabled), value);
+            data.SetIfMissing("OrbDamagePredictionEnabled", value);
             data.Remove(legacyName);
         }
     }

@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Models;
 using RandomForeseer.Common;
+using RandomForeseer.Data;
 using RandomForeseer.InCombat.Mirrors;
 
 namespace RandomForeseer.InCombat.Simulation;
@@ -179,9 +180,20 @@ internal sealed partial class CombatPredictionSimulator
         return SelectRandomTarget(validTargets);
     }
 
-    /// <summary>Selects a target using the combat-target RNG.</summary>
-    public Creature? SelectRandomTarget(IReadOnlyList<Creature> candidates)
+    /// <summary>Selects a target using the combat-target RNG when prediction settings permit the choice.</summary>
+    public Creature? SelectRandomTarget(IReadOnlyList<Creature> candidates) =>
+        SelectRandomTarget(candidates, out _);
+
+    /// <summary>Distinguishes a target omitted by the settings from an empty candidate list.</summary>
+    public Creature? SelectRandomTarget(IReadOnlyList<Creature> candidates, out bool omitted)
     {
+        omitted = candidates.Count > 1 && !ModData.Settings.RandomTargetPredictionEnabled;
+        if (omitted)
+        {
+            History.RecordRisk(PredictionRiskReason.RandomTargetEffectOmitted);
+            return null;
+        }
+
         return Rng.CombatTargets.NextItem(candidates);
     }
 

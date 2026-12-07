@@ -222,7 +222,8 @@ before attacking. Sovereign Blade reads its owner's predicted Parry stacks after
 
 Beat Down retains its own per-selected-card ending check before resolving each random target. Relying only on the
 shared auto-play command would incorrectly consume an extra `CombatTargets` RNG value after an earlier selected card
-ends combat.
+ends combat. If the settings omit a random target, the selected card moves to its result pile without being
+played, and the mirror continues with the next card.
 
 ## Special exact handlers
 

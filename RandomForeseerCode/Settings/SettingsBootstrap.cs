@@ -187,9 +187,9 @@ internal static class SettingsBootstrap
                     SettingsUiBindings.EndTurnPredictionEnabled.Read())
                 .AddToggle("potion_generation_prediction_enabled", SettingsUiBindings.PotionGenerationPredictionEnabled)
                 .AddToggle("auto_play_from_draw_pile_prediction_enabled", SettingsUiBindings.AutoPlayFromDrawPilePredictionEnabled))
-            .AddSection("card_resolution_scope", section => section
-                .WithTitle(T("section.card_resolution_scope.title"))
-                .WithDescription(T("section.card_resolution_scope.description"))
+            .AddSection("resolution_scope", section => section
+                .WithTitle(T("section.resolution_scope.title"))
+                .WithDescription(T("section.resolution_scope.description"))
                 .WithEnabledWhen(() =>
                     SettingsUiBindings.CardPlayPredictionEnabled.Read() ||
                     SettingsUiBindings.PotionPredictionEnabled.Read() ||
@@ -200,7 +200,8 @@ internal static class SettingsBootstrap
                     "chained_card_effect_prediction_enabled",
                     () =>
                         SettingsUiBindings.CardPlayPredictionEnabled.Read() ||
-                        SettingsUiBindings.PotionPredictionEnabled.Read()))
+                        SettingsUiBindings.PotionPredictionEnabled.Read())
+                .AddToggle("random_target_prediction_enabled", SettingsUiBindings.RandomTargetPredictionEnabled))
             .AddSection("damage_prediction", section => section
                 .WithTitle(T("section.damage_prediction.title"))
                 .WithDescription(T("section.damage_prediction.description"))
@@ -209,17 +210,9 @@ internal static class SettingsBootstrap
                     SettingsUiBindings.PotionPredictionEnabled.Read() ||
                     SettingsUiBindings.EndTurnPredictionEnabled.Read())
                 .AddToggle("combat_damage_prediction_enabled", SettingsUiBindings.CombatDamagePredictionEnabled)
-                .AddToggle("orb_damage_prediction_enabled", SettingsUiBindings.OrbDamagePredictionEnabled)
-                .AddToggle("random_target_attack_prediction_enabled", SettingsUiBindings.RandomTargetAttackPredictionEnabled)
                 .AddColor("damage_prediction_health_bar_color", SettingsUiBindings.DamagePredictionHealthBarColor)
                 .AddColor("end_turn_damage_health_bar_color", SettingsUiBindings.EndTurnDamageHealthBarColor)
                 .AddColor("enemy_turn_damage_health_bar_color", SettingsUiBindings.EnemyTurnDamageHealthBarColor)
-                .WithEntryEnabledWhen(
-                    "orb_damage_prediction_enabled",
-                    () => SettingsUiBindings.CombatDamagePredictionEnabled.Read())
-                .WithEntryEnabledWhen(
-                    "random_target_attack_prediction_enabled",
-                    () => SettingsUiBindings.CombatDamagePredictionEnabled.Read())
                 .WithEntryEnabledWhen(
                     "damage_prediction_health_bar_color",
                     () => SettingsUiBindings.CombatDamagePredictionEnabled.Read())
