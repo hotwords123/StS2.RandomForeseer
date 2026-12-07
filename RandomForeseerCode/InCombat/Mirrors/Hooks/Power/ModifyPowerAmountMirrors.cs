@@ -28,7 +28,7 @@ internal static class ModifyPowerAmountMirrors
         [typeof(PowerModel), typeof(Creature), typeof(decimal), typeof(Creature), typeof(decimal).MakeByRefType()]);
 
     private static readonly DecimalRegistry AdditiveRegistry = new(ModifyGivenAdditive);
-    private static readonly DecimalRegistry MultiplicativeRegistry = new(ModifyGivenMultiplicative);
+    private static readonly DecimalRegistry MultiplicativeRegistry = CreateMultiplicativeRegistry();
     private static readonly ReceivedRegistry ReceivedRegistry = CreateReceivedRegistry();
 
     public static decimal InvokeGivenAdditive(AbstractModel listener, ModifyPowerAmountMirrorContext context)
@@ -52,6 +52,13 @@ internal static class ModifyPowerAmountMirrors
         return ReceivedRegistry.TryInvokeRegistered(listener, context, out var result)
             ? result.Value
             : InvokeOriginalReceived(listener, context);
+    }
+
+    private static DecimalRegistry CreateMultiplicativeRegistry()
+    {
+        var registry = new DecimalRegistry(ModifyGivenMultiplicative);
+        registry.Register<UnsettlingLamp>(UnsettlingLampMirrors.ModifyPowerAmountGivenMultiplicative);
+        return registry;
     }
 
     private static ReceivedRegistry CreateReceivedRegistry()

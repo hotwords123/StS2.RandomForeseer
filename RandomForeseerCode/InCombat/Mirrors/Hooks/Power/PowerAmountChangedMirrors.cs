@@ -35,7 +35,7 @@ internal static class PowerAmountChangedMirrors
         nameof(AbstractModel.AfterModifyingPowerAmountReceived),
         [typeof(PowerModel)]);
 
-    private static readonly Registry BeforeRegistry = new(BeforePowerAmountChanged);
+    private static readonly Registry BeforeRegistry = CreateBeforeRegistry();
     private static readonly Registry AfterRegistry = CreateAfterRegistry();
     private static readonly AfterRegistry AfterGivenRegistry = new(AfterModifyingGiven);
     private static readonly AfterRegistry AfterReceivedRegistry = CreateAfterReceivedRegistry();
@@ -58,6 +58,13 @@ internal static class PowerAmountChangedMirrors
     public static void InvokeAfterReceived(AbstractModel listener, AfterModifyingPowerAmountMirrorContext context)
     {
         AfterReceivedRegistry.Invoke(listener, context);
+    }
+
+    private static Registry CreateBeforeRegistry()
+    {
+        var registry = new Registry(BeforePowerAmountChanged);
+        registry.Register<UnsettlingLamp>(UnsettlingLampMirrors.BeforePowerAmountChanged);
+        return registry;
     }
 
     private static Registry CreateAfterRegistry()

@@ -104,10 +104,12 @@ triggered by an end-of-turn draw.
 | --- | --- | --- | --- |
 | `ConsumingShadowPower` | 吞噬暗影 | For a participating owner with orbs, evokes the current last orb once per stack, removing it each time. | Implemented with one simulator `OrbEvokeLast` call per iteration. Each call re-reads the shadow queue and dequeues before evoke/hooks; an empty queue does nothing. |
 | `ConstrictPower` | 紧缠 | Deals `Amount` unpowered damage to its participating owner. | Deals its predicted amount while present. Applier death removes the listener. |
+| `CorrosiveWavePower` | 腐蚀波 | Removes itself when its owner participates in side-end. | Draws triggered by earlier listeners still apply Poison. Draws triggered after removal skip Corrosive Wave. |
 | `DarkEmbracePower` | 黑暗之拥 | Draws `Amount ×` the number of Ethereal cards exhausted this turn after the hand flush. | Implemented with a prediction-state Ethereal count collected by `AfterCardExhausted` and simulator `Draw` after flush. |
 | `DemisePower` | 消亡 | Deals `Amount` unblockable, unpowered damage to its participating owner. | Implemented through simulator `Damage` with `Unblockable \| Unpowered`. |
 | `DoomPower` | 灾厄 | On a non-enemy side end, a participating, living owner triggers only when it is first in the side's doomed-creature list; Doom then kills that list. | Batch kill is simulated when vanilla's trigger conditions are met. Records `MethodMirrorIncomplete` before killing, only on that trigger, because the subsequent `AfterDiedToDoom` pass and some recursive death behavior are not mirrored. |
 | `JossPaper` | 金纸 | Adds the Ethereal exhaust count to its counter and draws for each completed threshold after the hand flush. | Implemented with prediction-state counters and simulator `Draw`; threshold and remainder use the vanilla dynamic-var values. |
+| `LagavulinMatriarchDominionPower` | 乐加维林族母的支配 | On player side-end, reduces its participating owner's Strength and Dexterity by its amount, then removes itself. | Applies both reductions through the prediction power command, in that order, with empty applier and card source. Later callbacks observe the resulting stats. |
 | `MagicBombPower` | 魔法炸弹 | If the owner is a participant and its applier is alive, deals `Amount` unpowered damage to the owner, then removes itself. | Implemented with the living-applier guard and simulator `Damage`. Removes the power after damage resolves. |
 | `ParryingShield` | 招架盾 | If its player owner is participating and has at least the relic's block threshold, chooses a random hittable enemy and deals its damage value. | Implemented using shadow block, cloned `CombatTargets` RNG, and simulator `Damage`. |
 | `MonologuePower` | 独白 | Expires when its owner participates in turn end. | Removes this instance, then subtracts its accumulated Strength, including the amount recorded before prediction began. |
@@ -118,6 +120,7 @@ triggered by an end-of-turn draw.
 | `OneTwoPunchPower` | 连环拳 | Removes the power when its owner participates in side-end. | Removes the instance before later deferred draws and autoplay. |
 | `KiVersePower` | 叽 诗句 | Removes the power when its owner participates in side-end. | Removes the instance before later deferred draws and autoplay. |
 | `EncorePower` | 安可 | Removes the play-limit power at owner side-end. | Removes the power before later deferred autoplay. |
+| `ReboundPower` | 弹回 | Removes itself when its owner participates in side-end. | Autoplays triggered after removal use the normal card result-location modifiers. |
 | `DoubleDamagePower` | 双倍伤害 | Decrements one stack at participating owner side-end. | Uses the predicted power command, which removes the listener on expiry. |
 | `ShrinkPower` | 缩小 | Decrements one stack at participating owner side-end unless duration is negative/infinite. | Uses the same predicted decrement for finite durations. |
 | `HellraiserPower` | 地狱狂徒 | Resets the infinite-autoplay counter at participating owner side-end. | Resets the same prediction-local counter consumed by its draw/autoplay hook, in listener order. |
@@ -151,9 +154,9 @@ history order; `DarkEmbracePower` and `JossPaper` are not harmless bookkeeping.
 The dispatch policy skips the following vanilla overrides without recording risk. Most affect cleanup or later
 turns. A skipped effect can still change the result of another callback in the same turn.
 
-- Removal-only cleanup: `BorrowedTimePower`, `ConcoctPower`, `CorrosiveWavePower`, `CoveredPower`,
+- Removal-only cleanup: `BorrowedTimePower`, `ConcoctPower`, `CoveredPower`,
   `FlameBarrierPower`, `FlankingPower`, `GravityPower`, `InterceptPower`, `KnockdownPower`,
-  `NoEnergyGainPower`, `OblivionPower`, `RagePower`, `ReboundPower`,
+  `NoEnergyGainPower`, `OblivionPower`, `RagePower`,
   `ShadowmeldPower`, `SicEmPower`, `StranglePower`, `TaintedPower`, and
   `UnderworldPower`.
 - Turn counters, durations, reset flags, and presentation: `AsleepPower`, `ColossusPower`, `ConquerorPower`,

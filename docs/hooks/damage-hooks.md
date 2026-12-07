@@ -60,6 +60,7 @@ target loop if a nested response kills the dealer. Wuppy and Osty redirection al
 | `MonarchsGazePower` | 王之凝视 | Owner's powered attack applies Strength Down. | Applies the predicted Strength Down power. Its temporary Strength lifecycle remains incomplete. |
 | `ConcoctPower` | 调制 | Owner's powered unblocked attack applies Poison to the damaged target. | Applies the predicted stack count as Poison. |
 | `ImbalancedPower` | 失衡 | A fully blocked hit from the owner triggers stun or off-balance. | Marks the owner's next move as stunned. Vanilla Bowlbug Rock resolves off-balance after its headbutt. |
+| `MightyWings` | 强悍翅膀 | The owner or their Osty reaching the powered attack damage threshold in one result grants Strength to the owner. | Uses total damage including Block and applies Strength with an empty applier and card source. The new Strength is visible to subsequent damage calls. |
 | `PaperCutsPower` | 纸伤难愈 | Owner's powered attack deals unblocked damage to a player. | Reduces predicted max HP. Excess current HP goes through damage hooks first. If any excess remains, setting the new maximum removes it and the health bar includes that loss. |
 | `ReaperFormPower` | 死神形态 | Applies Doom on attack. | Applies Doom equal to total hit damage times predicted stacks for the owner or their pet. |
 | `SicEmPower` | 紧追不放 | Osty hitting marked target summons/acts. | Risk only when trigger condition matches. Summon unsupported. |

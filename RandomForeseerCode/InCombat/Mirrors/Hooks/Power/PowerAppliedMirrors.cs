@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Models.Powers;
 using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
 using RandomForeseer.InCombat.Mirrors.Hooks.Card;
+using RandomForeseer.InCombat.Mirrors.Shared;
 using RandomForeseer.InCombat.Simulation;
 using RandomForeseer.Utils;
 
@@ -48,6 +49,7 @@ internal static class PowerAppliedMirrors
         var registry = new Registry(AfterApplied);
         registry.Register<FeralPower>(HandleFeralPower);
         registry.Register<JugglingPower>(HandleJugglingPower);
+        registry.Register<LullabyPower>(HandleLullabyPower);
         registry.RegisterIgnored<PhantomBladesPower>();
         registry.Register<PlatingPower>(HandlePlatingPower);
         return registry;
@@ -66,6 +68,14 @@ internal static class PowerAppliedMirrors
         var state = context.StateStore.Get(power, () => new JugglingPredictionState(power));
         state.AttacksPlayedThisTurn = context.History.CardPlaysStartedThisTurn.Count(cardPlay =>
             cardPlay.Player == power.Owner.Player && cardPlay.Card.Type == CardType.Attack);
+    }
+
+    private static void HandleLullabyPower(LullabyPower power, PowerAppliedMirrorContext context)
+    {
+        if (power.Owner.Player is { } player && MelodyMirrors.MelodiesThisTurn(context.Simulator, player) == 3)
+        {
+            context.StateStore.Get(power, () => new FlagPredictionState(power._proccdThisTurn)).Value = true;
+        }
     }
 
     private static void HandlePlatingPower(PlatingPower power, PowerAppliedMirrorContext context)

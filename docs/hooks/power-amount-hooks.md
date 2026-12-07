@@ -7,6 +7,7 @@ Coverage is based on StS2 v0.111.0. Command-level differences and limitations ar
 
 | Hook | Listener / 中文名 | Original effect | Prediction status and risk |
 | --- | --- | --- | --- |
+| `BeforePowerAmountChanged` / `ModifyPowerAmountGivenMultiplicative` | `UnsettlingLamp` / 不安油灯 | The first card that applies a visible debuff to an enemy without Artifact doubles its debuffs until the card finishes. | A live triggering card or finished flag initializes the relic as spent. The multiplier and the [after-play hook](card-play-hooks.md) share the trigger chosen within this prediction using predicted Artifact membership. When the first debuff is a temporary power, the underlying stat change receives the already-doubled amount once. |
 | `BeforePowerAmountChanged` | Unregistered overrides | Model-specific effects before amount modifiers. | Unsupported overrides record risk. |
 | `ModifyPowerAmountGivenAdditive` / `ModifyPowerAmountGivenMultiplicative` | Original listeners | Modify the amount given. | Original-method fallback; live-state dependencies remain. |
 | `TryModifyPowerAmountReceived` | `ArtifactPower` / 人工制品 | Blocks a visible debuff applied to its owner. | The original value method runs while the power belongs to the predicted listener collection. |

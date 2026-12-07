@@ -16,6 +16,7 @@ using MegaCrit.Sts2.Core.ValueProps;
 using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
 using RandomForeseer.InCombat.Extensions;
+using RandomForeseer.InCombat.Mirrors.Hooks.Power;
 using RandomForeseer.InCombat.Mirrors.Shared;
 using RandomForeseer.InCombat.Simulation;
 
@@ -107,6 +108,7 @@ internal static class AfterCardPlayedMirrors
 
         registry.RegisterIgnored<ArtOfWar>();
         registry.Register<BrilliantScarf>(HandleBrilliantScarf);
+        registry.Register<ConductorsBaton>(HandleConductorsBaton);
         registry.Register<DaughterOfTheWind>(HandleDaughterOfTheWind);
         registry.Register<GamePiece>(HandleGamePiece);
         registry.Register<HelicalDart>(HandleHelicalDart);
@@ -129,7 +131,7 @@ internal static class AfterCardPlayedMirrors
         registry.RegisterIgnored<RippleBasin>();
         registry.Register<Shuriken>(HandleShuriken);
         registry.Register<TuningFork>(HandleTuningFork);
-        registry.Register<UnsettlingLamp>(HandleUnsettlingLamp);
+        registry.Register<UnsettlingLamp>(UnsettlingLampMirrors.AfterCardPlayed);
         registry.Register<Vambrace>(HandleVambrace);
         registry.RegisterIgnored<VelvetChoker>();
 
@@ -537,9 +539,22 @@ internal static class AfterCardPlayedMirrors
         }
     }
 
-    private static void HandleUnsettlingLamp(UnsettlingLamp relic, AfterCardPlayedMirrorContext context)
+    private static void HandleConductorsBaton(ConductorsBaton relic, AfterCardPlayedMirrorContext context)
     {
-        // Depends on Power hooks; mirror not available for now.
+        if (context.PreviewCard.Owner != relic.Owner || !context.Simulator.IsInProgress)
+        {
+            return;
+        }
+
+        var state = context.StateStore.Get(relic, () => new FlagPredictionState(relic._triggeredThisTurn));
+        if (state.Value || MelodyMirrors.MelodiesThisTurn(context.Simulator, relic.Owner) != 3)
+        {
+            return;
+        }
+
+        state.Value = true;
+        var owner = relic.Owner.Creature;
+        context.Simulator.ApplyPower<ConductorsBatonPower>(owner, 1, owner, null);
     }
 
     private static void HandleShuriken(Shuriken relic, AfterCardPlayedMirrorContext context)

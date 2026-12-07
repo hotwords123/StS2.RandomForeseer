@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Achievements;
 using MegaCrit.Sts2.Core.Models.Monsters;
 using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.ValueProps;
 using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
@@ -40,6 +41,7 @@ internal static class AfterDamageGivenMirrors
         registry.Register<ConcoctPower>(HandleConcoctPower);
         registry.Register<EnvenomPower>(HandleEnvenomPower);
         registry.Register<ImbalancedPower>(HandleImbalancedPower);
+        registry.Register<MightyWings>(HandleMightyWings);
         registry.Register<MonarchsGazePower>(HandleMonarchsGazePower);
         registry.Register<PaperCutsPower>(HandlePaperCutsPower);
         registry.Register<ReaperFormPower>(HandleReaperFormPower);
@@ -82,6 +84,20 @@ internal static class AfterDamageGivenMirrors
         if (context.Dealer == power.Owner && context.Result.WasFullyBlocked)
         {
             context.Simulator.Stun(power.Owner);
+        }
+    }
+
+    private static void HandleMightyWings(MightyWings relic, AfterDamageGivenMirrorContext context)
+    {
+        if (context.Props.IsPoweredAttack() && context.Dealer != null &&
+            (context.Dealer == relic.Owner.Creature || context.Dealer == relic.Owner.Osty) &&
+            context.Result.TotalDamage >= relic.DynamicVars["DamageThreshold"].BaseValue)
+        {
+            context.Simulator.ApplyPower<StrengthPower>(
+                relic.Owner.Creature,
+                relic.DynamicVars.Strength.BaseValue,
+                null,
+                null);
         }
     }
 

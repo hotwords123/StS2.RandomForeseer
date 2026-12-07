@@ -50,6 +50,7 @@ internal static class AfterSideTurnEndMirrors
         registry.Register<BurstPower>(RemovePowerIfParticipant);
         registry.Register<ConstrictPower>(HandleConstrictPower);
         registry.Register<ConsumingShadowPower>(HandleConsumingShadowPower);
+        registry.Register<CorrosiveWavePower>(RemovePowerIfParticipant);
         registry.Register<DarkEmbracePower>(HandleDarkEmbracePower);
         registry.Register<DemisePower>(HandleDemisePower);
         registry.Register<DoomPower>(DoomPowerMirrors.AfterSideTurnEnd);
@@ -59,11 +60,13 @@ internal static class AfterSideTurnEndMirrors
         registry.Register<HellraiserPower>(HandleHellraiserPower);
         registry.Register<JugglingPower>(HandleJugglingPower);
         registry.Register<KiVersePower>(RemovePowerIfParticipant);
+        registry.Register<LagavulinMatriarchDominionPower>(HandleLagavulinMatriarchDominionPower);
         registry.Register<MagicBombPower>(HandleMagicBombPower);
         registry.Register<MonologuePower>(HandleMonologuePower);
         registry.Register<NoDrawPower>(RemovePowerIfParticipant);
         registry.Register<OneTwoPunchPower>(RemovePowerIfParticipant);
         registry.Register<PanachePower>(HandlePanachePower);
+        registry.Register<ReboundPower>(RemovePowerIfParticipant);
         registry.Register<RingingPower>(RemovePowerIfParticipant);
         registry.Register<ShrinkPower>(HandleShrinkPower);
         registry.Register<SmoggyPower>(HandleSmoggyPower);
@@ -178,6 +181,28 @@ internal static class AfterSideTurnEndMirrors
             var state = context.StateStore.Get(power, () => new JugglingPredictionState(power));
             state.AttacksPlayedThisTurn = 0;
         }
+    }
+
+    private static void HandleLagavulinMatriarchDominionPower(
+        LagavulinMatriarchDominionPower power,
+        SideTurnEndMirrorContext context)
+    {
+        if (context.Side != CombatSide.Player || !context.Participants.Contains(power.Owner))
+        {
+            return;
+        }
+
+        context.Simulator.ApplyPower<StrengthPower>(
+            power.Owner,
+            -context.State.GetPowerAmount(power),
+            applier: null,
+            cardSource: null);
+        context.Simulator.ApplyPower<DexterityPower>(
+            power.Owner,
+            -context.State.GetPowerAmount(power),
+            applier: null,
+            cardSource: null);
+        context.Simulator.RemovePower(power);
     }
 
     private static void HandleMagicBombPower(MagicBombPower power, SideTurnEndMirrorContext context)
