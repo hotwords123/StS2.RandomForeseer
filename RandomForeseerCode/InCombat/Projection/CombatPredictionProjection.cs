@@ -11,8 +11,11 @@ namespace RandomForeseer.InCombat.Projection;
 /// </summary>
 internal sealed class CombatPredictionProjection
 {
-    /// <summary>Ordered prediction tips before the game separates text and card containers.</summary>
-    public required IReadOnlyList<IHoverTip> HoverTips { get; init; }
+    /// <summary>Causal hover tip for the prediction, if any.</summary>
+    public required IHoverTip? CausalTip { get; init; }
+
+    /// <summary>Projected hover tips for the prediction.</summary>
+    public required IReadOnlyList<IHoverTip> EffectTips { get; init; }
 
     /// <summary>Projected damage grouped by target.</summary>
     public required DamagePrediction DamagePrediction { get; init; }
@@ -23,9 +26,21 @@ internal sealed class CombatPredictionProjection
     /// <summary>Shared risk accumulated through the completion boundaries of accepted results.</summary>
     public required IPredictionRisk Risk { get; init; }
 
-    public required bool IsTruncated { get; init; }
+    /// <summary>Combined hover tips for the prediction, including causal, effect, and risk tips.</summary>
+    public IReadOnlyList<IHoverTip> HoverTips => field ??= BuildHoverTips();
 
     public DamageProjection GetDamageProjection() => new(DamagePrediction, Risk);
+
+    private IReadOnlyList<IHoverTip> BuildHoverTips()
+    {
+        var tips = EffectTips.Concat(Risk.ToHoverTips());
+        if (CausalTip != null)
+        {
+            tips = tips.Prepend(CausalTip);
+        }
+
+        return [.. tips];
+    }
 }
 
 internal sealed class CombatActionPredictionProjection(

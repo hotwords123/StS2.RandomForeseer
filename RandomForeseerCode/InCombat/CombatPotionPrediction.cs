@@ -66,7 +66,7 @@ internal static class CombatPotionPrediction
         }
 
         var projection = CombatPredictionProjector.Project(simulator.History, frame);
-        if (!includeTurnEnd || projection.IsTruncated ||
+        if (!includeTurnEnd || projection.Risk.HasReason(PredictionRiskReason.PredictionTruncated) ||
             simulator.History.Entries.Any(entry =>
                 entry is CombatPredictionRiskEntry { Reason: PredictionRiskReason.UnresolvedPlayerChoice }))
         {

@@ -67,33 +67,10 @@ internal sealed class CombatPredictionHistory(CombatPredictionSimulator simulato
             .Concat(EntriesThisTurn<CombatPredictionCardPlayFinishedEntry>().Select(entry => entry.CardPlay));
 
     /// <summary>
-    /// Aggregates risk through the latest supplied relevant entry.
+    /// Aggregates risk through the specified boundary index.
     /// </summary>
-    /// <remarks>Every supplied entry is expected to belong to this history; an empty sequence yields no risk.</remarks>
-    public IPredictionRisk GetRisk(IEnumerable<CombatPredictionHistoryEntry> entries)
-    {
-        CombatPredictionHistoryEntry? lastEntry = null;
-        foreach (var entry in entries)
-        {
-            ValidateOwnership(entry);
-            if (lastEntry is null || entry.Index > lastEntry.Index)
-            {
-                lastEntry = entry;
-            }
-        }
-
-        return lastEntry is null
-            ? EmptyPredictionRisk.Instance
-            : GetRiskThrough(lastEntry.Index);
-    }
-
-    /// <summary>
-    /// Aggregates risk through the current end of the timeline.
-    /// </summary>
-    public IPredictionRisk GetCurrentRisk()
-    {
-        return _entries.Count == 0 ? EmptyPredictionRisk.Instance : GetRiskThrough(_entries.Count - 1);
-    }
+    public IEnumerable<CombatPredictionRiskEntry> GetRiskEntriesThrough(int index) =>
+        _entries.Take(index + 1).OfType<CombatPredictionRiskEntry>();
 
     public void RecordRisk(PredictionRiskReason reason)
     {
@@ -324,12 +301,5 @@ internal sealed class CombatPredictionHistory(CombatPredictionSimulator simulato
         {
             throw new InvalidOperationException("The history entry does not belong to this history.");
         }
-    }
-
-    private CombatPredictionRisk GetRiskThrough(int boundaryIndex)
-    {
-        return new CombatPredictionRisk([.. _entries
-            .Take(boundaryIndex + 1)
-            .OfType<CombatPredictionRiskEntry>()]);
     }
 }

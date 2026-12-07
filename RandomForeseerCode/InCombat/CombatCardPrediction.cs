@@ -118,7 +118,7 @@ internal static class CombatCardPrediction
 
         simulator.ManualPlay(predictedCard, target, out var frame);
         var projection = CombatPredictionProjector.Project(simulator.History, frame);
-        if (!includeTurnEnd || projection.IsTruncated)
+        if (!includeTurnEnd || projection.Risk.HasReason(PredictionRiskReason.PredictionTruncated))
         {
             return new CombatActionPredictionProjection(projection);
         }

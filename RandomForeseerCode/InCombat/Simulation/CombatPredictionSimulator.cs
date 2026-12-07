@@ -47,11 +47,6 @@ internal sealed partial class CombatPredictionSimulator
         History = new CombatPredictionHistory(this);
     }
 
-    public IPredictionRisk Snapshot()
-    {
-        return History.GetCurrentRisk();
-    }
-
     /// <summary>
     /// Mirrors the prediction-relevant boundary of <see cref="CombatManager.LoseCombat"/>.
     /// </summary>

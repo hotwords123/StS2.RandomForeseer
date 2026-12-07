@@ -83,7 +83,8 @@
   simulator safety limits without repeated full-history scans.
 - `CombatPredictionProjector.Project` consumes completed history and the root action frame from the same simulator.
   The original source identity and parent frames identify nested actions. The projector owns feature gates, ordered
-  HoverTip projection, damage/highlight payloads, causal explanations and the shared risk boundary.
+  HoverTip projection, damage/highlight payloads, causal explanations and the shared risk boundary. A projection
+  that stops early reports `PredictionTruncated`. Deferred results are included according to their starting entry.
 
 ## Related docs
 

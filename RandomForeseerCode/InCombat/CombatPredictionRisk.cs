@@ -22,12 +22,15 @@ internal sealed class CombatPredictionRisk(IReadOnlyList<CombatPredictionRiskEnt
 
     public bool HasVisibleRisk => Entries.Any(static entry => entry.Reason.ShouldShow(ModData.Settings));
 
+    public bool HasReason(PredictionRiskReason reason) => Entries.Any(entry => entry.Reason == reason);
+
     public IReadOnlyList<IHoverTip> ToHoverTips()
     {
         List<AbstractModel?> incompleteModels = [];
         List<AbstractModel?> playerChoiceModels = [];
         var cardDrawLimitExceeded = false;
         var orbChannelLimitExceeded = false;
+        CombatPredictionRiskEntry? truncation = null;
 
         foreach (var entry in Entries)
         {
@@ -55,6 +58,10 @@ internal sealed class CombatPredictionRisk(IReadOnlyList<CombatPredictionRiskEnt
                 case PredictionRiskReason.OrbChannelLimitExceeded:
                     orbChannelLimitExceeded = true;
                     break;
+
+                case PredictionRiskReason.PredictionTruncated:
+                    truncation ??= entry;
+                    break;
             }
         }
 
@@ -78,6 +85,17 @@ internal sealed class CombatPredictionRisk(IReadOnlyList<CombatPredictionRiskEnt
         if (orbChannelLimitExceeded)
         {
             lines.Add(ModLocalization.Text("drift_warning.orb_channel_limit").GetFormattedText());
+        }
+
+        if (truncation?.Trace?.Source is { } source)
+        {
+            var line = ModLocalization.Text("drift_warning.prediction_truncated");
+            line.Add("Model", source.GetTitle());
+            lines.Add(line.GetFormattedText());
+        }
+        else if (truncation is not null)
+        {
+            lines.Add(ModLocalization.Text("drift_warning.prediction_truncated_unknown").GetFormattedText());
         }
 
         if (lines.Count == 0)

@@ -34,10 +34,9 @@ internal sealed class CombatPredictionProjector
     private readonly Dictionary<CardModel, List<AbstractModel>> _cardHighlightSources = [];
     private readonly Dictionary<Creature, List<DamagePredictionLine>> _damageLines = [];
     private readonly Dictionary<Creature, int> _doomAmounts = [];
-    private readonly List<CombatPredictionHistoryEntry> _relevantEntries = [];
+    private int _maxRelevantIndex;
 
-    // Once an entry owned by a nested action triggers the chained-prediction gate, no later entry may contribute.
-    private bool _projectionTruncated;
+    private CombatPredictionRiskEntry? _truncation;
 
     private readonly CombatPredictionCausalTipBuilder _causalTips;
 
@@ -71,21 +70,18 @@ internal sealed class CombatPredictionProjector
     /// </summary>
     public static DamageProjection ProjectTurnEndDamage(CombatPredictionHistory history, int startIndex)
     {
-        var projector = new CombatPredictionProjector(history, rootFrame: null, playerFilter: null);
+        var projector = new CombatPredictionProjector(history, startIndex: startIndex);
         projector.RegisterDamageRules(ModData.Settings);
         projector.DispatchEntries(history.Entries.Skip(startIndex));
 
-        // An empty forecast is still a prediction about the whole continuation.
-        var risk = projector._relevantEntries.Count == 0
-            ? history.GetCurrentRisk()
-            : history.GetRisk(projector._relevantEntries);
-        return new DamageProjection(projector.BuildDamagePrediction(), risk);
+        return new DamageProjection(projector.BuildDamagePrediction(), projector.GetRisk());
     }
 
     private CombatPredictionProjector(
         CombatPredictionHistory history,
-        PredictionTraceFrame? rootFrame,
-        Player? playerFilter)
+        PredictionTraceFrame? rootFrame = null,
+        Player? playerFilter = null,
+        int startIndex = 0)
     {
         if (rootFrame is not null &&
             rootFrame.Invocation.Action is not (PredictionActionKind.CardPlay or PredictionActionKind.PotionUse))
@@ -98,6 +94,7 @@ internal sealed class CombatPredictionProjector
         _history = history;
         _rootFrame = rootFrame;
         _playerFilter = playerFilter;
+        _maxRelevantIndex = startIndex - 1;
 
         _causalTips = new(rootFrame);
     }
@@ -179,10 +176,31 @@ internal sealed class CombatPredictionProjector
 
     private void DispatchEntries(IEnumerable<CombatPredictionHistoryEntry> entries)
     {
+        var truncateChained = _rootFrame != null && !ModData.Settings.ChainedCardEffectPredictionEnabled;
         foreach (var entry in entries)
         {
-            if (_projectionTruncated)
+            var action = entry.Trace?.FindOriginatingAction();
+            if (_rootFrame != null && action?.Ancestors().Contains(_rootFrame) != true)
             {
+                continue;
+            }
+
+            if (entry is CombatPredictionRiskEntry { Reason: PredictionRiskReason.PredictionTruncated } truncation)
+            {
+                _truncation = truncation;
+                break;
+            }
+
+            if (truncateChained && action != _rootFrame)
+            {
+                _truncation = new CombatPredictionRiskEntry
+                {
+                    Index = entry.Index,
+                    // An autoplay can reveal an unknown card. Name the effect that triggered it.
+                    Trace = action?.Parent,
+                    CurrentSide = entry.CurrentSide,
+                    Reason = PredictionRiskReason.PredictionTruncated
+                };
                 break;
             }
 
@@ -190,30 +208,8 @@ internal sealed class CombatPredictionProjector
         }
     }
 
-    /// <summary>
-    /// Applies the root-action projection rule for the entry's exact semantic type.
-    /// </summary>
-    /// <remarks>
-    /// With a root frame, only entries in its trace are eligible. When chained prediction is disabled, the first
-    /// entry owned by a nested action truncates the remaining timeline even if that entry type has no projection rule.
-    /// </remarks>
     private void Dispatch(CombatPredictionHistoryEntry entry)
     {
-        if (_rootFrame != null)
-        {
-            if (entry.Trace?.FindOriginatingAction() is not { } actionFrame ||
-                !actionFrame.Ancestors().Contains(_rootFrame))
-            {
-                return;
-            }
-
-            if (!ModData.Settings.ChainedCardEffectPredictionEnabled && actionFrame != _rootFrame)
-            {
-                _projectionTruncated = true;
-                return;
-            }
-        }
-
         if (!_rules.TryGetValue(entry.GetType(), out var rule))
         {
             return;
@@ -226,7 +222,7 @@ internal sealed class CombatPredictionProjector
 
         if (rule.Handler(entry) is { } relevantEntry)
         {
-            _relevantEntries.Add(relevantEntry);
+            _maxRelevantIndex = Math.Max(_maxRelevantIndex, relevantEntry.Index);
         }
     }
 
@@ -400,6 +396,32 @@ internal sealed class CombatPredictionProjector
         ]);
     }
 
+    private Dictionary<CardModel, CardHighlight> BuildCardHighlights()
+    {
+        return _cardHighlightSources.ToDictionary(pair => pair.Key, pair => new CardHighlight(pair.Value));
+    }
+
+    private CombatPredictionRisk GetRisk()
+    {
+        var riskEntries = _truncation is { } truncation
+            ? _history.GetRiskEntriesThrough(truncation.Index - 1).Append(truncation)
+            : _history.GetRiskEntriesThrough(_maxRelevantIndex);
+
+        return new CombatPredictionRisk([.. riskEntries]);
+    }
+
+    private CombatPredictionProjection FinalizeProjection()
+    {
+        return new CombatPredictionProjection
+        {
+            CausalTip = _causalTips.Build(),
+            EffectTips = _hoverTips,
+            DamagePrediction = BuildDamagePrediction(),
+            CardHighlights = BuildCardHighlights(),
+            Risk = GetRisk()
+        };
+    }
+
     private CombatPredictionHistoryEntry? AddDamageLine(
         CombatPredictionHistoryEntry entry,
         Creature receiver,
@@ -437,29 +459,6 @@ internal sealed class CombatPredictionProjector
             Source = trace.Source
         });
         return entry;
-    }
-
-    private CombatPredictionProjection FinalizeProjection()
-    {
-        var damagePrediction = BuildDamagePrediction();
-        var cardHighlights = _cardHighlightSources
-            .ToDictionary(pair => pair.Key, pair => new CardHighlight(pair.Value));
-        var risk = _history.GetRisk(_relevantEntries);
-        if (_causalTips.Build() is { } causalTip)
-        {
-            _hoverTips.Insert(0, causalTip);
-        }
-
-        _hoverTips.AddRange(risk.ToHoverTips());
-
-        return new CombatPredictionProjection
-        {
-            HoverTips = _hoverTips,
-            DamagePrediction = damagePrediction,
-            CardHighlights = cardHighlights,
-            Risk = risk,
-            IsTruncated = _projectionTruncated
-        };
     }
 
     private void AddHoverTip(IHoverTip hoverTip)
