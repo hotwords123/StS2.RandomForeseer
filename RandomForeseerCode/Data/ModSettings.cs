@@ -5,7 +5,7 @@ namespace RandomForeseer.Data;
 
 internal sealed class ModSettings
 {
-    public const int CurrentSchemaVersion = 4;
+    public const int CurrentSchemaVersion = 5;
 
     public static ModSettings Default { get; } = new();
 

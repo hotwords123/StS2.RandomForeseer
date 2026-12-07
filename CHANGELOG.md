@@ -19,6 +19,9 @@
 - 血条伤害预览支持为卡牌或药水的即时伤害、玩家回合结束伤害和敌方回合伤害设置不同颜色。<br>
   Health bars now use distinct, independently customizable colors for immediate damage from card or potion, damage at the end of the player turn, and damage during the enemy turn.
 
+- 回合结束伤害提示现在默认总是显示。<br>
+  End-turn damage indicators now default to "Always".
+
 - 事件选项预测现在可以按事件单独开关。<br>
   Event option predictions can now be toggled individually.
 
