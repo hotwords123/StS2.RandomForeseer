@@ -98,6 +98,11 @@ internal sealed class ModSettings
     // End-turn prediction presentation
     public EndTurnPredictionDisplayMode EndTurnDamageIndicatorDisplayMode { get; set; } =
         EndTurnPredictionDisplayMode.Always;
+    public int EndTurnDamageIndicatorOpacity
+    {
+        get => Math.Clamp(field, 10, 100);
+        set => field = Math.Clamp(value, 10, 100);
+    } = 50;
     public EndTurnPredictionDisplayMode EndTurnHealthBarForecastDisplayMode { get; set; } =
         EndTurnPredictionDisplayMode.Always;
     public EndTurnPredictionDisplayMode EndTurnCardHighlightDisplayMode { get; set; } =

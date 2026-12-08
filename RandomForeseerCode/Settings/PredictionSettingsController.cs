@@ -86,6 +86,7 @@ internal static class PredictionSettingsController
             DamagePredictionHealthBarForecast.RefreshActiveForecasts();
         }
         else if (ReferenceEquals(binding, SettingsUiBindings.EndTurnDamageIndicatorDisplayMode) ||
+                 ReferenceEquals(binding, SettingsUiBindings.EndTurnDamageIndicatorOpacity) ||
                  ReferenceEquals(binding, SettingsUiBindings.EndTurnHealthBarForecastDisplayMode) ||
                  ReferenceEquals(binding, SettingsUiBindings.EndTurnCardHighlightDisplayMode) ||
                  ReferenceEquals(binding, SettingsUiBindings.CardHighlightSourceIconsEnabled))

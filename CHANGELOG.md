@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### feat
+
+- 现在可以调整回合结束伤害提示的不透明度。<br>
+  Added an opacity setting for end-turn damage indicators.
+
 ### fix
 
 - 关闭连锁出牌效果预测后，预览会继续显示原卡牌或药水的其余效果和回合结束伤害。<br>

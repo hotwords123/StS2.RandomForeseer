@@ -233,6 +233,13 @@ internal static class SettingsBootstrap
                     "end_turn_damage_indicator_display_mode",
                     SettingsUiBindings.EndTurnDamageIndicatorDisplayMode,
                     optionKey: "end_turn_prediction_display_mode")
+                .AddIntSlider(
+                    "end_turn_damage_indicator_opacity",
+                    SettingsUiBindings.EndTurnDamageIndicatorOpacity,
+                    minValue: 10,
+                    maxValue: 100,
+                    step: 5,
+                    valueFormatter: static value => $"{value}%")
                 .AddEnumChoice(
                     "end_turn_health_bar_forecast_display_mode",
                     SettingsUiBindings.EndTurnHealthBarForecastDisplayMode,
@@ -244,6 +251,11 @@ internal static class SettingsBootstrap
                 .WithEntryEnabledWhen(
                     "end_turn_damage_indicator_display_mode",
                     () => SettingsUiBindings.CombatDamagePredictionEnabled.Read())
+                .WithEntryEnabledWhen(
+                    "end_turn_damage_indicator_opacity",
+                    () =>
+                        SettingsUiBindings.CombatDamagePredictionEnabled.Read() &&
+                        SettingsUiBindings.EndTurnDamageIndicatorDisplayMode.Read() != EndTurnPredictionDisplayMode.Off)
                 .WithEntryEnabledWhen(
                     "end_turn_health_bar_forecast_display_mode",
                     () => SettingsUiBindings.CombatDamagePredictionEnabled.Read())
@@ -330,7 +342,9 @@ internal static class SettingsBootstrap
             string id,
             IModSettingsValueBinding<int> binding,
             int minValue,
-            int maxValue)
+            int maxValue,
+            int step = 1,
+            Func<int, string>? valueFormatter = null)
         {
             return section.AddIntSlider(
                 id,
@@ -338,6 +352,8 @@ internal static class SettingsBootstrap
                 binding,
                 minValue: minValue,
                 maxValue: maxValue,
+                step: step,
+                valueFormatter: valueFormatter,
                 description: T($"slider.{id}.description"));
         }
 

@@ -166,6 +166,8 @@
   "section.end_turn_prediction.title": "End-turn prediction",
   "choice.end_turn_damage_indicator_display_mode.label": "End-turn damage indicators",
   "choice.end_turn_damage_indicator_display_mode.description": "Controls when end-turn damage source icons and total damage are shown above affected creatures.",
+  "slider.end_turn_damage_indicator_opacity.label": "End-turn damage indicator opacity",
+  "slider.end_turn_damage_indicator_opacity.description": "Adjusts the opacity of end-turn damage indicators. Previews shown by hovering the End Turn button are fully opaque.",
   "choice.end_turn_health_bar_forecast_display_mode.label": "End-turn health bar forecast",
   "choice.end_turn_health_bar_forecast_display_mode.description": "Controls when end-turn damage predictions are shown on affected creatures' health bars.",
   "choice.end_turn_card_highlight_display_mode.label": "End-turn card highlights",

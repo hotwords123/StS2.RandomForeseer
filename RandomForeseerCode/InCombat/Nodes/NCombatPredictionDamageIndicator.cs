@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Orbs;
 using MegaCrit.Sts2.addons.mega_text;
+using RandomForeseer.Data;
 using RandomForeseer.InCombat.Projection;
 
 namespace RandomForeseer.InCombat.Nodes;
@@ -26,7 +27,6 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
     private static readonly Color DefaultOutlineColor = StsColors.halfTransparentBlack;
     private static readonly Color BlockedOutlineColor = new("2B5A85");
     private static readonly Color LethalOutlineColor = new("900000");
-    private static readonly Color SecondaryModulation = Colors.White with { A = 0.5f };
 
     private readonly NCreature _creatureNode;
 
@@ -127,8 +127,9 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
     public void SetPrediction(DamageIndicatorSection? primary, DamageIndicatorSection? secondary)
     {
         ClearSourceIcons();
+        var secondaryModulation = Colors.White with { A = ModData.Settings.EndTurnDamageIndicatorOpacity / 100f };
         ShowSection(_primaryDamageLabel, primary, Colors.White);
-        ShowSection(_secondaryDamageLabel, secondary, SecondaryModulation, prefix: primary.HasValue ? "+" : "");
+        ShowSection(_secondaryDamageLabel, secondary, secondaryModulation, prefix: primary.HasValue ? "+" : "");
 
         Size = GetCombinedMinimumSize();
         if (IsVisibleInTree())
