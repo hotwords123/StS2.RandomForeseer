@@ -16,7 +16,12 @@ internal readonly record struct DamageIndicatorSection(
 
 internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
 {
-    private const float IndicatorGap = 8f;
+    private const float DesiredCreatureGap = 30f;
+    private const float RetainedCreatureGap = 6f;
+    private const float DesiredObstacleGap = 12f;
+    private const float RetainedObstacleGap = 4f;
+    private const float DescentThreshold = 30f;
+    private const ulong DescentDelayMs = 150;
 
     private static readonly Color DefaultOutlineColor = StsColors.halfTransparentBlack;
     private static readonly Color BlockedOutlineColor = new("2B5A85");
@@ -31,6 +36,8 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
 
     private IEnumerable<IHoverTip> _hoverTips = [];
     private bool _isHovering;
+    private float? _verticalOffset;
+    private ulong? _descentPendingSinceMs;
 
     public NCombatPredictionDamageIndicator(NCreature creatureNode)
     {
@@ -187,6 +194,7 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
     private void OnMouseEntered()
     {
         _isHovering = true;
+        _descentPendingSinceMs = null;
         ShowHoverTips();
     }
 
@@ -220,10 +228,15 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
 
     private void RefreshPresentation()
     {
-        var position = GetIndicatorPosition(GetGlobalRect().Size);
-        if (GlobalPosition != position)
+        if (!_isHovering)
         {
-            GlobalPosition = position;
+            var creatureY = _creatureNode.GlobalPosition.Y;
+            var position = GetIndicatorPosition(GetGlobalRect().Size, creatureY);
+            _verticalOffset = position.Y - creatureY;
+            if (GlobalPosition != position)
+            {
+                GlobalPosition = position;
+            }
         }
 
         var currentModulation = Modulate;
@@ -234,23 +247,59 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
         }
     }
 
-    private Vector2 GetIndicatorPosition(Vector2 indicatorSize)
+    private Vector2 GetIndicatorPosition(Vector2 indicatorSize, float creatureY)
     {
         var intentRect = _creatureNode.IntentContainer.GetGlobalRect();
-        var anchorX = intentRect.GetCenter().X;
-        var anchorTop = GetCreatureTop();
-        var position = new Vector2(anchorX - indicatorSize.X / 2f, anchorTop - indicatorSize.Y - IndicatorGap);
+        var creatureTop = GetCreatureTop();
+        var desired = new Vector2(
+            intentRect.GetCenter().X - indicatorSize.X / 2f,
+            creatureTop - indicatorSize.Y - DesiredCreatureGap);
+        var previousY = creatureY + _verticalOffset ?? desired.Y;
+        var retained = new Vector2(
+            desired.X,
+            Mathf.Min(previousY, creatureTop - indicatorSize.Y - RetainedCreatureGap));
 
-        // Work upward so every lift is checked against the obstacles above it.
+        // Restore the larger gaps when the current position no longer fits within the smaller gaps.
         foreach (var obstacle in GetObstacles(intentRect).OrderByDescending(static rect => rect.Position.Y))
         {
-            if (new Rect2(position, indicatorSize).Intersects(obstacle))
-            {
-                position.Y = obstacle.Position.Y - indicatorSize.Y;
-            }
+            LiftAboveObstacle(ref desired, obstacle.Grow(DesiredObstacleGap));
+            LiftAboveObstacle(ref retained, obstacle.Grow(RetainedObstacleGap));
         }
 
-        return position;
+        if (_verticalOffset is null)
+        {
+            return desired;
+        }
+
+        if (!Mathf.IsEqualApprox(retained.Y, previousY))
+        {
+            _descentPendingSinceMs = null;
+            return retained with { Y = Mathf.Min(desired.Y, retained.Y) };
+        }
+
+        if (desired.Y - previousY < DescentThreshold)
+        {
+            _descentPendingSinceMs = null;
+            return retained;
+        }
+
+        var now = Time.GetTicksMsec();
+        _descentPendingSinceMs ??= now;
+        if (now - _descentPendingSinceMs.Value < DescentDelayMs)
+        {
+            return retained;
+        }
+
+        _descentPendingSinceMs = null;
+        return desired;
+
+        void LiftAboveObstacle(ref Vector2 candidate, Rect2 obstacle)
+        {
+            if (new Rect2(candidate, indicatorSize).Intersects(obstacle))
+            {
+                candidate.Y = obstacle.Position.Y - indicatorSize.Y;
+            }
+        }
     }
 
     private float GetCreatureTop()
@@ -276,7 +325,7 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
 
         if (hasMonsterIntent || hasPlayerIntent)
         {
-            yield return intentRect.Grow(IndicatorGap);
+            yield return intentRect;
         }
 
         var orbManager = _creatureNode.OrbManager;
@@ -287,7 +336,7 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
 
         foreach (var orb in orbManager._orbContainer.GetChildren().OfType<NOrb>())
         {
-            yield return orb._selectionReticle.GetGlobalRect().Grow(IndicatorGap);
+            yield return orb._selectionReticle.GetGlobalRect();
         }
     }
 }
