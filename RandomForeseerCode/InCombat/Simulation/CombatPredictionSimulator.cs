@@ -22,6 +22,8 @@ internal sealed partial class CombatPredictionSimulator
 
     public bool OmitChainedAutoPlay { get; set; }
 
+    public bool OmitRandomTargetEffects { get; set; }
+
     /// <summary>
     /// Mirrors <see cref="CombatTurnState.IsInProgress"/>.
     /// </summary>

@@ -18,7 +18,8 @@ internal sealed class CombatPredictionSession : IDisposable
     {
         _simulator = new CombatPredictionSimulator(combatState)
         {
-            OmitChainedAutoPlay = !settings.ChainedCardEffectPredictionEnabled
+            OmitChainedAutoPlay = !settings.ChainedCardEffectPredictionEnabled,
+            OmitRandomTargetEffects = !settings.RandomTargetPredictionEnabled
         };
     }
 

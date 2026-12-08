@@ -4,7 +4,6 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Models;
 using RandomForeseer.Common;
-using RandomForeseer.Data;
 using RandomForeseer.InCombat.Mirrors;
 
 namespace RandomForeseer.InCombat.Simulation;
@@ -187,7 +186,7 @@ internal sealed partial class CombatPredictionSimulator
     /// <summary>Distinguishes a target omitted by the settings from an empty candidate list.</summary>
     public Creature? SelectRandomTarget(IReadOnlyList<Creature> candidates, out bool omitted)
     {
-        omitted = candidates.Count > 1 && !ModData.Settings.RandomTargetPredictionEnabled;
+        omitted = candidates.Count > 1 && OmitRandomTargetEffects;
         if (omitted)
         {
             History.RecordRisk(PredictionRiskReason.RandomTargetEffectOmitted);
