@@ -1,8 +1,6 @@
 using Godot;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Helpers;
-using MegaCrit.Sts2.Core.Nodes.Combat;
-using MegaCrit.Sts2.Core.Nodes.Orbs;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using RandomForeseer.InCombat.Nodes;
 using RandomForeseer.InCombat.Projection;
@@ -11,9 +9,6 @@ namespace RandomForeseer.InCombat.UI;
 
 internal static class CombatPredictionOverlay
 {
-    private const float IndicatorGap = 6f;
-    private const float OrbAvoidanceGap = 8f;
-
     private static readonly Dictionary<Creature, NCombatPredictionDamageIndicator> Indicators = [];
 
     /// <summary>
@@ -21,25 +16,27 @@ internal static class CombatPredictionOverlay
     /// </summary>
     public static void Show(DamageProjection? primary, DamageProjection? secondary)
     {
+        if (NCombatRoom.Instance is not { } combatRoom)
+        {
+            Clear();
+            return;
+        }
+
         var primarySections = BuildSections(primary);
         var secondarySections = BuildSections(secondary);
         var visibleTargets = primarySections.Keys.Concat(secondarySections.Keys).ToHashSet();
         var staleTargets = Indicators.Keys.Where(target => !visibleTargets.Contains(target)).ToArray();
         foreach (var target in staleTargets)
         {
-            Indicators.Remove(target, out var indicator);
-            indicator?.QueueFreeSafely();
+            Remove(target);
         }
 
         foreach (var target in visibleTargets)
         {
-            if (!Indicators.TryGetValue(target, out var indicator))
+            var indicator = GetOrCreateIndicator(combatRoom, target);
+            if (indicator == null)
             {
-                indicator = CreateIndicator(target);
-                if (indicator == null)
-                {
-                    continue;
-                }
+                continue;
             }
 
             indicator.SetPrediction(
@@ -47,8 +44,24 @@ internal static class CombatPredictionOverlay
                 secondarySections.TryGetValue(target, out var secondarySection) ? secondarySection : null);
             indicator.SetHoverTips(EndTurnPredictionCreatureHoverTips.GetHoverTips(target));
         }
+    }
 
-        RefreshPositions();
+    public static void Clear()
+    {
+        foreach (var indicator in Indicators.Values)
+        {
+            indicator.QueueFreeSafely();
+        }
+
+        Indicators.Clear();
+    }
+
+    public static void Remove(Creature target)
+    {
+        if (Indicators.Remove(target, out var indicator))
+        {
+            indicator.QueueFreeSafely();
+        }
     }
 
     private static Dictionary<Creature, DamageIndicatorSection> BuildSections(DamageProjection? projection)
@@ -66,87 +79,23 @@ internal static class CombatPredictionOverlay
                 target => new DamageIndicatorSection(target, hasRisk));
     }
 
-    public static void Clear()
+    private static NCombatPredictionDamageIndicator? GetOrCreateIndicator(NCombatRoom combatRoom, Creature target)
     {
-        foreach (var indicator in Indicators.Values)
+        if (Indicators.TryGetValue(target, out var indicator) && GodotObject.IsInstanceValid(indicator))
         {
-            indicator.QueueFreeSafely();
-        }
-        Indicators.Clear();
-    }
-
-    public static void RefreshPositions()
-    {
-        if (NCombatRoom.Instance is not { } combatRoom)
-        {
-            Clear();
-            return;
+            return indicator;
         }
 
-        foreach (var (target, indicator) in Indicators.ToList())
-        {
-            var creatureNode = combatRoom.GetCreatureNode(target);
-            if (creatureNode == null)
-            {
-                indicator.QueueFreeSafely();
-                RemoveIndicator(target, indicator);
-                continue;
-            }
-
-            var indicatorSize = indicator.GetGlobalRect().Size;
-            indicator.GlobalPosition = GetIndicatorPosition(creatureNode, indicatorSize);
-            indicator.Modulate = creatureNode.Visuals.Modulate with { A = indicator.Modulate.A };
-        }
-    }
-
-    private static NCombatPredictionDamageIndicator? CreateIndicator(Creature target)
-    {
-        var parent = NCombatRoom.Instance?.GetCreatureNode(target)?.GetParent();
-        if (parent == null)
+        if (combatRoom.GetCreatureNode(target) is not { } creatureNode ||
+            creatureNode.GetParent() is not { } parent)
         {
             return null;
         }
 
-        var indicator = new NCombatPredictionDamageIndicator(target);
+        indicator = new NCombatPredictionDamageIndicator(creatureNode);
         parent.AddChildSafely(indicator);
 
         Indicators[target] = indicator;
         return indicator;
-    }
-
-    private static void RemoveIndicator(Creature target, NCombatPredictionDamageIndicator indicator)
-    {
-        if (Indicators.TryGetValue(target, out var existing) && ReferenceEquals(existing, indicator))
-        {
-            Indicators.Remove(target);
-        }
-    }
-
-    private static Vector2 GetIndicatorPosition(NCreature creatureNode, Vector2 indicatorSize)
-    {
-        var intentRect = creatureNode.IntentContainer.GetGlobalRect();
-        var anchorTop = creatureNode.Entity.IsPlayer
-            ? creatureNode.Hitbox.GetGlobalRect().Position.Y
-            : intentRect.Position.Y;
-        var position = new Vector2(
-            intentRect.GetCenter().X - indicatorSize.X / 2f,
-            anchorTop - indicatorSize.Y - IndicatorGap);
-
-        if (creatureNode.OrbManager is { } orbManager)
-        {
-            var candidateRect = new Rect2(position, indicatorSize);
-            var orbNodes = orbManager.GetNode<Control>("%Orbs").GetChildren().OfType<NOrb>();
-
-            foreach (var orb in orbNodes)
-            {
-                var orbRect = orb.GetNode<Control>("%SelectionReticle").GetGlobalRect().Grow(OrbAvoidanceGap);
-                if (candidateRect.Intersects(orbRect))
-                {
-                    position.Y = Math.Min(position.Y, orbRect.Position.Y - indicatorSize.Y);
-                }
-            }
-        }
-
-        return position;
     }
 }

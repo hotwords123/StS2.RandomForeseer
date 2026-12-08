@@ -7,6 +7,9 @@
 - 关闭连锁出牌效果预测后，预览会继续显示原卡牌或药水的其余效果和回合结束伤害。<br>
   Disabling chained card-play predictions now keeps the remaining effects of the original card or potion and the subsequent end-turn damage visible.
 
+- 修复伤害预测提示可能与瓦皮或部分角色皮肤 Mod 立绘重叠的问题。<br>
+  Fixed an issue where damage prediction indicators could overlap Wuppy or artwork from some character skin mods.
+
 ## v0.18.0
 
 ### feat

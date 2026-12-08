@@ -1,10 +1,10 @@
 using Godot;
 using MegaCrit.Sts2.Core.Assets;
-using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Nodes.Orbs;
 using MegaCrit.Sts2.addons.mega_text;
 using RandomForeseer.InCombat.Projection;
 
@@ -16,12 +16,14 @@ internal readonly record struct DamageIndicatorSection(
 
 internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
 {
+    private const float IndicatorGap = 8f;
+
     private static readonly Color DefaultOutlineColor = StsColors.halfTransparentBlack;
     private static readonly Color BlockedOutlineColor = new("2B5A85");
     private static readonly Color LethalOutlineColor = new("900000");
     private static readonly Color SecondaryModulation = Colors.White with { A = 0.5f };
 
-    private readonly Creature _target;
+    private readonly NCreature _creatureNode;
 
     private readonly HBoxContainer _sourceIcons;
     private readonly MegaLabel _primaryDamageLabel;
@@ -30,9 +32,9 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
     private IEnumerable<IHoverTip> _hoverTips = [];
     private bool _isHovering;
 
-    public NCombatPredictionDamageIndicator(Creature target)
+    public NCombatPredictionDamageIndicator(NCreature creatureNode)
     {
-        _target = target;
+        _creatureNode = creatureNode;
 
         ZIndex = 9;
         MouseFilter = MouseFilterEnum.Stop;
@@ -79,6 +81,15 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
 
         Connect(Control.SignalName.MouseEntered, Callable.From(OnMouseEntered));
         Connect(Control.SignalName.MouseExited, Callable.From(OnMouseExited));
+        _creatureNode.Connect(Node.SignalName.TreeExiting, Callable.From(this.QueueFreeSafely));
+    }
+
+    public override void _Process(double delta)
+    {
+        if (IsVisibleInTree() && !IsQueuedForDeletion())
+        {
+            RefreshPresentation();
+        }
     }
 
     private static MegaLabel CreateDamageLabel(string name)
@@ -113,6 +124,10 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
         ShowSection(_secondaryDamageLabel, secondary, SecondaryModulation, prefix: primary.HasValue ? "+" : "");
 
         Size = GetCombinedMinimumSize();
+        if (IsVisibleInTree())
+        {
+            RefreshPresentation();
+        }
     }
 
     public void SetHoverTips(IEnumerable<IHoverTip> hoverTips)
@@ -142,7 +157,7 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
             var hitCount = group.Count();
             var sourceIcon = source is MonsterModel
                 ? NCombatPredictionSourceIcon.CreateEnemyAttack(
-                    _target,
+                    _creatureNode.Entity,
                     hitCount,
                     totalDamage: (int)group.Sum(static line => line.Damage))
                 : NCombatPredictionSourceIcon.Create(source, hitCount);
@@ -166,7 +181,7 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
 
     private void ShowHoverTips()
     {
-        NCombatRoom.Instance?.GetCreatureNode(_target)?.ShowHoverTips(_hoverTips);
+        _creatureNode.ShowHoverTips(_hoverTips);
     }
 
     private void OnMouseEntered()
@@ -178,7 +193,7 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
     private void OnMouseExited()
     {
         _isHovering = false;
-        NCombatRoom.Instance?.GetCreatureNode(_target)?.HideHoverTips();
+        _creatureNode.HideHoverTips();
     }
 
     private static Color GetOutlineColor(DamagePredictionTarget prediction)
@@ -201,5 +216,78 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
             : totalDamage.ToString();
 
         return hasRisk ? $"{amountText}*" : amountText;
+    }
+
+    private void RefreshPresentation()
+    {
+        var position = GetIndicatorPosition(GetGlobalRect().Size);
+        if (GlobalPosition != position)
+        {
+            GlobalPosition = position;
+        }
+
+        var currentModulation = Modulate;
+        var modulation = _creatureNode.Visuals.Modulate with { A = currentModulation.A };
+        if (currentModulation != modulation)
+        {
+            Modulate = modulation;
+        }
+    }
+
+    private Vector2 GetIndicatorPosition(Vector2 indicatorSize)
+    {
+        var intentRect = _creatureNode.IntentContainer.GetGlobalRect();
+        var anchorX = intentRect.GetCenter().X;
+        var anchorTop = GetCreatureTop();
+        var position = new Vector2(anchorX - indicatorSize.X / 2f, anchorTop - indicatorSize.Y - IndicatorGap);
+
+        // Work upward so every lift is checked against the obstacles above it.
+        foreach (var obstacle in GetObstacles(intentRect).OrderByDescending(static rect => rect.Position.Y))
+        {
+            if (new Rect2(position, indicatorSize).Intersects(obstacle))
+            {
+                position.Y = obstacle.Position.Y - indicatorSize.Y;
+            }
+        }
+
+        return position;
+    }
+
+    private float GetCreatureTop()
+    {
+        var visuals = _creatureNode.Visuals;
+        if (!visuals.IsUsingPhobiaModeBody && visuals.SpineBody is { } spineBody)
+        {
+            // SpineSprite owns this skeleton. Disposing its binding also disposes the shared GodotObject wrapper.
+            var skeleton = spineBody.GetSkeleton();
+            if (skeleton?.GetBounds() is { } bounds && bounds.HasArea() && bounds.IsFinite())
+            {
+                return (visuals.GetCurrentBody().GlobalTransform * bounds).Position.Y;
+            }
+        }
+
+        return _creatureNode.Hitbox.GetGlobalRect().Position.Y;
+    }
+
+    private IEnumerable<Rect2> GetObstacles(Rect2 intentRect)
+    {
+        var hasMonsterIntent = _creatureNode.IntentContainer.GetChildren().Any(static child => child is NIntent);
+        var hasPlayerIntent = _creatureNode.PlayerIntentHandler?._hitbox.IsVisibleInTree() == true;
+
+        if (hasMonsterIntent || hasPlayerIntent)
+        {
+            yield return intentRect.Grow(IndicatorGap);
+        }
+
+        var orbManager = _creatureNode.OrbManager;
+        if (orbManager == null)
+        {
+            yield break;
+        }
+
+        foreach (var orb in orbManager._orbContainer.GetChildren().OfType<NOrb>())
+        {
+            yield return orb._selectionReticle.GetGlobalRect().Grow(IndicatorGap);
+        }
     }
 }

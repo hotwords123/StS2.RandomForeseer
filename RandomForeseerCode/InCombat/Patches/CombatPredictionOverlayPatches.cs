@@ -1,4 +1,5 @@
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using RandomForeseer.InCombat.UI;
 using RandomForeseer.Telemetry;
@@ -6,21 +7,21 @@ using RandomForeseer.Telemetry;
 namespace RandomForeseer.InCombat.Patches;
 
 [HarmonyPatch(typeof(NCombatRoom), nameof(NCombatRoom.RemoveCreatureNode))]
-internal static class CombatPredictionOverlayRefreshOnCreatureRemovedPatch
+internal static class CombatPredictionOverlayRemoveOnCreatureRemovedPatch
 {
-    private static void Postfix()
+    private static void Postfix(NCreature node)
     {
         try
         {
-            CombatPredictionOverlay.RefreshPositions();
+            CombatPredictionOverlay.Remove(node.Entity);
         }
         catch (Exception ex)
         {
-            Entry.Logger.Warn($"Combat prediction overlay refresh failed on creature removed: {ex}");
+            Entry.Logger.Warn($"Combat prediction indicator cleanup failed on creature removed: {ex}");
             ModTelemetry.CaptureException(
                 ex,
                 "combat_prediction_overlay",
-                "refresh_on_creature_removed");
+                "remove_on_creature_removed");
         }
     }
 }
