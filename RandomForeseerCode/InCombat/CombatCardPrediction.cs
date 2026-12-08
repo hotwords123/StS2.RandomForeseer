@@ -91,7 +91,7 @@ internal static class CombatCardPrediction
             return null;
         }
 
-        using var session = new CombatPredictionSession(combatState);
+        using var session = new CombatPredictionSession(combatState, settings);
         var simulator = session.Simulator;
         var predictedCard = simulator.State.FindCard(card) ?? new PredictedCard(card);
 
@@ -118,7 +118,7 @@ internal static class CombatCardPrediction
 
         simulator.ManualPlay(predictedCard, target, out var frame);
         var projection = CombatPredictionProjector.Project(simulator.History, frame);
-        if (!includeTurnEnd || projection.Risk.HasReason(PredictionRiskReason.PredictionTruncated))
+        if (!includeTurnEnd)
         {
             return new CombatActionPredictionProjection(projection);
         }

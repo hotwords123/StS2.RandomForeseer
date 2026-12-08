@@ -79,7 +79,7 @@ internal static class FrozenEyeDrawPileView
 
         try
         {
-            using var session = new CombatPredictionSession(combatState);
+            using var session = new CombatPredictionSession(combatState, ModData.Settings);
             var simulator = session.Simulator;
             var playerState = simulator.State.GetPlayerCombatState(player);
             if (playerState.DiscardPile.IsEmpty)

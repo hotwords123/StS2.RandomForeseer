@@ -83,8 +83,7 @@
   simulator safety limits without repeated full-history scans.
 - `CombatPredictionProjector.Project` consumes completed history and the root action frame from the same simulator.
   The original source identity and parent frames identify nested actions. The projector owns feature gates, ordered
-  HoverTip projection, damage/highlight payloads, causal explanations and the shared risk boundary. A projection
-  that stops early reports `PredictionTruncated`. Deferred results are included according to their starting entry.
+  HoverTip projection, damage/highlight payloads, causal explanations and risk reporting for the projected results.
 - Use `CombatPredictionSimulator.SelectRandomTarget` when a mirrored effect randomly selects an enemy. The
   simulator preserves RNG consumption for choices it resolves. When random target prediction is disabled and
   several targets are eligible, it records `RandomTargetEffectOmitted` and continues without resolving the

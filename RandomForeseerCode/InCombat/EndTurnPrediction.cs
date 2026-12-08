@@ -21,7 +21,7 @@ internal static class EndTurnPrediction
 
         try
         {
-            using var session = new CombatPredictionSession(combatState);
+            using var session = new CombatPredictionSession(combatState, settings);
             var simulator = session.Simulator;
             Simulate(simulator, player);
             return CombatPredictionProjector.Project(simulator.History, rootFrame: null, playerFilter: player);

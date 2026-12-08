@@ -10,7 +10,7 @@ internal enum PredictionRiskReason
     UnresolvedPlayerChoice,
     CardDrawLimitExceeded,
     OrbChannelLimitExceeded,
-    PredictionTruncated,
+    ChainedCardEffectOmitted,
     RandomTargetEffectOmitted
 }
 
@@ -19,8 +19,6 @@ internal interface IPredictionRisk
     bool HasRisk { get; }
 
     bool HasVisibleRisk { get; }
-
-    bool HasReason(PredictionRiskReason reason);
 
     /// <summary>Creates the presentation tips for this risk snapshot.</summary>
     IReadOnlyList<IHoverTip> ToHoverTips();
@@ -33,8 +31,6 @@ internal sealed class EmptyPredictionRisk : IPredictionRisk
     public bool HasRisk => false;
 
     public bool HasVisibleRisk => false;
-
-    public bool HasReason(PredictionRiskReason reason) => false;
 
     public IReadOnlyList<IHoverTip> ToHoverTips() => [];
 }

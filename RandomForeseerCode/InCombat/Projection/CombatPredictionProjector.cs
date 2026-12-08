@@ -16,7 +16,7 @@ namespace RandomForeseer.InCombat.Projection;
 /// Streams completed combat prediction history into hover tips, damage, and card highlights.
 /// </summary>
 /// <remarks>
-/// Card and potion projections use the root action to scope effects and apply the chained prediction setting.
+/// Card and potion projections use the root action to scope effects.
 /// End-turn projections read the full timeline and can scope non-damage effects to one player.
 /// </remarks>
 internal sealed class CombatPredictionProjector
@@ -34,8 +34,6 @@ internal sealed class CombatPredictionProjector
     private readonly Dictionary<Creature, List<DamagePredictionLine>> _damageLines = [];
     private readonly Dictionary<Creature, int> _doomAmounts = [];
     private int _maxRelevantIndex;
-
-    private CombatPredictionRiskEntry? _truncation;
 
     private readonly CombatPredictionCausalTipBuilder _causalTips;
 
@@ -175,32 +173,12 @@ internal sealed class CombatPredictionProjector
 
     private void DispatchEntries(IEnumerable<CombatPredictionHistoryEntry> entries)
     {
-        var truncateChained = _rootFrame != null && !ModData.Settings.ChainedCardEffectPredictionEnabled;
         foreach (var entry in entries)
         {
             var action = entry.Trace?.FindOriginatingAction();
             if (_rootFrame != null && action?.Ancestors().Contains(_rootFrame) != true)
             {
                 continue;
-            }
-
-            if (entry is CombatPredictionRiskEntry { Reason: PredictionRiskReason.PredictionTruncated } truncation)
-            {
-                _truncation = truncation;
-                break;
-            }
-
-            if (truncateChained && action != _rootFrame)
-            {
-                _truncation = new CombatPredictionRiskEntry
-                {
-                    Index = entry.Index,
-                    // An autoplay can reveal an unknown card. Name the effect that triggered it.
-                    Trace = action?.Parent,
-                    CurrentSide = entry.CurrentSide,
-                    Reason = PredictionRiskReason.PredictionTruncated
-                };
-                break;
             }
 
             Dispatch(entry);
@@ -402,13 +380,7 @@ internal sealed class CombatPredictionProjector
 
     private CombatPredictionRisk GetRisk()
     {
-        var riskEntries = _history.GetRiskEntriesThrough(_maxRelevantIndex).ToList();
-        if (_truncation != null)
-        {
-            riskEntries.Add(_truncation);
-        }
-
-        return new CombatPredictionRisk(riskEntries);
+        return new CombatPredictionRisk([.. _history.GetRiskEntriesThrough(_maxRelevantIndex)]);
     }
 
     private CombatPredictionProjection FinalizeProjection()

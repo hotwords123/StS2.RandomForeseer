@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using RandomForeseer.Common;
+using RandomForeseer.InCombat.Extensions;
 using RandomForeseer.InCombat.Mirrors;
 
 namespace RandomForeseer.InCombat.Simulation;
@@ -27,6 +28,13 @@ internal sealed partial class CombatPredictionSimulator
             !HookMirrors.ShouldPlay(this, card, out _, type) ||
             !TryResolveAutoPlayTarget(card, ref target))
         {
+            MoveToResultPileWithoutPlaying(card);
+            return;
+        }
+
+        if (OmitChainedAutoPlay && _trace.Current?.FindOriginatingAction() != null)
+        {
+            History.RecordRisk(PredictionRiskReason.ChainedCardEffectOmitted);
             MoveToResultPileWithoutPlaying(card);
             return;
         }

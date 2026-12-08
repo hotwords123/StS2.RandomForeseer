@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### fix
+
+- 关闭连锁出牌效果预测后，预览会继续显示原卡牌或药水的其余效果和回合结束伤害。<br>
+  Disabling chained card-play predictions now keeps the remaining effects of the original card or potion and the subsequent end-turn damage visible.
+
 ## v0.18.0
 
 ### feat

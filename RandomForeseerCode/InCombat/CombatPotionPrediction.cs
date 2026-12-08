@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using RandomForeseer.Common;
+using RandomForeseer.Data;
 using RandomForeseer.InCombat.Mirrors.Potions.OnUse;
 using RandomForeseer.InCombat.Projection;
 using RandomForeseer.InCombat.Simulation;
@@ -58,7 +59,7 @@ internal static class CombatPotionPrediction
             return null;
         }
 
-        using var session = new CombatPredictionSession(combatState);
+        using var session = new CombatPredictionSession(combatState, ModData.Settings);
         var simulator = session.Simulator;
         if (!simulator.ManualUse(potion, target, out var frame))
         {
@@ -66,8 +67,7 @@ internal static class CombatPotionPrediction
         }
 
         var projection = CombatPredictionProjector.Project(simulator.History, frame);
-        if (!includeTurnEnd || projection.Risk.HasReason(PredictionRiskReason.PredictionTruncated) ||
-            simulator.History.Entries.Any(entry =>
+        if (!includeTurnEnd || simulator.History.Entries.Any(entry =>
                 entry is CombatPredictionRiskEntry { Reason: PredictionRiskReason.UnresolvedPlayerChoice }))
         {
             return new CombatActionPredictionProjection(projection);

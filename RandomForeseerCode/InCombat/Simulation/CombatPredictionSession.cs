@@ -1,4 +1,5 @@
 using MegaCrit.Sts2.Core.Combat;
+using RandomForeseer.Data;
 using RandomForeseer.InCombat.Controllers;
 
 namespace RandomForeseer.InCombat.Simulation;
@@ -13,10 +14,12 @@ internal sealed class CombatPredictionSession : IDisposable
 {
     private CombatPredictionSimulator? _simulator;
 
-    public CombatPredictionSession(CombatState combatState)
+    public CombatPredictionSession(CombatState combatState, ModSettings settings)
     {
-        ArgumentNullException.ThrowIfNull(combatState);
-        _simulator = new CombatPredictionSimulator(combatState);
+        _simulator = new CombatPredictionSimulator(combatState)
+        {
+            OmitChainedAutoPlay = !settings.ChainedCardEffectPredictionEnabled
+        };
     }
 
     /// <summary>Gets this session's simulator while the session is alive.</summary>

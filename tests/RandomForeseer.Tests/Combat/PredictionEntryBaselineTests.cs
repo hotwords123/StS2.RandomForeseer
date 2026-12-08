@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
+using RandomForeseer.Data;
 using RandomForeseer.InCombat.Simulation;
 using RandomForeseer.Tests.Infrastructure;
 
@@ -35,7 +36,7 @@ public sealed class PredictionEntryBaselineTests : GameTestBase
 
         CardModel[] PreviewShuffle()
         {
-            using var session = new CombatPredictionSession(combat.Source);
+            using var session = new CombatPredictionSession(combat.Source, ModSettings.Default);
             session.Simulator.Shuffle(combat.Player);
             return session.Simulator.State.GetPlayerCombatState(combat.Player).DrawPile.Cards
                 .Select(card => card.Original).ToArray();

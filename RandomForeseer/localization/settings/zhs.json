@@ -148,7 +148,7 @@
   "toggle.infer_card_on_play_effects_enabled.label": "自动推断卡牌效果",
   "toggle.infer_card_on_play_effects_enabled.description": "启用后，战斗预测会尝试推断未单独适配卡牌的打出效果，包括攻击、格挡、抽牌等。",
   "toggle.chained_card_effect_prediction_enabled.label": "预测连锁出牌效果",
-  "toggle.chained_card_effect_prediction_enabled.description": "启用后，卡牌和药水预测会展示其自动打出的卡牌所产生的后续效果。当前来源自身及其直接触发的效果不受此开关影响。",
+  "toggle.chained_card_effect_prediction_enabled.description": "关闭后，战斗预测会跳过由卡牌和药水自动打出的其它卡牌所产生的效果，可能导致后续结算不准确。",
   "toggle.random_target_prediction_enabled.label": "预测随机目标效果",
   "toggle.random_target_prediction_enabled.description": "关闭后，当存在多个有效目标时，战斗预测将跳过随机目标效果，可能导致后续结算不准确。",
 

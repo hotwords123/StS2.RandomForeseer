@@ -20,6 +20,8 @@ internal sealed partial class CombatPredictionSimulator
 
     public PredictionTraceFrame? CurrentFrame => _trace.Current;
 
+    public bool OmitChainedAutoPlay { get; set; }
+
     /// <summary>
     /// Mirrors <see cref="CombatTurnState.IsInProgress"/>.
     /// </summary>

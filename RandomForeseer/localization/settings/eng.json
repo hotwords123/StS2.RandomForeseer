@@ -148,7 +148,7 @@
   "toggle.infer_card_on_play_effects_enabled.label": "Auto-infer card effects",
   "toggle.infer_card_on_play_effects_enabled.description": "When enabled, combat predictions attempt to infer play effects for cards without dedicated support, including attacks, block, card draw, and more.",
   "toggle.chained_card_effect_prediction_enabled.label": "Predict chained card-play effects",
-  "toggle.chained_card_effect_prediction_enabled.description": "When enabled, card and potion predictions include downstream effects from cards automatically played by the source card or potion. Effects produced by the source itself, or triggered directly by it, are unaffected by this setting.",
+  "toggle.chained_card_effect_prediction_enabled.description": "When disabled, combat predictions omit effects from cards autoplayed by other cards or potions. Later results may be inaccurate.",
   "toggle.random_target_prediction_enabled.label": "Predict random targeting",
   "toggle.random_target_prediction_enabled.description": "When disabled, combat predictions omit random-target effects when there are multiple valid targets. Later results may be inaccurate.",
 

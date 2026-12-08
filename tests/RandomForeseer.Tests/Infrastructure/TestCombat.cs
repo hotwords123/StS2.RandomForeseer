@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Characters;
 using MegaCrit.Sts2.Core.Models.Monsters;
 using RandomForeseer.Common;
+using RandomForeseer.Data;
 using RandomForeseer.InCombat.Simulation;
 
 namespace RandomForeseer.Tests.Infrastructure;
@@ -57,7 +58,7 @@ internal sealed class TestCombat : IDisposable
     {
         EnsureArrange();
         _begun = true;
-        _session = new CombatPredictionSession(Source);
+        _session = new CombatPredictionSession(Source, ModSettings.Default);
     }
 
     private void EnsureArrange()
