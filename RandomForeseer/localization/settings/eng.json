@@ -170,6 +170,8 @@
   "slider.end_turn_damage_indicator_opacity.description": "Adjusts the opacity of end-turn damage indicators. Previews shown by hovering the End Turn button are fully opaque.",
   "choice.end_turn_health_bar_forecast_display_mode.label": "End-turn health bar forecast",
   "choice.end_turn_health_bar_forecast_display_mode.description": "Controls when end-turn damage predictions are shown on affected creatures' health bars.",
+  "toggle.end_turn_lethal_glow_enabled.label": "End Turn lethal glow",
+  "toggle.end_turn_lethal_glow_enabled.description": "When enabled, makes the End Turn button glow red when ending your turn is predicted to be lethal.",
   "choice.end_turn_card_highlight_display_mode.label": "End-turn card highlights",
   "choice.end_turn_card_highlight_display_mode.description": "Controls when cards selected by end-turn effects such as [gold]Stampede[/gold] and [gold]Bookmark[/gold] are highlighted in your Hand.",
   "choice.end_turn_prediction_display_mode.option.Off": "Off",

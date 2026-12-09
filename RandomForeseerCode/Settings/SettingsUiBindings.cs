@@ -177,6 +177,9 @@ internal static class SettingsUiBindings
     public static IModSettingsValueBinding<EndTurnPredictionDisplayMode> EndTurnHealthBarForecastDisplayMode { get; } =
         Binding(s => s.EndTurnHealthBarForecastDisplayMode, (s, v) => s.EndTurnHealthBarForecastDisplayMode = v);
 
+    public static IModSettingsValueBinding<bool> EndTurnLethalGlowEnabled { get; } =
+        Binding(s => s.EndTurnLethalGlowEnabled, (s, v) => s.EndTurnLethalGlowEnabled = v);
+
     public static IModSettingsValueBinding<EndTurnPredictionDisplayMode> EndTurnCardHighlightDisplayMode { get; } =
         Binding(s => s.EndTurnCardHighlightDisplayMode, (s, v) => s.EndTurnCardHighlightDisplayMode = v);
 

@@ -244,6 +244,7 @@ internal static class SettingsBootstrap
                     "end_turn_health_bar_forecast_display_mode",
                     SettingsUiBindings.EndTurnHealthBarForecastDisplayMode,
                     optionKey: "end_turn_prediction_display_mode")
+                .AddToggle("end_turn_lethal_glow_enabled", SettingsUiBindings.EndTurnLethalGlowEnabled)
                 .AddEnumChoice(
                     "end_turn_card_highlight_display_mode",
                     SettingsUiBindings.EndTurnCardHighlightDisplayMode,
@@ -258,6 +259,9 @@ internal static class SettingsBootstrap
                         SettingsUiBindings.EndTurnDamageIndicatorDisplayMode.Read() != EndTurnPredictionDisplayMode.Off)
                 .WithEntryEnabledWhen(
                     "end_turn_health_bar_forecast_display_mode",
+                    () => SettingsUiBindings.CombatDamagePredictionEnabled.Read())
+                .WithEntryEnabledWhen(
+                    "end_turn_lethal_glow_enabled",
                     () => SettingsUiBindings.CombatDamagePredictionEnabled.Read())
                 .WithEntryEnabledWhen(
                     "end_turn_card_highlight_display_mode",

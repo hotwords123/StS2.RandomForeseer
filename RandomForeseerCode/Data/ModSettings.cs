@@ -105,6 +105,7 @@ internal sealed class ModSettings
     } = 50;
     public EndTurnPredictionDisplayMode EndTurnHealthBarForecastDisplayMode { get; set; } =
         EndTurnPredictionDisplayMode.Always;
+    public bool EndTurnLethalGlowEnabled { get; set; } = true;
     public EndTurnPredictionDisplayMode EndTurnCardHighlightDisplayMode { get; set; } =
         EndTurnPredictionDisplayMode.Always;
 

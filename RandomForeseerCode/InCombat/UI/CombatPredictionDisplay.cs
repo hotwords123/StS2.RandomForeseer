@@ -36,6 +36,7 @@ internal static class CombatPredictionDisplay
 
         if (endTurnChanged)
         {
+            RefreshButtonGlow();
             RefreshButtonTips();
         }
     }
@@ -50,6 +51,7 @@ internal static class CombatPredictionDisplay
     {
         RefreshCardHighlights();
         RefreshDamage();
+        RefreshButtonGlow();
         RefreshButtonTips();
     }
 
@@ -71,6 +73,19 @@ internal static class CombatPredictionDisplay
         var settings = ModData.Settings;
         return ShouldShow(settings.EndTurnDamageIndicatorDisplayMode) && damage.HasDamageEntries ||
                ShouldShow(settings.EndTurnHealthBarForecastDisplayMode) && !damage.IsEmpty;
+    }
+
+    private static void RefreshButtonGlow()
+    {
+        var showGlow =
+            _endTurnProjection is { DamagePrediction: var damage } &&
+            ModData.Settings.EndTurnLethalGlowEnabled &&
+            LocalContext.GetMe(CombatManager.Instance.LiveCombatState) is { } player &&
+            player.Creature.IsAlive &&
+            damage.ByTarget.GetValueOrDefault(player.Creature) is { WasTargetKilled: true } &&
+            CombatManager.Instance.IsPartOfPlayerTurn(player) &&
+            !CombatManager.Instance.IsPlayerReadyToEndTurn(player);
+        EndTurnButtonLethalGlow.SetVisible(showGlow);
     }
 
     private static void RefreshButtonTips()

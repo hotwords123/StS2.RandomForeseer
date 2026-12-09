@@ -170,6 +170,8 @@
   "slider.end_turn_damage_indicator_opacity.description": "调节回合结束伤害提示的不透明度。悬停结束回合按钮时，伤害提示完全不透明。",
   "choice.end_turn_health_bar_forecast_display_mode.label": "回合结束血条预测",
   "choice.end_turn_health_bar_forecast_display_mode.description": "控制何时在目标生物的血条上显示回合结束时的伤害预测。",
+  "toggle.end_turn_lethal_glow_enabled.label": "结束回合按钮死亡提示",
+  "toggle.end_turn_lethal_glow_enabled.description": "启用后，如果结束回合后玩家将死亡，结束回合按钮会发出红光。",
   "choice.end_turn_card_highlight_display_mode.label": "回合结束选牌高亮",
   "choice.end_turn_card_highlight_display_mode.description": "控制何时高亮[gold]惊逃[/gold]、[gold]书签[/gold]等回合结束效果会选中的手牌。",
   "choice.end_turn_prediction_display_mode.option.Off": "关闭",

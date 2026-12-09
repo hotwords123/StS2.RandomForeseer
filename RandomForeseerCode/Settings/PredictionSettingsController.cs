@@ -88,6 +88,7 @@ internal static class PredictionSettingsController
         else if (ReferenceEquals(binding, SettingsUiBindings.EndTurnDamageIndicatorDisplayMode) ||
                  ReferenceEquals(binding, SettingsUiBindings.EndTurnDamageIndicatorOpacity) ||
                  ReferenceEquals(binding, SettingsUiBindings.EndTurnHealthBarForecastDisplayMode) ||
+                 ReferenceEquals(binding, SettingsUiBindings.EndTurnLethalGlowEnabled) ||
                  ReferenceEquals(binding, SettingsUiBindings.EndTurnCardHighlightDisplayMode) ||
                  ReferenceEquals(binding, SettingsUiBindings.CardHighlightSourceIconsEnabled))
         {
