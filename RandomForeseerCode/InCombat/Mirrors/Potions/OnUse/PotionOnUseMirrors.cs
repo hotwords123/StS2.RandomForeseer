@@ -67,6 +67,14 @@ internal static class PotionOnUseMirrors
 
         registry.Register<EntropicBrew>(EntropicBrewMirrors.OnUse);
 
+        registry.Register<FirePotion>(DamagePotionMirrors.DamageSelectedTarget);
+        registry.Register<PotionShapedRock>(DamagePotionMirrors.DamageSelectedTarget);
+        registry.Register<ExplosiveAmpoule>(DamagePotionMirrors.ExplosiveAmpouleOnUse);
+        registry.Register<FoulPotion>(DamagePotionMirrors.FoulPotionOnUse);
+
+        registry.Register<BlockPotion>(BlockPotionMirrors.BlockPotionOnUse);
+        registry.Register<Fortifier>(BlockPotionMirrors.FortifierOnUse);
+
         registry.Register<BottledPotential>(DrawPotionMirrors.BottledPotentialOnUse);
         registry.Register<Clarity>(DrawPotionMirrors.ClarityOnUse);
         registry.Register<CureAll>(DrawPotionMirrors.CureAllOnUse);
