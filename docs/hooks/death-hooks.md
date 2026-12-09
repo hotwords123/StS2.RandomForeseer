@@ -25,8 +25,12 @@ Death dispatch carries the nullable source card. Damage-induced kills forward th
 batch kills and secondary-enemy cleanup into `AfterDeathMirrorContext.Source`; explicit non-card kills keep a null
 source. Existing handled listeners do not depend on this argument.
 
-When `Kill` takes a living creature to zero HP, it records the HP loss before dispatching
+When `Kill` takes a living creature to zero HP, it applies the HP loss and dispatches
 `AfterCurrentHpChanged`. It then dispatches `BeforeDeath` before checking for death prevention.
+The prediction history records the death-prevention decision and any HP removed by `Kill` itself
+before dispatching `AfterDeath`. For example, the entry records that Fairy in a Bottle prevents
+the death, and `AfterPreventingDeath` restores the player's HP. Damage previews use the decision
+for lethal warnings and omit deaths caused by cleanup.
 
 After an unprevented death, cleanup follows `CreatureCmd.KillWithoutCheckingWinCondition`: it runs after
 `AfterDeath` and any creature removal, before secondary enemies or the player's pet are killed. These

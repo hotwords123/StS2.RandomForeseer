@@ -17,8 +17,7 @@ internal static class EndTurnPredictionCreatureHoverTips
 
     private static readonly Dictionary<Creature, IReadOnlyList<IHoverTip>> TipsByTarget = [];
 
-    [ThreadStatic]
-    internal static NCreature? HoverSource;
+    [ThreadStatic] internal static NCreature? HoverSource;
 
     public static void Set(DamagePrediction prediction, IPredictionRisk risk)
     {
@@ -35,8 +34,9 @@ internal static class EndTurnPredictionCreatureHoverTips
 
             var detailTip = PredictionHoverTipFactory.Text("end_turn_damage_details", description =>
             {
+                var hasDamageEffects = detail.Entries.Any(static entry => entry.Type.IsDamageLike());
                 description.Add("Creature", target.Name);
-                description.Add("OnlyDirectKills", detail.Entries.All(static entry => entry.IsDirectKill));
+                description.Add("DiesWithoutDamage", detail.WasTargetKilled && !hasDamageEffects);
                 description.Add("TotalDamage", detail.TotalDamage);
                 description.Add("TotalUnblockedDamage", detail.TotalUnblockedDamage);
                 description.Add("BlockStatus", GetBlockStatus(detail.TotalDamage, detail.TotalUnblockedDamage));
@@ -65,14 +65,14 @@ internal static class EndTurnPredictionCreatureHoverTips
             ? GetHoverTips(source.Entity)
             : [];
 
-    private static string FormatDamageLine(DamagePredictionEntry line)
+    private static string FormatDamageLine(DamagePredictionEntry entry)
     {
         var loc = ModLocalization.Text("end_turn_damage_details.line");
-        loc.Add("Source", line.Source.GetTitle());
-        loc.Add("IsDirectKill", line.IsDirectKill);
-        loc.Add("Damage", line.Damage);
-        loc.Add("UnblockedDamage", line.UnblockedDamage);
-        loc.Add("BlockStatus", GetBlockStatus(line.Damage, line.UnblockedDamage));
+        loc.Add("Source", entry.Source.GetTitle());
+        loc.Add("IsKillEffect", entry.Type == DamagePredictionEntryType.Kill);
+        loc.Add("Damage", entry.Damage);
+        loc.Add("UnblockedDamage", entry.UnblockedDamage);
+        loc.Add("BlockStatus", GetBlockStatus(entry.Damage, entry.UnblockedDamage));
         return loc.GetFormattedText();
     }
 

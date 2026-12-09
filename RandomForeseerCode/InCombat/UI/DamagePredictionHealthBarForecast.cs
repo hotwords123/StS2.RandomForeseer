@@ -128,7 +128,7 @@ internal static class DamagePredictionHealthBarForecast
             foreach (var entry in detail.Entries)
             {
                 var damage = (int)entry.UnblockedDamage;
-                if (entry.Source is PoisonPower)
+                if (entry.Type.IsDamageLike() && entry.Source is PoisonPower)
                 {
                     forecast.PoisonDamage = (forecast.PoisonDamage ?? 0) + damage;
                 }

@@ -366,7 +366,6 @@ internal sealed partial class CombatPredictionSimulator
         if (currentHp > 0)
         {
             creatureState.LoseHp(currentHp);
-            History.CreatureKilled(creature, currentHp, isDeathCleanup);
             HookMirrors.AfterCurrentHpChanged(this, creature, -currentHp);
         }
 
@@ -374,6 +373,8 @@ internal sealed partial class CombatPredictionSimulator
 
         if (force || creatureState.MaxHp <= 0 || HookMirrors.ShouldDie(this, creature, out var preventer))
         {
+            History.CreatureKilled(creature, currentHp, wasDeathPrevented: false, isDeathCleanup);
+
             var shouldRemoveFromCombat = HookMirrors.ShouldCreatureBeRemovedFromCombatAfterDeath(this, creature);
 
             HookMirrors.AfterDeath(this, creature, wasRemovalPrevented: false, source: cardSource);
@@ -410,6 +411,8 @@ internal sealed partial class CombatPredictionSimulator
         }
         else
         {
+            History.CreatureKilled(creature, currentHp, wasDeathPrevented: true, isDeathCleanup);
+
             HookMirrors.AfterDeath(this, creature, wasRemovalPrevented: true, source: cardSource);
             HookMirrors.AfterPreventingDeath(this, preventer, creature);
 

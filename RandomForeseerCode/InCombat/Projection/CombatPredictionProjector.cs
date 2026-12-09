@@ -31,8 +31,9 @@ internal sealed class CombatPredictionProjector
 
     private readonly List<IHoverTip> _hoverTips = [];
     private readonly Dictionary<CardModel, List<AbstractModel>> _cardHighlightSources = [];
-    private readonly Dictionary<Creature, List<DamagePredictionEntry>> _damageLines = [];
+    private readonly Dictionary<Creature, List<DamagePredictionEntry>> _damageEntries = [];
     private readonly Dictionary<Creature, int> _doomAmounts = [];
+    private readonly HashSet<Creature> _killedCreatures = [];
     private int _maxRelevantIndex;
 
     private readonly CombatPredictionCausalTipBuilder _causalTips;
@@ -157,7 +158,7 @@ internal sealed class CombatPredictionProjector
     private void RegisterDamageRules(ModSettings settings)
     {
         Register<CombatPredictionDamageReceivedEntry>(
-            HandleDamage,
+            HandleDamageReceived,
             settings.CombatDamagePredictionEnabled);
 
         Register<CombatPredictionHpClampedEntry>(
@@ -349,19 +350,21 @@ internal sealed class CombatPredictionProjector
         return entry;
     }
 
-    private CombatPredictionHistoryEntry HandleDamage(CombatPredictionDamageReceivedEntry entry)
+    private CombatPredictionHistoryEntry HandleDamageReceived(CombatPredictionDamageReceivedEntry entry)
     {
-        return AddDamageLine(
+        AddDamageEntry(
             entry,
+            DamagePredictionEntryType.Damage,
             entry.Receiver,
             entry.Result.TotalDamage,
-            entry.Result.UnblockedDamage,
-            entry.Result.WasTargetKilled);
+            entry.Result.UnblockedDamage);
+        return entry;
     }
 
     private CombatPredictionHistoryEntry HandleHpClamped(CombatPredictionHpClampedEntry entry)
     {
-        return AddDamageLine(entry, entry.Receiver, entry.HpLost, entry.HpLost, wasTargetKilled: false);
+        AddDamageEntry(entry, DamagePredictionEntryType.HpClamp, entry.Receiver, entry.HpLost, entry.HpLost);
+        return entry;
     }
 
     private CombatPredictionHistoryEntry? HandleCreatureKilled(CombatPredictionCreatureKilledEntry entry)
@@ -371,20 +374,25 @@ internal sealed class CombatPredictionProjector
             return null;
         }
 
-        return AddDamageLine(
-            entry,
-            entry.Receiver,
-            entry.HpLost,
-            entry.HpLost,
-            wasTargetKilled: true,
-            isDirectKill: true);
+        if (!entry.WasDeathPrevented)
+        {
+            _killedCreatures.Add(entry.Receiver);
+        }
+
+        if (entry.HpLost > 0)
+        {
+            AddDamageEntry(entry, DamagePredictionEntryType.Kill, entry.Receiver, entry.HpLost, entry.HpLost);
+        }
+
+        return entry;
     }
 
     private DamagePrediction BuildDamagePrediction()
     {
-        return new DamagePrediction(_damageLines.Keys.Concat(_doomAmounts.Keys).Distinct()
+        return new DamagePrediction(_damageEntries.Keys.Concat(_doomAmounts.Keys).Distinct()
             .ToDictionary(creature => creature, creature => new TargetDamagePrediction(
-                _damageLines.TryGetValue(creature, out var damageLines) ? damageLines : [],
+                _damageEntries.TryGetValue(creature, out var entries) ? entries : [],
+                _killedCreatures.Contains(creature),
                 _doomAmounts.TryGetValue(creature, out var doomAmount) ? doomAmount : null
             )));
     }
@@ -411,31 +419,28 @@ internal sealed class CombatPredictionProjector
         };
     }
 
-    private CombatPredictionHistoryEntry AddDamageLine(
+    private void AddDamageEntry(
         CombatPredictionHistoryEntry entry,
+        DamagePredictionEntryType type,
         Creature receiver,
         int totalDamage,
-        int unblockedDamage,
-        bool wasTargetKilled,
-        bool isDirectKill = false)
+        int unblockedDamage)
     {
         var trace = entry.Trace ?? throw new InvalidOperationException("Damage preview has no source trace.");
-        if (!_damageLines.TryGetValue(receiver, out var lines))
+        if (!_damageEntries.TryGetValue(receiver, out var entries))
         {
-            lines = [];
-            _damageLines.Add(receiver, lines);
+            entries = [];
+            _damageEntries.Add(receiver, entries);
         }
 
-        lines.Add(new DamagePredictionEntry
+        entries.Add(new DamagePredictionEntry
         {
+            Type = type,
             Damage = totalDamage,
             UnblockedDamage = unblockedDamage,
-            WasTargetKilled = wasTargetKilled,
-            IsDirectKill = isDirectKill,
             TurnSide = entry.CurrentSide,
             Source = trace.Source
         });
-        return entry;
     }
 
     private void AddHoverTip(IHoverTip hoverTip)

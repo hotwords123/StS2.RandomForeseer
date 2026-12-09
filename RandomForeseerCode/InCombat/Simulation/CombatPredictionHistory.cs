@@ -224,12 +224,13 @@ internal sealed class CombatPredictionHistory(CombatPredictionSimulator simulato
         Record(new CombatPredictionHpClampedEntry { Receiver = creature, HpLost = hpLost });
     }
 
-    public void CreatureKilled(Creature creature, int hpLost, bool isDeathCleanup)
+    public void CreatureKilled(Creature creature, int hpLost, bool wasDeathPrevented, bool isDeathCleanup)
     {
         Record(new CombatPredictionCreatureKilledEntry
         {
             Receiver = creature,
             HpLost = hpLost,
+            WasDeathPrevented = wasDeathPrevented,
             IsDeathCleanup = isDeathCleanup
         });
     }

@@ -69,23 +69,26 @@ internal sealed class DamagePrediction(IReadOnlyDictionary<Creature, TargetDamag
 /// <summary>
 /// Contains the ordered damage entries projected for one target, along with the doom amount if any.
 /// </summary>
-internal sealed class TargetDamagePrediction(IReadOnlyList<DamagePredictionEntry> entries, int? doomAmount)
+internal sealed class TargetDamagePrediction(
+    IReadOnlyList<DamagePredictionEntry> entries,
+    bool wasTargetKilled,
+    int? doomAmount)
 {
     public IReadOnlyList<DamagePredictionEntry> Entries { get; } = entries;
+
+    public bool WasTargetKilled { get; } = wasTargetKilled;
 
     public int? DoomAmount { get; } = doomAmount;
 
     public bool HasEntries => Entries.Count > 0;
 
     public decimal TotalDamage => Entries
-        .Where(static entry => !entry.IsDirectKill)
+        .Where(static entry => entry.Type.IsDamageLike())
         .Sum(static entry => entry.Damage);
 
     public decimal TotalUnblockedDamage => Entries
-        .Where(static entry => !entry.IsDirectKill)
+        .Where(static entry => entry.Type.IsDamageLike())
         .Sum(static entry => entry.UnblockedDamage);
-
-    public bool WasTargetKilled => Entries.Any(static line => line.WasTargetKilled);
 }
 
 /// <summary>
@@ -93,10 +96,22 @@ internal sealed class TargetDamagePrediction(IReadOnlyList<DamagePredictionEntry
 /// </summary>
 internal sealed class DamagePredictionEntry
 {
+    public required DamagePredictionEntryType Type { get; init; }
     public required decimal Damage { get; init; }
     public required decimal UnblockedDamage { get; init; }
-    public required bool WasTargetKilled { get; init; }
-    public required bool IsDirectKill { get; init; }
     public required CombatSide TurnSide { get; init; }
     public required AbstractModel Source { get; init; }
+}
+
+internal enum DamagePredictionEntryType
+{
+    Damage,
+    HpClamp,
+    Kill
+}
+
+internal static class DamagePredictionEntryTypeExtensions
+{
+    public static bool IsDamageLike(this DamagePredictionEntryType type) =>
+        type is DamagePredictionEntryType.Damage or DamagePredictionEntryType.HpClamp;
 }

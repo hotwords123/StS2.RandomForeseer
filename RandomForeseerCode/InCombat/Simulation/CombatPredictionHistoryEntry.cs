@@ -90,7 +90,14 @@ internal sealed class CombatPredictionHpClampedEntry : CombatPredictionHistoryEn
 internal sealed class CombatPredictionCreatureKilledEntry : CombatPredictionHistoryEntry
 {
     public required Creature Receiver { get; init; }
+
+    /// <summary>HP removed by the kill command itself.</summary>
     public required int HpLost { get; init; }
+
+    /// <summary>Whether the kill was prevented by a death-prevention effect.</summary>
+    public required bool WasDeathPrevented { get; init; }
+
+    /// <summary>Whether the kill was part of a death-cleanup sequence.</summary>
     public required bool IsDeathCleanup { get; init; }
 }
 
