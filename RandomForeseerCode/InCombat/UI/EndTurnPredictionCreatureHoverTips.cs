@@ -34,9 +34,9 @@ internal static class EndTurnPredictionCreatureHoverTips
 
             var detailTip = PredictionHoverTipFactory.Text("end_turn_damage_details", description =>
             {
-                var hasDamageEffects = detail.Entries.Any(static entry => entry.Type.IsDamageLike());
                 description.Add("Creature", target.Name);
-                description.Add("DiesWithoutDamage", detail.WasTargetKilled && !hasDamageEffects);
+                description.Add("DiesWithoutDamage",
+                    detail.WasTargetKilled && detail.Entries.All(static entry => entry.IsKillEffect));
                 description.Add("TotalDamage", detail.TotalDamage);
                 description.Add("TotalUnblockedDamage", detail.TotalUnblockedDamage);
                 description.Add("BlockStatus", GetBlockStatus(detail.TotalDamage, detail.TotalUnblockedDamage));
@@ -67,9 +67,16 @@ internal static class EndTurnPredictionCreatureHoverTips
 
     private static string FormatDamageLine(DamagePredictionEntry entry)
     {
+        if (entry.IsSkippedByStun)
+        {
+            var stunnedLoc = ModLocalization.Text("end_turn_damage_details.stunned_attack_line");
+            stunnedLoc.Add("Source", entry.Source.GetTitle());
+            return stunnedLoc.GetFormattedText();
+        }
+
         var loc = ModLocalization.Text("end_turn_damage_details.line");
         loc.Add("Source", entry.Source.GetTitle());
-        loc.Add("IsKillEffect", entry.Type == DamagePredictionEntryType.Kill);
+        loc.Add("IsKillEffect", entry.IsKillEffect);
         loc.Add("Damage", entry.Damage);
         loc.Add("UnblockedDamage", entry.UnblockedDamage);
         loc.Add("BlockStatus", GetBlockStatus(entry.Damage, entry.UnblockedDamage));

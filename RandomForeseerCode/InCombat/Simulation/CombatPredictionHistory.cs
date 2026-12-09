@@ -219,6 +219,11 @@ internal sealed class CombatPredictionHistory(CombatPredictionSimulator simulato
         });
     }
 
+    public void AttackSkippedByStun(Creature receiver)
+    {
+        Record(new CombatPredictionAttackSkippedByStunEntry { Receiver = receiver });
+    }
+
     public void HpClamped(Creature creature, int hpLost)
     {
         Record(new CombatPredictionHpClampedEntry { Receiver = creature, HpLost = hpLost });

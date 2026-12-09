@@ -80,6 +80,11 @@ internal sealed class CombatPredictionDamageReceivedEntry : CombatPredictionHist
     public required PredictedCard? CardSource { get; init; }
 }
 
+internal sealed class CombatPredictionAttackSkippedByStunEntry : CombatPredictionHistoryEntry
+{
+    public required Creature Receiver { get; init; }
+}
+
 // SetMaxHpInternal clamps current HP even if a damage modifier prevented the preceding HP loss.
 internal sealed class CombatPredictionHpClampedEntry : CombatPredictionHistoryEntry
 {

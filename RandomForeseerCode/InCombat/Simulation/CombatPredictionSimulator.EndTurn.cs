@@ -268,10 +268,20 @@ internal sealed partial class CombatPredictionSimulator
             // MonsterModel.PerformMove calls MoveState.PerformMove. Infer the attack commands from the current
             // intents here.
             var creatureState = State.GetCreature(enemy);
-            var attackIntents = creatureState.NextMoveIsStunned
-                ? []
-                : monster.NextMove.Intents.OfType<AttackIntent>();
-            creatureState.NextMoveIsStunned = false;
+            var attackIntents = monster.NextMove.Intents.OfType<AttackIntent>();
+            if (creatureState.NextMoveIsStunned)
+            {
+                creatureState.NextMoveIsStunned = false;
+                if (creatureState.IsAlive && attackIntents.Any())
+                {
+                    foreach (var target in State.PlayerCreatures.Where(target => State.GetCreature(target).IsAlive))
+                    {
+                        History.AttackSkippedByStun(target);
+                    }
+                }
+
+                attackIntents = [];
+            }
 
             foreach (var intent in attackIntents)
             {

@@ -1,6 +1,7 @@
 using Godot;
 using MegaCrit.Sts2.Core.Assets;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Intents;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.MonsterMoves.Intents;
@@ -46,7 +47,35 @@ internal sealed partial class NCombatPredictionSourceIcon : Control
         return new NCombatPredictionSourceIcon(icon, hitCount);
     }
 
-    private NCombatPredictionSourceIcon(Control icon, int hitCount)
+    public static NCombatPredictionSourceIcon CreateStunnedAttack()
+    {
+        const string animation = IntentAnimData.stun;
+        var frames = new SpriteFrames();
+        frames.AddAnimation(animation);
+        frames.SetAnimationSpeed(animation, 15f);
+        var frameCount = IntentAnimData.GetAnimationFrameCount(animation);
+        for (var frame = 0; frame < frameCount; frame++)
+        {
+            frames.AddFrame(
+                animation,
+                PreloadManager.Cache.GetTexture2D(IntentAnimData.GetAnimationFrame(animation, frame)));
+        }
+
+        var frameSize = frames.GetFrameTexture(animation, 0).GetSize();
+        var icon = new AnimatedSprite2D
+        {
+            Name = "StunnedAttackIcon",
+            SpriteFrames = frames,
+            Animation = animation,
+            Autoplay = animation,
+            Position = new Vector2(20f, 20f),
+            Scale = Vector2.One * (40f / Math.Max(frameSize.X, frameSize.Y))
+        };
+
+        return new NCombatPredictionSourceIcon(icon);
+    }
+
+    private NCombatPredictionSourceIcon(CanvasItem icon, int hitCount = 0)
     {
         MouseFilter = MouseFilterEnum.Ignore;
         CustomMinimumSize = new Vector2(48f, 40f);

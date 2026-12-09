@@ -129,13 +129,13 @@ internal static class DamagePredictionHealthBarForecast
             foreach (var entry in detail.Entries)
             {
                 // Existing and predicted Doom already use the Doom segment.
-                if (entry is { Type: DamagePredictionEntryType.Kill, Source: DoomPower or EndOfDays })
+                if (entry is { IsKillEffect: true, Source: DoomPower or EndOfDays })
                 {
                     continue;
                 }
 
                 var damage = (int)entry.UnblockedDamage;
-                if (entry.Type.IsDamageLike() && entry.Source is PoisonPower)
+                if (entry is { IsDamageLike: true, Source: PoisonPower })
                 {
                     forecast.PoisonDamage = (forecast.PoisonDamage ?? 0) + damage;
                 }

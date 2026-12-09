@@ -16,6 +16,7 @@
   "drift_warning.random_target_omitted_more": "预测未计入{Models:[gold]{}[/gold]|、|、|、}等相关随机目标效果，后续结算可能不准确。",
   "drift_warning.random_target_omitted_unknown": "预测未计入部分随机目标效果，后续结算可能不准确。",
   "end_turn_damage_details.title": "预测",
+  "end_turn_damage_details.stunned_attack_line": "[gold]{Source}[/gold]：[gold]击晕[/gold]",
   "end_turn_damage_details.description": "结束回合后，[gold]{Creature}[/gold]会{DiesWithoutDamage:cond:[red]死亡[/red]|受到[blue]{TotalDamage}[/blue]点伤害{BlockStatus:choose(blocked|partial):（被格挡）|（格挡后[blue]{TotalUnblockedDamage}[/blue]点）|}{WasTargetKilled:cond:并[red]死亡[/red]|}}。\n{Lines:list: ·{}|\n}",
   "end_turn_damage_details.line": "{IsKillEffect:cond:[red]{Source}[/red]|[gold]{Source}[/gold]：[blue]{Damage}[/blue]点伤害{BlockStatus:choose(blocked|partial):，被格挡|，格挡后[blue]{UnblockedDamage}[/blue]点|}}",
   "causal_prediction.card.title": "预测",

@@ -7,6 +7,9 @@
 - 如果预测结束回合后玩家将死亡，结束回合按钮会发出脉冲红光。<br>
   The End Turn button pulses red when ending your turn is predicted to be lethal.
 
+- 如果击晕让原本会造成伤害的敌方攻击全部取消，伤害预览会显示击晕图标。<br>
+  Damage indicators now show a stun icon when stun cancels all enemy attacks that would otherwise deal damage.
+
 ### fix
 
 - 战斗伤害预测现在会显示孤注一掷、灾厄、无厌沙虫的吞噬等直接击杀效果。灾厄致死沿用原版血条提示，其它来源也会在血条上提示。<br>

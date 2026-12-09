@@ -82,12 +82,14 @@ internal sealed class TargetDamagePrediction(
 
     public bool HasEntries => Entries.Count > 0;
 
+    public bool HasDamageEffects => Entries.Any(static entry => entry.IsDamageLike || entry.IsSkippedByStun);
+
     public decimal TotalDamage => Entries
-        .Where(static entry => entry.Type.IsDamageLike())
+        .Where(static entry => entry.IsDamageLike)
         .Sum(static entry => entry.Damage);
 
     public decimal TotalUnblockedDamage => Entries
-        .Where(static entry => entry.Type.IsDamageLike())
+        .Where(static entry => entry.IsDamageLike)
         .Sum(static entry => entry.UnblockedDamage);
 }
 
@@ -101,17 +103,16 @@ internal sealed class DamagePredictionEntry
     public required decimal UnblockedDamage { get; init; }
     public required CombatSide TurnSide { get; init; }
     public required AbstractModel Source { get; init; }
+
+    public bool IsDamageLike => Type is DamagePredictionEntryType.Damage or DamagePredictionEntryType.HpClamp;
+    public bool IsKillEffect => Type == DamagePredictionEntryType.Kill;
+    public bool IsSkippedByStun => Type == DamagePredictionEntryType.AttackSkippedByStun;
 }
 
 internal enum DamagePredictionEntryType
 {
     Damage,
     HpClamp,
-    Kill
-}
-
-internal static class DamagePredictionEntryTypeExtensions
-{
-    public static bool IsDamageLike(this DamagePredictionEntryType type) =>
-        type is DamagePredictionEntryType.Damage or DamagePredictionEntryType.HpClamp;
+    Kill,
+    AttackSkippedByStun
 }

@@ -33,6 +33,8 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
     private readonly NCreature _creatureNode;
 
     private readonly HBoxContainer _sourceIcons;
+    private readonly Control _numberSpacer;
+    private readonly HBoxContainer _damageLabels;
     private readonly MegaLabel _primaryDamageLabel;
     private readonly MegaLabel _secondaryDamageLabel;
 
@@ -66,26 +68,27 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
         };
         _sourceIcons.AddThemeConstantOverride("separation", 0);
         content.AddChild(_sourceIcons);
-        content.AddChild(new Control
+        _numberSpacer = new Control
         {
             Name = "NumberSpacer",
             CustomMinimumSize = new Vector2(10f, 40f),
             MouseFilter = MouseFilterEnum.Ignore
-        });
+        };
+        content.AddChild(_numberSpacer);
 
         _primaryDamageLabel = CreateDamageLabel("PrimaryDamageLabel");
         _secondaryDamageLabel = CreateDamageLabel("SecondaryDamageLabel");
-        var damageLabels = new HBoxContainer
+        _damageLabels = new HBoxContainer
         {
             Name = "DamageLabels",
             CustomMinimumSize = new Vector2(20f, 40f),
             MouseFilter = MouseFilterEnum.Ignore,
             Alignment = BoxContainer.AlignmentMode.Center
         };
-        damageLabels.AddThemeConstantOverride("separation", 0);
-        damageLabels.AddChild(_primaryDamageLabel);
-        damageLabels.AddChild(_secondaryDamageLabel);
-        content.AddChild(damageLabels);
+        _damageLabels.AddThemeConstantOverride("separation", 0);
+        _damageLabels.AddChild(_primaryDamageLabel);
+        _damageLabels.AddChild(_secondaryDamageLabel);
+        content.AddChild(_damageLabels);
         AddChild(content);
 
         Connect(Control.SignalName.MouseEntered, Callable.From(OnMouseEntered));
@@ -130,8 +133,16 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
     {
         ClearSourceIcons();
         var secondaryModulation = Colors.White with { A = ModData.Settings.EndTurnDamageIndicatorOpacity / 100f };
-        ShowSection(_primaryDamageLabel, primary, Colors.White);
-        ShowSection(_secondaryDamageLabel, secondary, secondaryModulation, prefix: primary.HasValue ? "+" : "");
+        var primaryShown = ShowSection(_primaryDamageLabel, primary, Colors.White);
+        var secondaryShown = ShowSection(
+            _secondaryDamageLabel,
+            secondary,
+            secondaryModulation,
+            prefix: primaryShown ? "+" : "");
+
+        var showNumbers = primaryShown || secondaryShown;
+        _numberSpacer.Visible = showNumbers;
+        _damageLabels.Visible = showNumbers;
 
         Size = GetCombinedMinimumSize();
         if (IsVisibleInTree())
@@ -150,12 +161,12 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
         }
     }
 
-    private void ShowSection(Label label, DamageIndicatorSection? section, Color modulation, string prefix = "")
+    private bool ShowSection(Label label, DamageIndicatorSection? section, Color modulation, string prefix = "")
     {
-        label.Visible = section.HasValue;
         if (section is not { } shown)
         {
-            return;
+            label.Hide();
+            return false;
         }
 
         var sourceGroups = shown.Detail.Entries
@@ -164,20 +175,32 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
         foreach (var group in sourceGroups)
         {
             var source = group.First().Source;
-            var hitCount = group.Count(static entry => entry.Type.IsDamageLike());
-            var sourceIcon = source is MonsterModel
-                ? NCombatPredictionSourceIcon.CreateEnemyAttack(
+            var hitCount = group.Count(static entry => entry.IsDamageLike);
+            var sourceIcon = source switch
+            {
+                MonsterModel when group.All(static entry => entry.IsSkippedByStun) =>
+                    NCombatPredictionSourceIcon.CreateStunnedAttack(),
+                MonsterModel => NCombatPredictionSourceIcon.CreateEnemyAttack(
                     _creatureNode.Entity,
                     hitCount,
-                    totalDamage: (int)group.Sum(static line => line.Damage))
-                : NCombatPredictionSourceIcon.Create(source, hitCount);
+                    totalDamage: (int)group.Sum(static line => line.Damage)),
+                _ => NCombatPredictionSourceIcon.Create(source, hitCount)
+            };
             sourceIcon.Modulate = modulation;
             _sourceIcons.AddChildSafely(sourceIcon);
         }
 
+        if (!shown.Detail.HasDamageEffects)
+        {
+            label.Hide();
+            return false;
+        }
+
+        label.Show();
         label.Text = prefix + GetAmountText(shown.Detail, shown.HasRisk);
         label.SelfModulate = modulation;
         label.AddThemeColorOverride(ThemeConstants.Label.FontOutlineColor, GetOutlineColor(shown.Detail));
+        return true;
     }
 
     private void ClearSourceIcons()

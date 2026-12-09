@@ -161,6 +161,10 @@ internal sealed class CombatPredictionProjector
             HandleDamageReceived,
             settings.CombatDamagePredictionEnabled);
 
+        Register<CombatPredictionAttackSkippedByStunEntry>(
+            HandleAttackSkippedByStun,
+            settings.CombatDamagePredictionEnabled && settings.EnemyAttackPredictionEnabled);
+
         Register<CombatPredictionHpClampedEntry>(
             HandleHpClamped,
             settings.CombatDamagePredictionEnabled);
@@ -364,6 +368,12 @@ internal sealed class CombatPredictionProjector
     private CombatPredictionHistoryEntry HandleHpClamped(CombatPredictionHpClampedEntry entry)
     {
         AddDamageEntry(entry, DamagePredictionEntryType.HpClamp, entry.Receiver, entry.HpLost, entry.HpLost);
+        return entry;
+    }
+
+    private CombatPredictionHistoryEntry HandleAttackSkippedByStun(CombatPredictionAttackSkippedByStunEntry entry)
+    {
+        AddDamageEntry(entry, DamagePredictionEntryType.AttackSkippedByStun, entry.Receiver, 0, 0);
         return entry;
     }
 
