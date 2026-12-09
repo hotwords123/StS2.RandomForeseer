@@ -330,11 +330,15 @@ internal sealed partial class CombatPredictionSimulator
     }
 
     // Mirrors CreatureCmd.Kill.
-    public void Kill(IReadOnlyList<Creature> creatures, bool force = false, PredictedCard? cardSource = null)
+    public void Kill(
+        IReadOnlyList<Creature> creatures,
+        bool force = false,
+        PredictedCard? cardSource = null,
+        bool isDeathCleanup = false)
     {
         foreach (var creature in creatures)
         {
-            KillWithoutCheckingWinCondition(creature, force, cardSource);
+            KillWithoutCheckingWinCondition(creature, force, cardSource, isDeathCleanup);
         }
 
         if (State.Players.All(player => State.GetCreature(player.Creature).IsDead))
@@ -346,7 +350,11 @@ internal sealed partial class CombatPredictionSimulator
     }
 
     // Mirrors CreatureCmd.KillWithoutCheckingWinCondition, without recursion checks.
-    private void KillWithoutCheckingWinCondition(Creature creature, bool force, PredictedCard? cardSource)
+    private void KillWithoutCheckingWinCondition(
+        Creature creature,
+        bool force,
+        PredictedCard? cardSource,
+        bool isDeathCleanup)
     {
         if (!creature.IsPlayer && !State.ContainsCreature(creature))
         {
@@ -358,6 +366,7 @@ internal sealed partial class CombatPredictionSimulator
         if (currentHp > 0)
         {
             creatureState.LoseHp(currentHp);
+            History.CreatureKilled(creature, currentHp, isDeathCleanup);
             HookMirrors.AfterCurrentHpChanged(this, creature, -currentHp);
         }
 
@@ -391,7 +400,7 @@ internal sealed partial class CombatPredictionSimulator
             {
                 if (isPrimaryEnemy && aliveTeammates.Length > 0 && aliveTeammates.All(c => c.IsSecondaryEnemy))
                 {
-                    Kill(aliveTeammates, cardSource: cardSource);
+                    Kill(aliveTeammates, cardSource: cardSource, isDeathCleanup: true);
                 }
             }
             else if (creature.Player is { } player)
@@ -416,7 +425,7 @@ internal sealed partial class CombatPredictionSimulator
 
         if (player.Osty is { } osty && State.GetCreature(osty).IsAlive)
         {
-            Kill(osty, force: true);
+            Kill([osty], force: true, isDeathCleanup: true);
         }
 
         // TODO: Vanilla sets player.IsActiveForHooks to false here.

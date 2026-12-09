@@ -163,6 +163,10 @@ internal sealed class CombatPredictionProjector
         Register<CombatPredictionHpClampedEntry>(
             HandleHpClamped,
             settings.CombatDamagePredictionEnabled);
+
+        Register<CombatPredictionCreatureKilledEntry>(
+            HandleCreatureKilled,
+            settings.CombatDamagePredictionEnabled);
     }
 
     private void Register<TEntry>(Func<TEntry, CombatPredictionHistoryEntry?> handler, bool enabled)
@@ -360,6 +364,22 @@ internal sealed class CombatPredictionProjector
         return AddDamageLine(entry, entry.Receiver, entry.HpLost, entry.HpLost, wasTargetKilled: false);
     }
 
+    private CombatPredictionHistoryEntry? HandleCreatureKilled(CombatPredictionCreatureKilledEntry entry)
+    {
+        if (entry.IsDeathCleanup)
+        {
+            return null;
+        }
+
+        return AddDamageLine(
+            entry,
+            entry.Receiver,
+            entry.HpLost,
+            entry.HpLost,
+            wasTargetKilled: true,
+            isDirectKill: true);
+    }
+
     private DamagePrediction BuildDamagePrediction()
     {
         return new DamagePrediction(_damageLines.Keys.Concat(_doomAmounts.Keys).Distinct()
@@ -396,7 +416,8 @@ internal sealed class CombatPredictionProjector
         Creature receiver,
         int totalDamage,
         int unblockedDamage,
-        bool wasTargetKilled)
+        bool wasTargetKilled,
+        bool isDirectKill = false)
     {
         var trace = entry.Trace ?? throw new InvalidOperationException("Damage preview has no source trace.");
         if (!_damageLines.TryGetValue(receiver, out var lines))
@@ -410,6 +431,7 @@ internal sealed class CombatPredictionProjector
             Damage = totalDamage,
             UnblockedDamage = unblockedDamage,
             WasTargetKilled = wasTargetKilled,
+            IsDirectKill = isDirectKill,
             TurnSide = entry.CurrentSide,
             Source = trace.Source
         });

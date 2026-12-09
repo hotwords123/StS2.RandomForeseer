@@ -25,10 +25,14 @@ Death dispatch carries the nullable source card. Damage-induced kills forward th
 batch kills and secondary-enemy cleanup into `AfterDeathMirrorContext.Source`; explicit non-card kills keep a null
 source. Existing handled listeners do not depend on this argument.
 
+When `Kill` takes a living creature to zero HP, it records the HP loss before dispatching
+`AfterCurrentHpChanged`. It then dispatches `BeforeDeath` before checking for death prevention.
+
 After an unprevented death, cleanup follows `CreatureCmd.KillWithoutCheckingWinCondition`: it runs after
-`AfterDeath` and any creature removal, before secondary enemies or the player's pet are killed. If the
-creature dies during its own attack, cleanup runs at the end of `AttackCommand.Execute`. A monster
-performing its move waits until `MonsterModel.PerformMove` finishes.
+`AfterDeath` and any creature removal, before secondary enemies or the player's pet are killed. These
+subsequent deaths run their own death hooks. If the creature dies during its own attack, cleanup runs
+at the end of `AttackCommand.Execute`. A monster performing its move waits until
+`MonsterModel.PerformMove` finishes.
 
 The simulator selects the owner's remaining source-backed powers using `ShouldPowerBeRemovedAfterOwnerDeath`
 and `ShouldPowerBeRemovedOnDeath`. It detaches the whole batch in prediction state before invoking

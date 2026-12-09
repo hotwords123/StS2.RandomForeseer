@@ -77,21 +77,26 @@ internal sealed class TargetDamagePrediction(IReadOnlyList<DamagePredictionEntry
 
     public bool HasEntries => Entries.Count > 0;
 
-    public decimal TotalDamage => Entries.Sum(static line => line.Damage);
+    public decimal TotalDamage => Entries
+        .Where(static entry => !entry.IsDirectKill)
+        .Sum(static entry => entry.Damage);
 
-    public decimal TotalUnblockedDamage => Entries.Sum(static line => line.UnblockedDamage);
+    public decimal TotalUnblockedDamage => Entries
+        .Where(static entry => !entry.IsDirectKill)
+        .Sum(static entry => entry.UnblockedDamage);
 
     public bool WasTargetKilled => Entries.Any(static line => line.WasTargetKilled);
 }
 
 /// <summary>
-/// Describes projected damage or HP lost to a reduced maximum, with its prediction source.
+/// Describes projected damage, HP lost to a reduced maximum, or a direct kill, with its prediction source.
 /// </summary>
 internal sealed class DamagePredictionEntry
 {
     public required decimal Damage { get; init; }
     public required decimal UnblockedDamage { get; init; }
     public required bool WasTargetKilled { get; init; }
+    public required bool IsDirectKill { get; init; }
     public required CombatSide TurnSide { get; init; }
     public required AbstractModel Source { get; init; }
 }

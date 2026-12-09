@@ -87,6 +87,13 @@ internal sealed class CombatPredictionHpClampedEntry : CombatPredictionHistoryEn
     public required int HpLost { get; init; }
 }
 
+internal sealed class CombatPredictionCreatureKilledEntry : CombatPredictionHistoryEntry
+{
+    public required Creature Receiver { get; init; }
+    public required int HpLost { get; init; }
+    public required bool IsDeathCleanup { get; init; }
+}
+
 internal sealed class CombatPredictionCreatureAttackedEntry : CombatPredictionHistoryEntry
 {
     public required Creature Attacker { get; init; }

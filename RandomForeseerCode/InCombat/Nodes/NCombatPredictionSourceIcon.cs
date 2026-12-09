@@ -54,6 +54,11 @@ internal sealed partial class NCombatPredictionSourceIcon : Control
 
         AddChild(icon);
 
+        if (hitCount == 0)
+        {
+            return;
+        }
+
         var amountLabel = new MegaLabel
         {
             Name = "AmountLabel",

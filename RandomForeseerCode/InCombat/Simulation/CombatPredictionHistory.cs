@@ -224,6 +224,16 @@ internal sealed class CombatPredictionHistory(CombatPredictionSimulator simulato
         Record(new CombatPredictionHpClampedEntry { Receiver = creature, HpLost = hpLost });
     }
 
+    public void CreatureKilled(Creature creature, int hpLost, bool isDeathCleanup)
+    {
+        Record(new CombatPredictionCreatureKilledEntry
+        {
+            Receiver = creature,
+            HpLost = hpLost,
+            IsDeathCleanup = isDeathCleanup
+        });
+    }
+
     public void OrbChanneled(OrbModel orb)
     {
         Record(new CombatPredictionOrbChanneledEntry { Orb = orb });

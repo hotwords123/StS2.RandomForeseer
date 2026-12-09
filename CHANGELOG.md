@@ -4,6 +4,9 @@
 
 ### fix
 
+- 战斗伤害预测现在会显示直接击杀的效果，包括孤注一掷、灾厄、无厌沙虫的吞噬等。<br>
+  Damage indicators and health bars now preview direct kills, including The Gambit, Doom, The Insatiable's devour, and more.
+
 - 修复部分敌人的伤害预测提示位置不正确的问题。<br>
   Fixed incorrect damage prediction indicator placement for some enemies.
 

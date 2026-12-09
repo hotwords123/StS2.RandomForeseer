@@ -36,6 +36,7 @@ internal static class EndTurnPredictionCreatureHoverTips
             var detailTip = PredictionHoverTipFactory.Text("end_turn_damage_details", description =>
             {
                 description.Add("Creature", target.Name);
+                description.Add("OnlyDirectKills", detail.Entries.All(static entry => entry.IsDirectKill));
                 description.Add("TotalDamage", detail.TotalDamage);
                 description.Add("TotalUnblockedDamage", detail.TotalUnblockedDamage);
                 description.Add("BlockStatus", GetBlockStatus(detail.TotalDamage, detail.TotalUnblockedDamage));
@@ -68,6 +69,7 @@ internal static class EndTurnPredictionCreatureHoverTips
     {
         var loc = ModLocalization.Text("end_turn_damage_details.line");
         loc.Add("Source", line.Source.GetTitle());
+        loc.Add("IsDirectKill", line.IsDirectKill);
         loc.Add("Damage", line.Damage);
         loc.Add("UnblockedDamage", line.UnblockedDamage);
         loc.Add("BlockStatus", GetBlockStatus(line.Damage, line.UnblockedDamage));

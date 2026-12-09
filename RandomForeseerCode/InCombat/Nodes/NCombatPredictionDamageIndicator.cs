@@ -164,7 +164,7 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
         foreach (var group in sourceGroups)
         {
             var source = group.First().Source;
-            var hitCount = group.Count();
+            var hitCount = group.Count(static entry => !entry.IsDirectKill);
             var sourceIcon = source is MonsterModel
                 ? NCombatPredictionSourceIcon.CreateEnemyAttack(
                     _creatureNode.Entity,
