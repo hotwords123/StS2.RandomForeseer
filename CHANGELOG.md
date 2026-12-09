@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### fix
+
+- 修复部分敌人的伤害预测提示位置不正确的问题。<br>
+  Fixed incorrect damage prediction indicator placement for some enemies.
+
 ## v0.18.1
 
 ### feat

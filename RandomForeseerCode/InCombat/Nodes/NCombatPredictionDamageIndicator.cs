@@ -1,5 +1,6 @@
 using Godot;
 using MegaCrit.Sts2.Core.Assets;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
@@ -17,6 +18,7 @@ internal readonly record struct DamageIndicatorSection(
 
 internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
 {
+    private const float EnemyIntentGap = 12f;
     private const float DesiredCreatureGap = 30f;
     private const float RetainedCreatureGap = 6f;
     private const float DesiredObstacleGap = 12f;
@@ -251,14 +253,16 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
     private Vector2 GetIndicatorPosition(Vector2 indicatorSize, float creatureY)
     {
         var intentRect = _creatureNode.IntentContainer.GetGlobalRect();
-        var creatureTop = GetCreatureTop();
-        var desired = new Vector2(
-            intentRect.GetCenter().X - indicatorSize.X / 2f,
-            creatureTop - indicatorSize.Y - DesiredCreatureGap);
+        var x = intentRect.GetCenter().X - indicatorSize.X / 2f;
+        if (_creatureNode.Entity.Side == CombatSide.Enemy)
+        {
+            return new Vector2(x, intentRect.Position.Y - indicatorSize.Y - EnemyIntentGap);
+        }
+
+        var creatureTop = GetCreatureTop() - indicatorSize.Y;
+        var desired = new Vector2(x, creatureTop - DesiredCreatureGap);
         var previousY = creatureY + _verticalOffset ?? desired.Y;
-        var retained = new Vector2(
-            desired.X,
-            Mathf.Min(previousY, creatureTop - indicatorSize.Y - RetainedCreatureGap));
+        var retained = new Vector2(x, Mathf.Min(previousY, creatureTop - RetainedCreatureGap));
 
         // Restore the larger gaps when the current position no longer fits within the smaller gaps.
         foreach (var obstacle in GetObstacles(intentRect).OrderByDescending(static rect => rect.Position.Y))
