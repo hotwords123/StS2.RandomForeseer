@@ -26,24 +26,24 @@ internal static class EndTurnPredictionCreatureHoverTips
 
         IHoverTip[] warningTips = [.. risk.ToHoverTips()];
 
-        foreach (var target in prediction.Targets)
+        foreach (var (target, detail) in prediction.ByTarget)
         {
-            if (target.DamageLines.Count == 0)
+            if (detail.Entries.Count == 0)
             {
                 continue;
             }
 
             var detailTip = PredictionHoverTipFactory.Text("end_turn_damage_details", description =>
             {
-                description.Add("Creature", target.Target.Name);
-                description.Add("TotalDamage", target.TotalDamage);
-                description.Add("TotalUnblockedDamage", target.TotalUnblockedDamage);
-                description.Add("BlockStatus", GetBlockStatus(target.TotalDamage, target.TotalUnblockedDamage));
-                description.Add("WasTargetKilled", target.WasTargetKilled);
-                description.Add("Lines", [.. target.DamageLines.Select(FormatDamageLine)]);
+                description.Add("Creature", target.Name);
+                description.Add("TotalDamage", detail.TotalDamage);
+                description.Add("TotalUnblockedDamage", detail.TotalUnblockedDamage);
+                description.Add("BlockStatus", GetBlockStatus(detail.TotalDamage, detail.TotalUnblockedDamage));
+                description.Add("WasTargetKilled", detail.WasTargetKilled);
+                description.Add("Lines", [.. detail.Entries.Select(FormatDamageLine)]);
             });
 
-            TipsByTarget[target.Target] = [detailTip, .. warningTips];
+            TipsByTarget[target] = [detailTip, .. warningTips];
         }
     }
 
@@ -64,7 +64,7 @@ internal static class EndTurnPredictionCreatureHoverTips
             ? GetHoverTips(source.Entity)
             : [];
 
-    private static string FormatDamageLine(DamagePredictionLine line)
+    private static string FormatDamageLine(DamagePredictionEntry line)
     {
         var loc = ModLocalization.Text("end_turn_damage_details.line");
         loc.Add("Source", line.Source.GetTitle());

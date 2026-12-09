@@ -13,7 +13,7 @@ using RandomForeseer.InCombat.Projection;
 namespace RandomForeseer.InCombat.Nodes;
 
 internal readonly record struct DamageIndicatorSection(
-    DamagePredictionTarget Target,
+    TargetDamagePrediction Detail,
     bool HasRisk);
 
 internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
@@ -158,8 +158,8 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
             return;
         }
 
-        var sourceGroups = shown.Target.DamageLines
-            .GroupBy(static line => line.Source is MonsterModel ? null : line.Source.Id);
+        var sourceGroups = shown.Detail.Entries
+            .GroupBy(static entry => entry.Source is MonsterModel ? null : entry.Source.Id);
 
         foreach (var group in sourceGroups)
         {
@@ -175,9 +175,9 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
             _sourceIcons.AddChildSafely(sourceIcon);
         }
 
-        label.Text = prefix + GetAmountText(shown.Target, shown.HasRisk);
+        label.Text = prefix + GetAmountText(shown.Detail, shown.HasRisk);
         label.SelfModulate = modulation;
-        label.AddThemeColorOverride(ThemeConstants.Label.FontOutlineColor, GetOutlineColor(shown.Target));
+        label.AddThemeColorOverride(ThemeConstants.Label.FontOutlineColor, GetOutlineColor(shown.Detail));
     }
 
     private void ClearSourceIcons()
@@ -207,7 +207,7 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
         _creatureNode.HideHoverTips();
     }
 
-    private static Color GetOutlineColor(DamagePredictionTarget prediction)
+    private static Color GetOutlineColor(TargetDamagePrediction prediction)
     {
         return prediction switch
         {
@@ -217,7 +217,7 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
         };
     }
 
-    private static string GetAmountText(DamagePredictionTarget prediction, bool hasRisk)
+    private static string GetAmountText(TargetDamagePrediction prediction, bool hasRisk)
     {
         var totalDamage = (int)prediction.TotalDamage;
         var totalUnblockedDamage = (int)prediction.TotalUnblockedDamage;

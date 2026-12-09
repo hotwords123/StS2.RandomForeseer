@@ -69,7 +69,7 @@ internal static class CombatPredictionDisplay
     private static bool ShowsTurnEndDamage(DamagePrediction damage)
     {
         var settings = ModData.Settings;
-        return ShouldShow(settings.EndTurnDamageIndicatorDisplayMode) && damage.HasDamage ||
+        return ShouldShow(settings.EndTurnDamageIndicatorDisplayMode) && damage.HasDamageEntries ||
                ShouldShow(settings.EndTurnHealthBarForecastDisplayMode) && !damage.IsEmpty;
     }
 

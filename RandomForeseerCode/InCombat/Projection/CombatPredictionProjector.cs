@@ -31,7 +31,7 @@ internal sealed class CombatPredictionProjector
 
     private readonly List<IHoverTip> _hoverTips = [];
     private readonly Dictionary<CardModel, List<AbstractModel>> _cardHighlightSources = [];
-    private readonly Dictionary<Creature, List<DamagePredictionLine>> _damageLines = [];
+    private readonly Dictionary<Creature, List<DamagePredictionEntry>> _damageLines = [];
     private readonly Dictionary<Creature, int> _doomAmounts = [];
     private int _maxRelevantIndex;
 
@@ -362,15 +362,11 @@ internal sealed class CombatPredictionProjector
 
     private DamagePrediction BuildDamagePrediction()
     {
-        return new DamagePrediction([
-            .. _damageLines.Keys
-                .Concat(_doomAmounts.Keys)
-                .Distinct()
-                .Select(creature => new DamagePredictionTarget(
-                    creature,
-                    _damageLines.TryGetValue(creature, out var lines) ? lines : [],
-                    _doomAmounts.TryGetValue(creature, out var doom) ? doom : null))
-        ]);
+        return new DamagePrediction(_damageLines.Keys.Concat(_doomAmounts.Keys).Distinct()
+            .ToDictionary(creature => creature, creature => new TargetDamagePrediction(
+                _damageLines.TryGetValue(creature, out var damageLines) ? damageLines : [],
+                _doomAmounts.TryGetValue(creature, out var doomAmount) ? doomAmount : null
+            )));
     }
 
     private Dictionary<CardModel, CardHighlight> BuildCardHighlights()
@@ -409,7 +405,7 @@ internal sealed class CombatPredictionProjector
             _damageLines.Add(receiver, lines);
         }
 
-        lines.Add(new DamagePredictionLine
+        lines.Add(new DamagePredictionEntry
         {
             Damage = totalDamage,
             UnblockedDamage = unblockedDamage,

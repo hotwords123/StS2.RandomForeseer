@@ -43,21 +43,11 @@ internal sealed class CombatPredictionProjection
     }
 }
 
-internal sealed class CombatActionPredictionProjection(
-    CombatPredictionProjection action,
-    DamageProjection? turnEnd = null)
+internal sealed record CombatActionPredictionProjection(
+    CombatPredictionProjection Action,
+    DamageProjection? TurnEnd = null)
 {
-    public CombatPredictionProjection Action { get; } = action;
-
-    public DamageProjection? TurnEnd { get; } = turnEnd;
-
     public IReadOnlyList<IHoverTip> HoverTips => Action.HoverTips;
-
-    public void Deconstruct(out CombatPredictionProjection action, out DamageProjection? turnEnd)
-    {
-        action = Action;
-        turnEnd = TurnEnd;
-    }
 }
 
 internal sealed record CardHighlight(IReadOnlyList<AbstractModel> Sources);
@@ -67,40 +57,37 @@ internal sealed record DamageProjection(DamagePrediction DamagePrediction, Comba
 /// <summary>
 /// Represents projected damage grouped by target without carrying display-surface-specific risk state.
 /// </summary>
-internal sealed class DamagePrediction(IReadOnlyList<DamagePredictionTarget> targets)
+internal sealed class DamagePrediction(IReadOnlyDictionary<Creature, TargetDamagePrediction> byTarget)
 {
-    public IReadOnlyList<DamagePredictionTarget> Targets { get; } = targets;
+    public IReadOnlyDictionary<Creature, TargetDamagePrediction> ByTarget { get; } = byTarget;
 
-    public bool IsEmpty => Targets.Count == 0;
+    public bool IsEmpty => ByTarget.Count == 0;
 
-    public bool HasDamage => Targets.Any(static target => target.DamageLines.Count > 0);
+    public bool HasDamageEntries => ByTarget.Values.Any(static target => target.HasEntries);
 }
 
 /// <summary>
-/// Contains the ordered damage lines projected for one creature.
+/// Contains the ordered damage entries projected for one target, along with the doom amount if any.
 /// </summary>
-internal sealed class DamagePredictionTarget(
-    Creature target,
-    IReadOnlyList<DamagePredictionLine> lines,
-    int? doomAmount)
+internal sealed class TargetDamagePrediction(IReadOnlyList<DamagePredictionEntry> entries, int? doomAmount)
 {
-    public Creature Target { get; } = target;
-
-    public IReadOnlyList<DamagePredictionLine> DamageLines { get; } = lines;
+    public IReadOnlyList<DamagePredictionEntry> Entries { get; } = entries;
 
     public int? DoomAmount { get; } = doomAmount;
 
-    public decimal TotalDamage => DamageLines.Sum(static line => line.Damage);
+    public bool HasEntries => Entries.Count > 0;
 
-    public decimal TotalUnblockedDamage => DamageLines.Sum(static line => line.UnblockedDamage);
+    public decimal TotalDamage => Entries.Sum(static line => line.Damage);
 
-    public bool WasTargetKilled => DamageLines.Any(static line => line.WasTargetKilled);
+    public decimal TotalUnblockedDamage => Entries.Sum(static line => line.UnblockedDamage);
+
+    public bool WasTargetKilled => Entries.Any(static line => line.WasTargetKilled);
 }
 
 /// <summary>
 /// Describes projected damage or HP lost to a reduced maximum, with its prediction source.
 /// </summary>
-internal sealed class DamagePredictionLine
+internal sealed class DamagePredictionEntry
 {
     public required decimal Damage { get; init; }
     public required decimal UnblockedDamage { get; init; }

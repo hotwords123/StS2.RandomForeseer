@@ -66,17 +66,15 @@ internal static class CombatPredictionOverlay
 
     private static Dictionary<Creature, DamageIndicatorSection> BuildSections(DamageProjection? projection)
     {
-        if (projection is not { DamagePrediction.HasDamage: true })
+        if (projection == null)
         {
             return [];
         }
 
         var hasRisk = projection.Risk.HasVisibleRisk;
-        return projection.DamagePrediction.Targets
-            .Where(static target => target.DamageLines.Count > 0)
-            .ToDictionary(
-                static target => target.Target,
-                target => new DamageIndicatorSection(target, hasRisk));
+        return projection.DamagePrediction.ByTarget
+            .Where(static kvp => kvp.Value.HasEntries)
+            .ToDictionary(static kvp => kvp.Key, kvp => new DamageIndicatorSection(kvp.Value, hasRisk));
     }
 
     private static NCombatPredictionDamageIndicator? GetOrCreateIndicator(NCombatRoom combatRoom, Creature target)

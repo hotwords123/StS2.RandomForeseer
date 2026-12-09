@@ -122,17 +122,17 @@ internal static class DamagePredictionHealthBarForecast
             return;
         }
 
-        foreach (var target in prediction.Targets)
+        foreach (var (target, detail) in prediction.ByTarget)
         {
-            var forecast = Forecasts.GetValueOrDefault(target.Target);
-            foreach (var line in target.DamageLines)
+            var forecast = Forecasts.GetValueOrDefault(target);
+            foreach (var entry in detail.Entries)
             {
-                var damage = (int)line.UnblockedDamage;
-                if (line.Source is PoisonPower)
+                var damage = (int)entry.UnblockedDamage;
+                if (entry.Source is PoisonPower)
                 {
                     forecast.PoisonDamage = (forecast.PoisonDamage ?? 0) + damage;
                 }
-                else if (line.TurnSide == CombatSide.Enemy)
+                else if (entry.TurnSide == CombatSide.Enemy)
                 {
                     forecast.EnemyTurnDamage += damage;
                 }
@@ -146,10 +146,10 @@ internal static class DamagePredictionHealthBarForecast
                 }
             }
 
-            forecast.DoomAmount = target.DoomAmount ?? forecast.DoomAmount;
+            forecast.DoomAmount = detail.DoomAmount ?? forecast.DoomAmount;
             if (forecast != default)
             {
-                Forecasts[target.Target] = forecast;
+                Forecasts[target] = forecast;
             }
         }
     }
