@@ -240,6 +240,11 @@ internal sealed class CombatPredictionHistory(CombatPredictionSimulator simulato
         });
     }
 
+    public void CreatureRevived(Creature creature)
+    {
+        Record(new CombatPredictionCreatureRevivedEntry { Creature = creature });
+    }
+
     public void OrbChanneled(OrbModel orb)
     {
         Record(new CombatPredictionOrbChanneledEntry { Orb = orb });

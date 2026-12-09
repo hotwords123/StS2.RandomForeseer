@@ -2,6 +2,7 @@ using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Monsters;
 using RandomForeseer.Common;
 
 namespace RandomForeseer.InCombat.Simulation;
@@ -48,6 +49,14 @@ internal sealed partial class CombatPredictionState(CombatPredictionSimulator si
         }
 
         return state;
+    }
+
+    /// <summary>Gets the player's existing Osty and its prediction state, including when Osty is dead.</summary>
+    public SimCreatureState? GetOsty(Player player)
+    {
+        var osty = CombatState.Allies.FirstOrDefault(creature =>
+            creature.Monster is Osty && creature.PetOwner == player && !_removedCreatures.Contains(creature));
+        return osty is null ? null : GetCreature(osty);
     }
 
     public IReadOnlyList<Creature> GetOpponentsOf(Creature creature) =>

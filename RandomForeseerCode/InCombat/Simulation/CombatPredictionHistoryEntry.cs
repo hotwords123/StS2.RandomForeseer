@@ -106,6 +106,11 @@ internal sealed class CombatPredictionCreatureKilledEntry : CombatPredictionHist
     public required bool IsDeathCleanup { get; init; }
 }
 
+internal sealed class CombatPredictionCreatureRevivedEntry : CombatPredictionHistoryEntry
+{
+    public required Creature Creature { get; init; }
+}
+
 internal sealed class CombatPredictionCreatureAttackedEntry : CombatPredictionHistoryEntry
 {
     public required Creature Attacker { get; init; }

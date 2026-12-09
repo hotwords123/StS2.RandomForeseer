@@ -172,6 +172,10 @@ internal sealed class CombatPredictionProjector
         Register<CombatPredictionCreatureKilledEntry>(
             HandleCreatureKilled,
             settings.CombatDamagePredictionEnabled);
+
+        Register<CombatPredictionCreatureRevivedEntry>(
+            HandleCreatureRevived,
+            settings.CombatDamagePredictionEnabled);
     }
 
     private void Register<TEntry>(Func<TEntry, CombatPredictionHistoryEntry?> handler, bool enabled)
@@ -395,6 +399,11 @@ internal sealed class CombatPredictionProjector
         }
 
         return entry;
+    }
+
+    private CombatPredictionHistoryEntry? HandleCreatureRevived(CombatPredictionCreatureRevivedEntry entry)
+    {
+        return _killedCreatures.Remove(entry.Creature) ? entry : null;
     }
 
     private DamagePrediction BuildDamagePrediction()

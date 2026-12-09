@@ -1,5 +1,6 @@
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.ValueProps;
 using RandomForeseer.Common;
 using RandomForeseer.InCombat.Mirrors;
@@ -18,12 +19,50 @@ internal sealed partial class CombatPredictionSimulator
         }
 
         var creatureState = State.GetCreature(creature);
+        var wasDead = creatureState.IsDead;
         creatureState.Heal(amount);
+        if (wasDead && creatureState.IsAlive)
+        {
+            History.CreatureRevived(creature);
+        }
 
         if (amount > 0m)
         {
             HookMirrors.AfterCurrentHpChanged(this, creature, amount);
         }
+    }
+
+    /// <summary>Mirrors <see cref="OstyCmd.Summon"/> for an existing Osty.</summary>
+    public void SummonOsty(Player summoner, decimal amount)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(amount);
+        if (amount == 0m)
+        {
+            return;
+        }
+
+        if (State.GetOsty(summoner) is not { } osty)
+        {
+            History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+            return;
+        }
+
+        if (osty.IsAlive)
+        {
+            var oldMaxHp = osty.MaxHp;
+            osty.SetMaxHp(oldMaxHp + amount);
+            Heal(osty.Creature, osty.MaxHp - oldMaxHp);
+            return;
+        }
+
+        osty.SetMaxHp(amount);
+        if (osty.MaxHp == 0)
+        {
+            // CreatureCmd.SetMaxHp invokes Kill if the new maximum rounds down to zero.
+            Kill(osty.Creature);
+        }
+
+        Heal(osty.Creature, amount);
     }
 
     /// <summary>Mirrors <see cref="CreatureCmd.LoseMaxHp"/>.</summary>

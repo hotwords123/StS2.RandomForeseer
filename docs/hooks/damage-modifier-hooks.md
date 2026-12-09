@@ -196,6 +196,11 @@ recovery remain outside this current-combat damage path; prediction starts from 
 Current mirror status: `HookMirrors.ModifyUnblockedDamageTarget` preserves the original unguarded listener pass
 and chains each returned target into the next listener.
 
+`CombatPredictionSimulator.SummonOsty` updates the existing pet's shadow HP. A living Osty gains max HP and heals
+by the actual increase. A dead Osty keeps the same creature identity and retained `DieForYouPower`, so redirection
+resumes as soon as he regains HP. A summon for a player without Osty records incomplete prediction risk. Cards and
+hooks that grant summons must call the simulator command to take part in this damage path.
+
 | Model | 中文名 | Original effect | Current mirror status |
 | --- | --- | --- | --- |
 | `DieForYouPower` | 为你而死 | Living Osty absorbs powered unblocked attack damage that would hit its owner. | Exact adapter reads shadow Osty liveness. Subsequent hits stop redirecting after simulated death. A living Osty's overkill still passes to the original target through the second AfterOsty pass. |

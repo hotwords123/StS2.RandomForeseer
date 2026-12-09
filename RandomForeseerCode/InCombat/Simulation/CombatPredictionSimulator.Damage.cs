@@ -426,9 +426,9 @@ internal sealed partial class CombatPredictionSimulator
         var playerState = State.GetPlayerCombatState(player);
         playerState.OrbQueue.Clear();
 
-        if (player.Osty is { } osty && State.GetCreature(osty).IsAlive)
+        if (State.GetOsty(player) is { IsAlive: true } osty)
         {
-            Kill([osty], force: true, isDeathCleanup: true);
+            Kill([osty.Creature], force: true, isDeathCleanup: true);
         }
 
         // TODO: Vanilla sets player.IsActiveForHooks to false here.
