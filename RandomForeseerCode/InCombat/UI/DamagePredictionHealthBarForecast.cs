@@ -1,6 +1,7 @@
 using Godot;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Combat;
@@ -127,6 +128,12 @@ internal static class DamagePredictionHealthBarForecast
             var forecast = Forecasts.GetValueOrDefault(target);
             foreach (var entry in detail.Entries)
             {
+                // Existing and predicted Doom already use the Doom segment.
+                if (entry is { Type: DamagePredictionEntryType.Kill, Source: DoomPower or EndOfDays })
+                {
+                    continue;
+                }
+
                 var damage = (int)entry.UnblockedDamage;
                 if (entry.Type.IsDamageLike() && entry.Source is PoisonPower)
                 {
