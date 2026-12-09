@@ -11,11 +11,6 @@ internal sealed class ChainsOfBindingPredictionState(ChainsOfBindingPower power)
         power.GetInternalData<ChainsOfBindingPower.Data>().boundCardPlayed;
 }
 
-internal sealed class SurroundedPredictionState(SurroundedPower power)
-{
-    public SurroundedPower.Direction Facing { get; set; } = power.Facing;
-}
-
 internal sealed class PenNibPredictionState(PenNib relic)
 {
     public int AttacksPlayed { get; set; } = relic.AttacksPlayed;

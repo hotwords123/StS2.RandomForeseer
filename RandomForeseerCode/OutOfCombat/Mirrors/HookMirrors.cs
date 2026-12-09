@@ -13,6 +13,14 @@ namespace RandomForeseer.OutOfCombat.Mirrors;
 // modifier enumeration, and hook phase order while registries remain implementation details.
 internal static class HookMirrors
 {
+    /// <summary>Mirrors <see cref="Hook.ShouldProcurePotion"/>.</summary>
+    public static bool ShouldProcurePotion(PotionModel potion, Player player)
+    {
+        var listeners = player.RunState.IterateHookListeners(player.Creature.CombatState);
+        return CompatibilityUtils.FilterHookListeners(listeners)
+            .All(listener => listener.ShouldProcurePotion(potion, player));
+    }
+
     /// <summary>
     /// Mirrors <see cref="Hook.ModifyCardRewardCreationOptions"/>.
     /// </summary>

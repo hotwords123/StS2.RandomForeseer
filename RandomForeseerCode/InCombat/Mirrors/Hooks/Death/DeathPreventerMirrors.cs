@@ -7,34 +7,14 @@ internal static class FairyInABottleMirrors
 {
     public static bool ShouldDie(FairyInABottle potion, ShouldDieMirrorContext context)
     {
-        if (context.Creature == potion.Owner.Creature)
-        {
-            return GetState(potion, context).WasUsed;
-        }
-
-        return true;
+        return context.Creature != potion.Owner.Creature;
     }
 
     public static void AfterPreventingDeath(
         FairyInABottle potion,
         AfterPreventingDeathMirrorContext context)
     {
-        GetState(potion, context).WasUsed = true;
-
-        // Mirrors FairyInABottle.OnUse's heal only. Vanilla reaches it through OnUseWrapper,
-        // whose BeforePotionUsed/AfterPotionUsed hooks are not mirrored here.
-        var maxHp = context.State.GetCreature(context.Creature).MaxHp;
-        context.Simulator.Heal(context.Creature, Math.Max(1m, maxHp * 0.3m));
-    }
-
-    private static State GetState(FairyInABottle potion, CombatMirrorContext context)
-    {
-        return context.StateStore.Get<State>(potion);
-    }
-
-    private sealed class State
-    {
-        public bool WasUsed { get; set; }
+        context.Simulator.OnUseWrapper(potion, context.Creature, out _);
     }
 }
 

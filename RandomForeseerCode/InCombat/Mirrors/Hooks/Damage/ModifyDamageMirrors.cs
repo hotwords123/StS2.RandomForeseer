@@ -113,7 +113,7 @@ internal static class ModifyDamageMirrors
         registry.Register<LethalityPower>(HandleLethalityPower);
         registry.Register<SerratedArrowsPower>(HandleSerratedArrowsPower);
         registry.Register<SlowPower>(HandleSlowPower);
-        registry.Register<SurroundedPower>(HandleSurroundedPower);
+        registry.Register<SurroundedPower>(SurroundedPowerMirrors.ModifyDamageMultiplicative);
         registry.Register<TrackingPower>(HandleTrackingPower);
         registry.Register<VulnerablePower>(HandleVulnerablePower);
         registry.Register<WahHammer>(HandleWahHammer);
@@ -303,24 +303,6 @@ internal static class ModifyDamageMirrors
         var amount = context.StateStore.Get(power,
             () => new CounterPredictionState(power.DynamicVars["SlowAmount"].IntValue)).Value;
         return 1 + 0.1m * amount;
-    }
-
-    private static decimal HandleSurroundedPower(SurroundedPower power, ModifyDamageMirrorContext context)
-    {
-        if (context.Dealer is null || context.Target != power.Owner)
-        {
-            return 1;
-        }
-
-        var facing = context.StateStore.Get(power, () => new SurroundedPredictionState(power)).Facing;
-        return facing switch
-        {
-            SurroundedPower.Direction.Right
-                when context.State.HasPower<BackAttackLeftPower>(context.Dealer) => 1.5m,
-            SurroundedPower.Direction.Left
-                when context.State.HasPower<BackAttackRightPower>(context.Dealer) => 1.5m,
-            _ => 1
-        };
     }
 
     private static decimal HandleTrackingPower(TrackingPower power, ModifyDamageMirrorContext context)

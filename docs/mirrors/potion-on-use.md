@@ -2,14 +2,13 @@
 
 ## Vanilla entry
 
-StS2 v0.109.0 executes `PotionModel.OnUse(PlayerChoiceContext, Creature?)` inside `PotionModel.OnUseWrapper` after removing the potion and dispatching `Hook.BeforePotionUsed`. The wrapper also owns VFX, waits, combat effect bookkeeping, potion-use history, `Hook.AfterPotionUsed`, run history and the empty-hand check; those wrapper responsibilities are separate from the model-specific `OnUse` body.
+The game calls `PotionModel.OnUse(PlayerChoiceContext, Creature?)` through `PotionModel.OnUseWrapper`. The wrapper removes the potion, runs the use hooks around the effect body, and handles presentation and bookkeeping.
 
 `PotionModel.EnqueueManualUse` supplies the owner creature when the caller omits a target and that owner is valid, while `PotionModel.IsValidTarget` defines potion-specific target semantics. In particular, potion `TargetType.Self` receives the owner creature rather than the null target used by self-targeting cards.
 
 ## Prediction entry
 
-Combat potion previews require an explicit `OnUse` handler. After target validation, the preview covers the
-potion's effect body. Pair the returned `PredictionActionKind.PotionUse` frame with the same simulator's history.
+Combat potion previews require an explicit `OnUse` handler. After target validation, the simulator removes the potion from its prediction-owned belt and runs the effect between the [potion-use hooks](../hooks/potion-use-hooks.md). Pair the returned `PredictionActionKind.PotionUse` frame with the same simulator's history. Fairy in a Bottle enters this sequence through death prevention.
 
 ## Implemented handlers
 
@@ -19,10 +18,11 @@ potion's effect body. Pair the returned `PredictionActionKind.PotionUse` frame w
 | Card generation | `CosmicConcoction` | Generates the configured number of distinct colorless cards, upgrades them and adds them to the target shadow hand through generated-card history and hooks. |
 | Card generation | `OrobicAcid` | Generates one Attack, Skill and Power in vanilla RNG order, makes each free this turn and adds them to the target shadow hand through generated-card history and hooks. |
 | Card generation | `BottledSong` | Uses all unlocked character pools to generate one Wah, Cho and Ki card in that order with cloned `CombatCardGeneration`. Each independent selection follows the combat/run filters and full distinct shuffle, skips an empty category, and makes the result free this turn before adding the batch. This does not execute Melody or arrow effects. |
-| Potion generation | `EntropicBrew` | Uses `Rng.ForPlayer(target).NonCombatGeneration` and the shared reward helper. The simulator retains the cloned stream across repeated calls. The mirror creates a mutable instance for each result and calls `ProcurePotion` to assign the owner and record the preview. It previews enough results to fill the target's entire potion belt so players can account for discards before use. |
+| Potion generation | `EntropicBrew` | Generates potions from the target's cloned `NonCombatGeneration` stream. Successful procurements fill open predicted slots and dispatch their hooks. Extra tooltip results show what would be available after freeing more slots before use. |
 | Damage | `FirePotion`, `PotionShapedRock` | Damages the selected creature using the potion's damage amount and flags. |
 | Damage | `ExplosiveAmpoule`, `FoulPotion` | The ampoule damages hittable enemies. Foul Potion's combat use damages all non-pet creatures, including players. |
 | Block | `BlockPotion`, `Fortifier` | Runs Block gain hooks for the selected player. Fortifier gains twice that player's current simulated Block. The updated Block carries into the enemy-turn damage preview. |
+| Death prevention | `FairyInABottle` | Restores 30% of the owner's predicted maximum HP, with a minimum heal of 1, after the death prevention hook consumes the potion. |
 | Draw-pile autoplay | `DistilledChaos` | Selects cards from the top of the shadow draw pile, records each direct autoplay entry and executes each supported child card through the shared nested card-play path. |
 | Draw | `BottledPotential` | Moves the shadow hand to draw, shuffles with cloned RNG and then draws the configured count. |
 | Draw | `Clarity` | Draws the configured count. Its later power application cannot affect the displayed draw result and remains outside the unsupported power state domain. |
@@ -34,12 +34,10 @@ potion's effect body. Pair the returned `PredictionActionKind.PotionUse` frame w
 
 `CardGenerationPotionMirrors.Generate` is shared by combat OnUse simulation and out-of-combat unfair previews so card pools, RNG order and card mutations have one implementation; `AddsToHand` tells the combat adapter whether to record choice options or add every result through generated-card history and hooks.
 
-`EntropicBrewMirrors.Generate` similarly shares the full-belt potion reward policy between combat history and out-of-combat HoverTips without fabricating combat state or mutating potion slots.
+Entropic Brew previews allowed potions through the same procurement path as Alchemize. When the belt is full, Entropic Brew uses a separate RNG copy to preview what could fill slots freed before use. If procurement fails while a slot is open, the tooltip shows only the potions actually added.
 
 ## Unsupported and intentionally omitted behavior
 
 Prediction omits the Joy/Sadness generation from `CrystallineEuphoria` and its resulting hooks.
 
-The prediction excludes the `OnUseWrapper` lifecycle, including `Hook.BeforePotionUsed`, `Hook.AfterPotionUsed`,
-potion removal, combat effect bookkeeping, potion-use and run history, and the empty-hand check. Potion-slot
-mutation, VFX, waits and UI cost animations are also outside this entry.
+The game handles visual effects, waits, combat effect bookkeeping, potion-use and run history, and the post-use empty-hand check.

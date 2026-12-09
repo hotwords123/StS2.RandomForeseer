@@ -122,7 +122,7 @@ without applying bonuses again.
 | `ShrinkPower` | 缩小 | Owner's powered attacks are reduced. | Uses the original multiplier until expiry or removal by its death hook. Negative duration is indefinite. |
 | `SlowPower` | 缓慢 | Powered attacks against owner scale up with cards played this turn. | Implemented by a prediction-aware multiplier reading the shadow card-play count. |
 | `SoarPower` | 翱翔 | Powered attacks against owner are reduced by configured percentage. | Implemented by original hook. |
-| `SurroundedPower` | 遭到包围 | Back attacks against owner are multiplied. | Implemented by a prediction-aware multiplier reading the facing updated by the simulated targeted card. |
+| `SurroundedPower` | 遭到包围 | Back attacks against the owner are multiplied. | Reads simulated facing, which targeted cards, targeted potions and an opposing creature's death can update. |
 | `WahHammer` | 哇 战锤 | Doubles its own damage against a target with ImpaledPower. | Exact adapter matches either original or preview source identity through PredictedCard.References, then checks the target's predicted ImpaledPower membership. Arrow hit and dislodge effects remain unmirrored. |
 | `TankPower` | 肉盾 | Powered attacks against owner deal 50% more damage. | Implemented by original hook. |
 | `TrackingPower` | 跟踪 | Owner or pet powered card attacks against Weak targets are multiplied. | Checks predicted Weak on the target and uses the predicted stack count as the bonus percentage. |
@@ -273,7 +273,6 @@ shadow amount read by its late value hook. The BeforeOsty callbacks only flash i
   ownership/side relationships, or existing powers/relics. These reads do not require an extra adapter while those
   domains stay unchanged. `InterceptPower` counts its prediction-local covered-creature list at the point of damage.
 - `CoveredPower`, `GuardedPower`, and `ShrinkPower` stop contributing after their death listeners remove them.
-  `SurroundedPower` death-time facing/back-attack changes still require additional death-hook support.
 - The registered damage adapters check predicted power membership and amounts for secondary lookups, including
   Vulnerable for Colossus, Impaled for Serrated Arrows, Weak for Tracking, and Doom for Undying Sigil.
 - Combat-active HP-loss caps use `IsInProgress`, not `IsOverOrEnding`: a killing action may finish its damage/hooks

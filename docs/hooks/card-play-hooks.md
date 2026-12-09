@@ -105,7 +105,7 @@ The labels remain useful for architecture, while each row now records its implem
 | `StormPower` | 雷暴 | Snapshots amount when owner plays a Power; the after hook channels that many Lightning orbs. | **Local feasible.** Pair state plus simulator `OrbChannel`. |
 | `StranglePower` | 紧勒 | Snapshots amount for each applier card; the after hook deals unblockable damage to the power owner. | **Local feasible.** Pair state plus simulator `Damage`. |
 | `SubroutinePower` | 子程序 | Snapshots amount when owner plays a Power; the after hook grants that much energy. | **Local feasible.** Pair state plus simulator `GainEnergy`. |
-| `SurroundedPower` | 遭到包围 | Before owner's targeted card resolves, turns the power owner and pets toward that target, changing subsequent back-attack damage against the owner. | **Implemented cross-hook.** Retaliation/reaction damage reads shadow facing; visual flipping/music are ignored. |
+| `SurroundedPower` | 遭到包围 | Before the owner's targeted card resolves, turns the owner toward the target's side. | Updates the same simulated facing used by potion use, enemy death and back-attack damage. |
 | `TheSealedThronePower` | 封印王座 | Grants owner stars before every owner card effect. | **Implemented.** Uses simulator `GainStars`; `AfterStarsGained` remains outside current mirror coverage. |
 | `VeilpiercerPower` | 刺破帷幕 | Consumes one stack when owner plays an Ethereal card from hand/play. | **Implemented cross-hook.** Consuming the last stack removes the power from subsequent cost checks. |
 | `ChemicalX` | 化学物X | Flashes when owner plays an energy-X or star-X card. | **Ignorable.** The actual X increase is the separate read-only `ModifyXValue` hook. |

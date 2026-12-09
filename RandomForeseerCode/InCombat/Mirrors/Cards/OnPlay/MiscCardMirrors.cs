@@ -13,9 +13,9 @@ internal static class MiscCardMirrors
     public static void AlchemizeOnPlay(Alchemize card, CardOnPlayMirrorContext context)
     {
         var owner = card.Owner;
-        var potion = PotionFactory.CreateRandomPotionInCombat(owner, context.Rng.CombatPotionGeneration);
+        var potion = PotionFactory.CreateRandomPotionInCombat(owner, context.Rng.CombatPotionGeneration).ToMutable();
 
-        context.Simulator.ProcurePotion(potion.ToMutable(), owner);
+        context.Simulator.TryProcurePotion(potion, owner);
     }
 
     public static void MadScienceOnPlay(MadScience card, CardOnPlayMirrorContext context)

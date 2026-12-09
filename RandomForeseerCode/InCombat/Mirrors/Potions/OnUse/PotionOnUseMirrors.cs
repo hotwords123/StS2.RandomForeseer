@@ -86,6 +86,8 @@ internal static class PotionOnUseMirrors
 
         registry.Register<EssenceOfDarkness>(OrbPotionMirrors.EssenceOfDarknessOnUse);
 
+        registry.Register<FairyInABottle>(HealPotionMirrors.FairyInABottleOnUse);
+
         return registry;
     }
 }

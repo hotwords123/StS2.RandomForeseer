@@ -3,21 +3,34 @@ using System.Diagnostics.CodeAnalysis;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Entities.Potions;
 using MegaCrit.Sts2.Core.Models;
 using RandomForeseer.Common;
+using RandomForeseer.InCombat.Mirrors;
 using RandomForeseer.InCombat.Mirrors.Potions.OnUse;
 
 namespace RandomForeseer.InCombat.Simulation;
 
 internal sealed partial class CombatPredictionSimulator
 {
-    /// <summary>Mirrors the ownership step of <see cref="PotionCmd.TryToProcure(PotionModel, Player, int)"/>.</summary>
-    /// <param name="potion">A mutable potion created for this prediction.</param>
-    /// <param name="player">The player receiving the predicted potion.</param>
-    public void ProcurePotion(PotionModel potion, Player player)
+    /// <summary>Mirrors <see cref="PotionCmd.TryToProcure(PotionModel, Player, int)"/> for the first free slot.</summary>
+    /// <remarks>Records allowed potions for preview even when the belt is full.</remarks>
+    public bool TryProcurePotion(PotionModel potion, Player player)
     {
+        if (!HookMirrors.ShouldProcurePotion(this, potion, player))
+        {
+            return false;
+        }
+
         potion.Owner = player;
         History.PotionGenerated(potion);
+        if (!State.TryAddPotion(player, potion))
+        {
+            return false;
+        }
+
+        HookMirrors.AfterPotionProcured(this, potion);
+        return true;
     }
 
     /// <summary>Starts the prediction-relevant portion of one manual potion use.</summary>
@@ -26,16 +39,20 @@ internal sealed partial class CombatPredictionSimulator
     /// <param name="frame">The exact root potion-use frame when target validation succeeds.</param>
     /// <returns><see langword="true"/> when the simulated use starts; otherwise <see langword="false"/>.</returns>
     /// <remarks>
-    /// This mirrors target completion from <see cref="PotionModel.EnqueueManualUse"/> and dispatches only the potion's
-    /// <see cref="PotionModel.OnUse"/> body. It intentionally does not call the real potion,
-    /// <see cref="PotionModel.OnUseWrapper"/>, commands, choice contexts, removal, hooks, history, VFX, or waits. The
-    /// returned frame must be paired only with this simulator's history.
+    /// Mirrors target completion from <see cref="PotionModel.EnqueueManualUse"/>. Pair the returned frame with the
+    /// same simulator's history.
     /// </remarks>
     public bool ManualUse(
         PotionModel potion,
         Creature? target,
         [NotNullWhen(true)] out PredictionTraceFrame? frame)
     {
+        if (potion.Usage == PotionUsage.Automatic)
+        {
+            frame = null;
+            return false;
+        }
+
         var owner = potion.Owner.Creature;
         if (target is null && potion.IsValidTarget(owner))
         {
@@ -52,20 +69,20 @@ internal sealed partial class CombatPredictionSimulator
         return true;
     }
 
-    // Mirrors PotionModel.OnUseWrapper.
-    private void OnUseWrapper(PotionModel potion, Creature? target, out PredictionTraceFrame frame)
+    /// <summary>Mirrors <see cref="PotionModel.OnUseWrapper"/>.</summary>
+    public void OnUseWrapper(PotionModel potion, Creature? target, out PredictionTraceFrame frame)
     {
         using var _ = PushActionSource(potion, PredictionActionKind.PotionUse);
         frame = CurrentFrame ?? throw new UnreachableException("No current frame after pushing action source.");
 
-        // TODO: RemoveBeforeUse
-        // TODO: Dispatch Hook.BeforePotionUsed
+        State.RemoveUsedPotion(potion);
+        HookMirrors.BeforePotionUsed(this, potion, target);
 
         PotionOnUseMirrors.Invoke(this, potion, target);
 
         if (State.GetCreature(potion.Owner.Creature).IsAlive)
         {
-            // TODO: Dispatch Hook.AfterPotionUsed
+            HookMirrors.AfterPotionUsed(this, potion, target);
             // TODO: CheckForEmptyHand
         }
     }

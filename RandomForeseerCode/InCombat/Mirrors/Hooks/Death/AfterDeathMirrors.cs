@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.ValueProps;
 using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
+using RandomForeseer.InCombat.Mirrors.Hooks.Power;
 
 namespace RandomForeseer.InCombat.Mirrors.Hooks.Death;
 
@@ -61,6 +62,7 @@ internal static class AfterDeathMirrors
         registry.Register<MagicBombPower>(HandleApplierDeath);
         registry.Register<RavenousPower>(HandleRavenousPower);
         registry.Register<ShrinkPower>(HandleShrinkPower);
+        registry.Register<SurroundedPower>(SurroundedPowerMirrors.AfterDeath);
 
         registry.Register<GremlinHorn>(HandleGremlinHorn);
 

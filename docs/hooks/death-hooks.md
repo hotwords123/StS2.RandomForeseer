@@ -86,7 +86,7 @@ has left combat, vanilla skips this listener pass and only the power's own reten
 | `PossessSpeedPower` | 抢夺速度 | Restores stolen Dexterity on owner death. | The death hook records risk and skips the Dexterity restoration. |
 | `ShrinkPower` | 缩小 | Removes itself when its non-player applier dies. | Removes the power on non-prevented death. Side-end preserves negative infinite duration. |
 | `Melancholy` | 忧郁 | On a non-prevented death, reduces this card's cost while it is in a combat pile. | Implemented for shadow hand/draw/discard/exhaust/play pile cards. |
-| `SurroundedPower` | 遭到包围 | Encounter positioning/side behavior on death. | Missing; combat-structure/position support needed. |
+| `SurroundedPower` | 遭到包围 | After an opposing creature dies, turns toward the remaining hittable enemies if they are all on one side. | Uses simulated hittable enemies before creature removal and updates the shared facing for later attacks. |
 | `SurprisePower` | 意外 | Spawns `SneakyGremlin` and `FatGremlin` creatures and transfers stolen-gold state on owner death. | Deferred: requires creature creation, slots and new target/listener membership; retains unsupported risk. |
 | `StockPower` | 库存 | Spawns a replacement `Axebot` with one fewer Stock stack on owner death. | Deferred: requires replacement creature creation and target/listener membership beyond fixed source-backed members; retains unsupported risk. |
 | `SteamEruptionPower` | 蒸汽喷发 | Waterfall Giant transitions to about-to-blow state. | Missing; not implementable without monster state support. |
@@ -96,7 +96,7 @@ has left combat, vanilla skips this listener pass and only the power's own reten
 
 | Model | 中文名 | Original effect | Current mirror status |
 | --- | --- | --- | --- |
-| `FairyInABottle` | 瓶中精灵 | `ShouldDie` prevents owner death once; `AfterPreventingDeath` uses the potion wrapper, then heals owner for 30% max HP, minimum 1. | Implemented for shadow used state and healing. `BeforePotionUsed`/`AfterPotionUsed` from `OnUseWrapper` are intentionally not mirrored. |
+| `FairyInABottle` | 瓶中精灵 | `ShouldDie` prevents the holder's death. `AfterPreventingDeath` uses the potion, restoring 30% max HP with a minimum of 1. | Consumes the potion from its simulated slot through the [potion-use wrapper](potion-use-hooks.md), including its pre-use and post-use callbacks. |
 | `LizardTail` | 蜥蜴尾巴 | `ShouldDieLate` prevents owner death once; `AfterPreventingDeath` marks the relic used and heals owner for 50% max HP, minimum 1. | Implemented for shadow used state and healing. Live relic state is not mutated. |
 
 ## Parity notes

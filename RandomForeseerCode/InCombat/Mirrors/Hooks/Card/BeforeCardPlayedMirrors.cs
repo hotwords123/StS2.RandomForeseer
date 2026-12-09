@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.ValueProps;
 using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
+using RandomForeseer.InCombat.Mirrors.Hooks.Power;
 using RandomForeseer.InCombat.Simulation;
 
 namespace RandomForeseer.InCombat.Mirrors.Hooks.Card;
@@ -57,7 +58,7 @@ internal static class BeforeCardPlayedMirrors
         registry.Register<StretchPower>(HandleStretchPower);
         registry.Register<StranglePower>(HandleStranglePower);
         registry.Register<SubroutinePower>(HandleSubroutinePower);
-        registry.Register<SurroundedPower>(HandleSurroundedPower);
+        registry.Register<SurroundedPower>(SurroundedPowerMirrors.BeforeCardPlayed);
         registry.Register<TheSealedThronePower>(HandleTheSealedThronePower);
         registry.Register<VeilpiercerPower>(HandleVeilpiercerPower);
 
@@ -262,24 +263,6 @@ internal static class BeforeCardPlayedMirrors
         if (context.PreviewCard.Owner == power.Owner.Player)
         {
             context.Simulator.GainStars(context.PreviewCard.Owner, context.State.GetPowerAmount(power));
-        }
-    }
-
-    private static void HandleSurroundedPower(SurroundedPower power, BeforeCardPlayedMirrorContext context)
-    {
-        if (context.CardPlay.Target is not { } target || context.PreviewCard.Owner != power.Owner.Player)
-        {
-            return;
-        }
-
-        var state = context.StateStore.Get(power, () => new SurroundedPredictionState(power));
-        if (context.State.HasPower<BackAttackLeftPower>(target))
-        {
-            state.Facing = SurroundedPower.Direction.Left;
-        }
-        else if (context.State.HasPower<BackAttackRightPower>(target))
-        {
-            state.Facing = SurroundedPower.Direction.Right;
         }
     }
 

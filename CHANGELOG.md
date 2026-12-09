@@ -7,6 +7,14 @@
 - 火焰药水、爆炸安瓿、污浊药水和药水形状的石头现在会预览伤害。格挡药水和固化药水可预览使用后立即结束回合的伤害结算。<br>
   Fire Potion, Explosive Ampoule, Foul Potion, and Potion-Shaped Rock now preview damage. Block Potion and Fortifier show the damage forecast for ending the turn immediately after use.
 
+### fix
+
+- 战斗预测现在计入用药触发的爬行动物饰品和腰带扣效果，以及使用药水和敌人死亡引起的转向。<br>
+  Combat previews now account for Reptile Trinket and Belt Buckle when using potions, and update Surrounded facing after targeted potion use or enemy deaths.
+
+- 拥有添水时，混沌药水和炼制药水不再预测生成的药水。<br>
+  Entropic Brew and Alchemize no longer preview which potions they would generate while you have Sozu.
+
 ## v0.18.2
 
 ### feat

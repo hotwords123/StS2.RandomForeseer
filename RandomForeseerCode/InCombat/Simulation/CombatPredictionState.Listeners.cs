@@ -102,7 +102,7 @@ internal sealed partial class CombatPredictionState
     private void AddPlayerCombatListeners(Player player, List<CombatListener> snapshot)
     {
         AddModels(snapshot, player.Relics.Where(relic => !relic.IsMelted));
-        AddModels(snapshot, player.Potions);
+        AddModels(snapshot, GetPotions(player));
         if (player.PlayerCombatState is null)
         {
             return;
@@ -138,6 +138,7 @@ internal sealed partial class CombatPredictionState
     {
         return listener.Model switch
         {
+            PotionModel potion => GetPotions(potion.Owner).Contains(potion) && CombatState.Contains(potion),
             CardModel => IsCardPresent(listener.Card!),
             AfflictionModel affliction => affliction.HasCard && !_removedAfflictions.Contains(affliction) &&
                                           IsCardPresent(listener.Card!),

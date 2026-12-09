@@ -60,7 +60,7 @@
   Afflictions and enchantments come from the preview at collection time. Dispatch checks the captured attachment's
   `HasCard`. Clearing an affliction also marks its source instance as removed for passes that captured it before
   the card was copied. Reapplying the same affliction creates a distinct listener for subsequent passes.
-  Orb listeners come from the predicted orb queue in slot order.
+  Orb and potion listeners come from the predicted queues and belts in slot order.
 - Run hooks process the run deck and run subscribers before taking the combat snapshot, so a power attached
   during a run callback participates in the combat portion of that pass. Combat subscribers follow the combat
   snapshot. Both subscriber lists come from the game's `ModHelper`. Mods that patch the original enumerators,
@@ -113,4 +113,5 @@
 - `card-reward-hooks.md`
 - `card-play-count-hooks.md`
 - `card-play-hooks.md`
+- `potion-use-hooks.md`
 - `card-play-result-location-hooks.md`

@@ -14,6 +14,7 @@ using RandomForeseer.InCombat.Mirrors.Hooks.Card;
 using RandomForeseer.InCombat.Mirrors.Hooks.Damage;
 using RandomForeseer.InCombat.Mirrors.Hooks.Death;
 using RandomForeseer.InCombat.Mirrors.Hooks.Orb;
+using RandomForeseer.InCombat.Mirrors.Hooks.Potion;
 using RandomForeseer.InCombat.Mirrors.Hooks.Power;
 using RandomForeseer.InCombat.Mirrors.Hooks.TurnEnd;
 using RandomForeseer.InCombat.Mirrors.Hooks.TurnStart;
@@ -26,6 +27,42 @@ namespace RandomForeseer.InCombat.Mirrors;
 // hook-level ordering while method-specific registries and contexts remain implementation details.
 internal static class HookMirrors
 {
+    /// <summary>Mirrors <see cref="Hook.BeforePotionUsed"/>.</summary>
+    public static void BeforePotionUsed(CombatPredictionSimulator simulator, PotionModel potion, Creature? target)
+    {
+        var context = new BeforePotionUsedMirrorContext { Simulator = simulator, Potion = potion, Target = target };
+        foreach (var listener in IterateRunHookListeners(simulator))
+        {
+            BeforePotionUsedMirrors.Invoke(listener, context);
+        }
+    }
+
+    /// <summary>Mirrors <see cref="Hook.AfterPotionUsed"/>.</summary>
+    public static void AfterPotionUsed(CombatPredictionSimulator simulator, PotionModel potion, Creature? target)
+    {
+        var context = new AfterPotionUsedMirrorContext { Simulator = simulator, Potion = potion, Target = target };
+        foreach (var listener in IterateRunHookListeners(simulator))
+        {
+            AfterPotionUsedMirrors.Invoke(listener, context);
+        }
+    }
+
+    /// <summary>Mirrors <see cref="Hook.ShouldProcurePotion"/>.</summary>
+    public static bool ShouldProcurePotion(CombatPredictionSimulator simulator, PotionModel potion, Player player)
+    {
+        return IterateRunHookListeners(simulator).All(listener => listener.ShouldProcurePotion(potion, player));
+    }
+
+    /// <summary>Mirrors <see cref="Hook.AfterPotionProcured"/>.</summary>
+    public static void AfterPotionProcured(CombatPredictionSimulator simulator, PotionModel potion)
+    {
+        var context = new AfterPotionProcuredMirrorContext { Simulator = simulator, Potion = potion };
+        foreach (var listener in IterateRunHookListeners(simulator))
+        {
+            AfterPotionProcuredMirrors.Invoke(listener, context);
+        }
+    }
+
     public static void BeforePowerAmountChanged(
         CombatPredictionSimulator simulator,
         PowerModel power,

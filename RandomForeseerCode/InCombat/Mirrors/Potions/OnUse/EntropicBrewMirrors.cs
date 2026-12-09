@@ -1,8 +1,10 @@
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Factories;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Potions;
 using MegaCrit.Sts2.Core.Random;
 using RandomForeseer.Common;
+using OutOfCombatHooks = RandomForeseer.OutOfCombat.Mirrors.HookMirrors;
 
 namespace RandomForeseer.InCombat.Mirrors.Potions.OnUse;
 
@@ -11,11 +13,19 @@ internal static class EntropicBrewMirrors
     public static void OnUse(EntropicBrew _, PotionOnUseMirrorContext context)
     {
         var target = context.TargetPlayer;
-        var potions = Generate(target, context.Rng.ForPlayer(target).NonCombatGeneration);
+        var rng = context.Rng.ForPlayer(target).NonCombatGeneration;
+        Rng? fullBeltRng = null;
+        var capacity = target.PotionSlots.Count;
 
-        foreach (var generatedPotion in potions)
+        for (var generated = 0; generated < capacity; generated++)
         {
-            context.Simulator.ProcurePotion(generatedPotion.ToMutable(), target);
+            var hasOpenSlot = context.State.HasOpenPotionSlots(target);
+            var generationRng = hasOpenSlot ? rng : (fullBeltRng ??= rng.Clone());
+            var potion = PotionFactory.CreateRandomPotionOutOfCombat(target, generationRng).ToMutable();
+            if (!context.Simulator.TryProcurePotion(potion, target) && hasOpenSlot)
+            {
+                return;
+            }
         }
     }
 
@@ -26,6 +36,18 @@ internal static class EntropicBrewMirrors
     {
         // The player may discard existing potions before drinking Entropic Brew, so preserve the existing
         // presentation policy of showing enough future results to fill the entire belt rather than only open slots.
-        return PotionRewardPrediction.Generate(target, target.PotionSlots.Count, rng);
+        List<PotionModel> potions = [];
+        for (var slot = 0; slot < target.PotionSlots.Count; slot++)
+        {
+            var potion = PotionFactory.CreateRandomPotionOutOfCombat(target, rng);
+            if (!OutOfCombatHooks.ShouldProcurePotion(potion.ToMutable(), target))
+            {
+                break;
+            }
+
+            potions.Add(potion);
+        }
+
+        return potions;
     }
 }
