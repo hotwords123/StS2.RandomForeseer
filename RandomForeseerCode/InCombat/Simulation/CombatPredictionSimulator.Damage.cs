@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
@@ -20,7 +21,7 @@ internal sealed partial class CombatPredictionSimulator
         DamageVar damageVar,
         Creature? dealer)
     {
-        return Damage([target], damageVar.BaseValue, damageVar.Props, dealer, cardSource: null, cardPlay: null);
+        return Damage([target], damageVar, dealer, cardSource: null, cardPlay: null);
     }
 
     // Convenience overload for non-card Damage with a single target.
@@ -39,7 +40,7 @@ internal sealed partial class CombatPredictionSimulator
         DamageVar damageVar,
         Creature? dealer)
     {
-        return Damage(targets, damageVar.BaseValue, damageVar.Props, dealer, cardSource: null, cardPlay: null);
+        return Damage(targets, damageVar, dealer, cardSource: null, cardPlay: null);
     }
 
     // Convenience overload for non-card Damage.
@@ -50,6 +51,19 @@ internal sealed partial class CombatPredictionSimulator
         Creature? dealer)
     {
         return Damage(targets, amount, props, dealer, cardSource: null, cardPlay: null);
+    }
+
+    /// <summary>
+    /// Mirrors <see cref="CreatureCmd.Damage(PlayerChoiceContext, IEnumerable{Creature}, DamageVar, Creature, CardModel, CardPlay)"/>.
+    /// </summary>
+    public IReadOnlyList<DamageResult> Damage(
+        IReadOnlyList<Creature> targets,
+        DamageVar damageVar,
+        Creature? dealer,
+        PredictedCard? cardSource,
+        CardPlay? cardPlay)
+    {
+        return Damage(targets, damageVar.BaseValue, damageVar.Props, dealer, cardSource, cardPlay);
     }
 
     // Mirrors CreatureCmd.Damage without mutating real Creature state.

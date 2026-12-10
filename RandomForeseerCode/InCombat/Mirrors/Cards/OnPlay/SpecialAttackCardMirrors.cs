@@ -50,8 +50,7 @@ internal static class SpecialAttackCardMirrors
         {
             var results = context.Simulator.Damage(
                 context.State.HittableEnemies,
-                card.DynamicVars.Damage.BaseValue,
-                card.DynamicVars.Damage.Props,
+                card.DynamicVars.Damage,
                 card.Owner.Creature,
                 context.Card,
                 context.CardPlay);
