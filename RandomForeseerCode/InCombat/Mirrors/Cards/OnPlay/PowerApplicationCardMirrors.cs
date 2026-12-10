@@ -4,7 +4,6 @@ using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Powers;
-using MegaCrit.Sts2.Core.ValueProps;
 using RandomForeseer.Common;
 using RandomForeseer.InCombat.Mirrors.Hooks.TurnEnd;
 using RandomForeseer.InCombat.Mirrors.Shared;
@@ -313,13 +312,7 @@ internal static class PowerApplicationCardMirrors
     public static void TheHangedManOnPlay(TheHangedMan card, CardOnPlayMirrorContext context)
     {
         var owner = card.Owner.Creature;
-        context.Simulator.Damage(
-            [owner],
-            card.DynamicVars.HpLoss.BaseValue,
-            DamageProps.cardHpLoss,
-            owner,
-            context.Card,
-            context.CardPlay);
+        context.LoseOwnerHp();
         context.Simulator.ApplyPower<ExtraTurnPower>(owner, 1m, owner, cardSource: null);
     }
 

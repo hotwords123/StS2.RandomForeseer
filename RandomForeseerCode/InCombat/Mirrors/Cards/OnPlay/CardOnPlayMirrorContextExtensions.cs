@@ -11,6 +11,19 @@ namespace RandomForeseer.InCombat.Mirrors.Cards.OnPlay;
 
 internal static class CardOnPlayMirrorContextExtensions
 {
+    public static void LoseOwnerHp(this CardOnPlayMirrorContext context)
+    {
+        var card = context.PreviewCard;
+        var owner = card.Owner.Creature;
+        context.Simulator.Damage(
+            [owner],
+            card.DynamicVars.HpLoss.BaseValue,
+            DamageProps.cardHpLoss,
+            owner,
+            context.Card,
+            context.CardPlay);
+    }
+
     // Convenience extension method to simulate a single-targeted attack command.
     // Callers should ensure that the card play has a target before calling this method.
     public static void AttackSingle(this CardOnPlayMirrorContext context, int hitCount = 1)

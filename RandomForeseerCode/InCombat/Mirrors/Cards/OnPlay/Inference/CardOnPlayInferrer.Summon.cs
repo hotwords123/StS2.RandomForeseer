@@ -1,19 +1,11 @@
 using System.Reflection;
 using HarmonyLib;
-using MegaCrit.Sts2.Core.Commands;
-using MegaCrit.Sts2.Core.Entities.Players;
-using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
-using MegaCrit.Sts2.Core.Models;
 
 namespace RandomForeseer.InCombat.Mirrors.Cards.OnPlay.Inference;
 
 internal sealed partial class CardOnPlayInferrer
 {
-    private static readonly MethodInfo SummonOstyMethod = typeof(OstyCmd).GetMethod(
-        nameof(OstyCmd.Summon),
-        [typeof(PlayerChoiceContext), typeof(Player), typeof(decimal), typeof(AbstractModel)])!;
-
     private static readonly MethodInfo SummonGetter =
         AccessTools.PropertyGetter(typeof(DynamicVarSet), nameof(DynamicVarSet.Summon));
 

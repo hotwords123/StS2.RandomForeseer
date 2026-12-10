@@ -222,6 +222,7 @@ internal static class CardOnPlayMirrors
         registry.Register<Abundance>(CardGenerationCardMirrors.AbundanceOnPlay);
         registry.Register<BundleOfJoy>(CardGenerationCardMirrors.BundleOfJoyOnPlay);
         registry.Register<BlotOutTheSky>(CardGenerationCardMirrors.BlotOutTheSkyOnPlay);
+        registry.Register<CaptureSpirit>(CardGenerationCardMirrors.CaptureSpiritOnPlay);
         registry.Register<Distraction>(CardGenerationCardMirrors.DistractionOnPlay);
         registry.Register<Discovery>(CardGenerationCardMirrors.DiscoveryOnPlay);
         registry.Register<InfernalBlade>(CardGenerationCardMirrors.InfernalBladeOnPlay);

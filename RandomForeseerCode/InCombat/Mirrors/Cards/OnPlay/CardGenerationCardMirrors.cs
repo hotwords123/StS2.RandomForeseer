@@ -44,6 +44,23 @@ internal static class CardGenerationCardMirrors
         context.Simulator.AddGeneratedCardsToCombat(cards, PileType.Hand, card.Owner);
     }
 
+    public static void CaptureSpiritOnPlay(CaptureSpirit card, CardOnPlayMirrorContext context)
+    {
+        context.Simulator.Damage(
+            [context.Target],
+            card.DynamicVars.Damage,
+            card.Owner.Creature,
+            context.Card,
+            context.CardPlay);
+
+        context.Simulator.CreateAndAddGeneratedCardsToCombat<Soul>(
+            card.Owner,
+            PileType.Draw,
+            card.DynamicVars.Cards.IntValue,
+            card.Owner,
+            CardPilePosition.Random);
+    }
+
     public static void DistractionOnPlay(Distraction card, CardOnPlayMirrorContext context)
     {
         var cards = card.Owner.GetUnlockedCharacterCards()

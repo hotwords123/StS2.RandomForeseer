@@ -4,6 +4,9 @@
 
 ### feat
 
+- 战斗预测现在会计入血墙、突破等牌的自伤，以及捕捉灵魂造成的伤害。<br>
+  Combat previews now account for HP loss from cards such as Blood Wall and Breakthrough, as well as Capture Spirit's damage.
+
 - 火焰药水、爆炸安瓿、污浊药水和药水形状的石头现在会预览伤害。格挡药水和固化药水可预览使用后立即结束回合的伤害结算。<br>
   Fire Potion, Explosive Ampoule, Foul Potion, and Potion-Shaped Rock now preview damage. Block Potion and Fortifier show the damage forecast for ending the turn immediately after use.
 

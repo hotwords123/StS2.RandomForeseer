@@ -34,6 +34,7 @@ The general inferrer recognizes these direct templates:
 | Attack | Direct `AttackCommand.Execute` call | Builds an attack from `CalculatedDamage`, `Damage` or `OstyDamage`, reads optional `HitCount`, `Repeat` or `CalculatedHits` in that priority order (otherwise energy/star X), and targets a single, all or random enemy according to the card. |
 | Block | Direct `CreatureCmd.GainBlock` call | Uses `CalculatedBlock` or `Block`. Self-target cards and enemy-targeting attack cards gain block on the owner; `AnyAlly` uses the selected ally; `AllAllies` uses all living player teammates. |
 | Owner draw | A supported `CardPileCmd.Draw` call-site recipe | Draws a fixed one card or the standard `Cards` value for the owner from shadow piles, including shuffle and draw hooks. |
+| Owner HP loss | `CreatureCmd.Damage(choiceContext, Owner.Creature, DynamicVars.HpLoss.BaseValue, Unblockable \| Unpowered \| Move, this, cardPlay)` with an unused result | Resolves the played card's HP loss on its owner through the damage simulator. |
 | Power application | A supported generic `PowerCmd.Apply<T>` call with the card owner as applier and the played card as source | Applies `T` to the owner, the selected creature or the current hittable enemies according to the target argument at that call. |
 | Osty summon | `OstyCmd.Summon(choiceContext, Owner, DynamicVars.Summon.BaseValue, this)` with an unused result | Updates the owner's existing Osty using the amount on the played card's preview. |
 
@@ -61,7 +62,7 @@ used by cards such as `Prepared`. The player slot must end in a `CardModel.Owner
 `fromHandDraw` flag must be false. `DrawWithoutBlockingOnOtherPlayers`, target-player draws, calculated counts and
 nonstandard vars are rejected.
 
-Draw, power applications and Osty summons also require the call site to execute exactly once on every normally completing path
+Draw, owner HP loss, power applications and Osty summons also require the call site to execute exactly once on every normally completing path
 through `OnPlay`. The check follows the first entry into an async method and treats a recognized await as
 continuing at its result. A gameplay branch that bypasses the command or a loop that can repeat it excludes
 that call site. For example, the successful-arrow branch of `HobblingShot` guards both debuffs across two
@@ -77,6 +78,11 @@ The draw argument matcher checks the `Owner` getter without tracing its receiver
 
 The Summon matcher covers `Bodyguard`, `Afterlife` and `Reanimate`. It also preserves the Summon before Block
 on `PullAggro` and before power application on `NecroMastery`.
+
+The owner HP-loss matcher covers `BloodWall`, `Bloodletting`, `Brand`, `Breakthrough`, `DemonicShield`,
+`Hemokinesis` and `Offering`. For example, Hemokinesis resolves HP loss before its attack, and Offering
+resolves HP loss before its draw. Offering's energy gain is outside the inferred steps. `TheHangedMan`
+uses the same damage calculation in its exact mirror.
 
 ## Osty card effects
 
@@ -160,6 +166,7 @@ hook order. The following cards use those existing domains:
 | `TheWorld` / 世界 | Randomly returns discard cards to hand with `CombatCardSelection`, capped by the card value and current hand capacity. |
 | `KiChant` / 叽 唱诵 | Performs necessary shadow shuffling, preserves the original remaining draw-pile top order, and records the top 3/4 cards as selection candidates. Stops at unresolved choice; does not fabricate the chosen card or subsequent discards. |
 | `BlotOutTheSky` / 遮天蔽日 | Generates one distinct Shoot-tag card from the owner's unlocked Fool pool using `CombatCardGeneration`, makes it free this turn, then adds it through the existing generation pipeline. |
+| `CaptureSpirit` / 捕捉灵魂 | Deals direct damage to the selected enemy, then inserts Souls at random positions in the draw pile. Upgrading the card increases both the damage and the number of Souls from three to four. |
 | `ChoChorus` / 啾 副歌 | Gains block, snapshots Wah/Ki cards in the current shadow hand, then auto-plays them in order. Each child's mirror determines its own coverage. |
 | `TheDevil` / 恶魔 | Exhausts a hand snapshot, then batch-selects that many cards from draw-pile top before auto-playing them. The upgraded version upgrades each selected card before its movement into Play. |
 | `TheMagician` / 魔术师 | Calls simulator OrbAddSlots, which owns the combat-ending guard and ten-slot limit, then selects random orbs with cloned CombatOrbGeneration and channels them. Ending combat skips slot growth/channeling but does not skip the random selections. |

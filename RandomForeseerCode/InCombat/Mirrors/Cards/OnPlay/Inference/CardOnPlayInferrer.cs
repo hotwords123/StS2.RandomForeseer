@@ -79,38 +79,40 @@ internal sealed partial class CardOnPlayInferrer(HarmonyIlMethodBody body) : Eff
 
     private void MatchCall(int index, MethodInfo method)
     {
-        if (method.DeclaringType == typeof(AttackCommand) && method.Name == nameof(AttackCommand.Execute))
+        switch (method.Name)
         {
-            AddStep(index, GeneralCardMirrors.GeneralAttackOnPlay);
-            return;
-        }
+            case nameof(AttackCommand.Execute) when method.DeclaringType == typeof(AttackCommand):
+                AddStep(index, GeneralCardMirrors.GeneralAttackOnPlay);
+                break;
 
-        if (method.DeclaringType == typeof(CreatureCmd) && method.Name == nameof(CreatureCmd.GainBlock))
-        {
-            AddStep(index, GeneralCardMirrors.GeneralBlockOnPlay);
-            return;
-        }
+            case nameof(CreatureCmd.GainBlock) when method.DeclaringType == typeof(CreatureCmd):
+                AddStep(index, GeneralCardMirrors.GeneralBlockOnPlay);
+                break;
 
-        var isDraw = method.DeclaringType == typeof(CardPileCmd) && method.Name == nameof(CardPileCmd.Draw);
-        var isPower = method.DeclaringType == typeof(PowerCmd) && method.Name == nameof(PowerCmd.Apply);
-        var isSummon = method == SummonOstyMethod;
-        if ((!isDraw && !isPower && !isSummon) || !Flow.ExecutesOnce(index))
-        {
-            return;
-        }
+            case nameof(CardPileCmd.Draw)
+                when method.DeclaringType == typeof(CardPileCmd) &&
+                     Flow.ExecutesOnce(index) && TryMatchOwnerDraw(index, method, out var draw):
+                AddStep(index, draw);
+                break;
 
-        if (isDraw && TryMatchOwnerDraw(index, method, out var draw))
-        {
-            AddStep(index, draw);
-        }
-        else if (isPower && TryMatchPowerApplication(index, method, out var power))
-        {
-            AddPower(index, power);
-        }
-        else if (isSummon && MatchesOwnerSummon(index))
-        {
-            AddStep(index, static (card, context) =>
-                context.Simulator.SummonOsty(card.Owner, card.DynamicVars.Summon.BaseValue));
+            case nameof(PowerCmd.Apply)
+                when method.DeclaringType == typeof(PowerCmd) &&
+                     Flow.ExecutesOnce(index) && TryMatchPowerApplication(index, method, out var power):
+                AddPower(index, power);
+                break;
+
+            case nameof(OstyCmd.Summon)
+                when method.DeclaringType == typeof(OstyCmd) &&
+                     Flow.ExecutesOnce(index) && MatchesOwnerSummon(index):
+                AddStep(index, static (card, context) =>
+                    context.Simulator.SummonOsty(card.Owner, card.DynamicVars.Summon.BaseValue));
+                break;
+
+            case nameof(CreatureCmd.Damage)
+                when method.DeclaringType == typeof(CreatureCmd) &&
+                     Flow.ExecutesOnce(index) && MatchesOwnerHpLoss(index, method):
+                AddStep(index, static (_, context) => context.LoseOwnerHp());
+                break;
         }
     }
 
