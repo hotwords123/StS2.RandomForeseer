@@ -32,6 +32,7 @@ internal abstract class CombatPredictionHistoryEntry
     public int Index { get; set; }
     public PredictionTraceFrame? Trace { get; set; }
     public CombatSide CurrentSide { get; set; }
+    public CombatPredictionPhase CurrentPhase { get; set; }
 }
 
 internal sealed class CombatPredictionRiskEntry : CombatPredictionHistoryEntry

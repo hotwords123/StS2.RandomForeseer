@@ -18,11 +18,19 @@
 
 ### fix
 
+- 血条上的预测伤害现在按结算顺序排列。<br>
+  Health bars now show predicted damage in resolution order.
+
 - 战斗预测现在计入用药触发的爬行动物饰品和腰带扣效果，以及使用药水和敌人死亡引起的转向。<br>
   Combat previews now account for Reptile Trinket and Belt Buckle when using potions, and update Surrounded facing after targeted potion use or enemy deaths.
 
 - 拥有添水时，混沌药水和炼制药水不再预测生成的药水。<br>
   Entropic Brew and Alchemize no longer preview which potions they would generate while you have Sozu.
+
+### misc
+
+- 更新 RitsuLib 依赖到 0.6.17。<br>
+  Updated the RitsuLib dependency to 0.6.17.
 
 ## v0.18.2
 

@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using RandomForeseer.Common;
+using RandomForeseer.InCombat.Simulation;
 
 namespace RandomForeseer.InCombat.Projection;
 
@@ -102,6 +103,7 @@ internal sealed class DamagePredictionEntry
     public required decimal Damage { get; init; }
     public required decimal UnblockedDamage { get; init; }
     public required CombatSide TurnSide { get; init; }
+    public required CombatPredictionPhase TurnPhase { get; init; }
     public required AbstractModel Source { get; init; }
 
     public bool IsDamageLike => Type is DamagePredictionEntryType.Damage or DamagePredictionEntryType.HpClamp;

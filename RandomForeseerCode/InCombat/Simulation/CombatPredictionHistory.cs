@@ -298,6 +298,7 @@ internal sealed class CombatPredictionHistory(CombatPredictionSimulator simulato
         entry.Index = _entries.Count;
         entry.Trace = simulator.CurrentFrame;
         entry.CurrentSide = simulator.State.CurrentSide;
+        entry.CurrentPhase = simulator.State.CurrentPhase;
         _entries.Add(entry);
         CollectionsMarshal.GetValueRefOrAddDefault(_entryCounts, entry.GetType(), out _)++;
         return entry;

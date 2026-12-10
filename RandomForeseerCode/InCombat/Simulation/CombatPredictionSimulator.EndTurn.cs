@@ -21,6 +21,7 @@ internal sealed partial class CombatPredictionSimulator
     /// </summary>
     public void SimulateEndPlayerTurn()
     {
+        State.CurrentPhase = CombatPredictionPhase.TurnEnd;
         var playersEndingTurn = CombatManager.Instance.PlayersTakingExtraTurn switch
         {
             { Count: > 0 } extraTurnPlayers => extraTurnPlayers,
@@ -53,6 +54,7 @@ internal sealed partial class CombatPredictionSimulator
 
         // CombatManager.SwitchSides switches the active side and resets existing monsters' SpawnedThisTurn.
         State.CurrentSide = CombatSide.Enemy;
+        State.CurrentPhase = CombatPredictionPhase.TurnStart;
 
         // Creature.BeforeTurnStart snapshots AmountOnTurnStart, which is only used for player turns in vanilla.
 
@@ -79,6 +81,7 @@ internal sealed partial class CombatPredictionSimulator
 
         // CombatManager.ExecuteEnemyTurn snapshots the order, checks membership at each action,
         // and checks victory after Creature.TakeTurn. The preview ends after the last move, before EndEnemyTurn.
+        State.CurrentPhase = CombatPredictionPhase.Action;
         foreach (var enemy in State.Enemies.Where(State.ContainsCreature))
         {
             if (enemy.Monster is not { } monster)

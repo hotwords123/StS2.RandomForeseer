@@ -458,6 +458,7 @@ internal sealed class CombatPredictionProjector
             Damage = totalDamage,
             UnblockedDamage = unblockedDamage,
             TurnSide = entry.CurrentSide,
+            TurnPhase = entry.CurrentPhase,
             Source = trace.Source
         });
     }

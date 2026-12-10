@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Nodes.Multiplayer;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using RandomForeseer.Data;
 using RandomForeseer.InCombat.Projection;
+using RandomForeseer.InCombat.Simulation;
 using STS2RitsuLib.Combat.HealthBars;
 
 namespace RandomForeseer.InCombat.UI;
@@ -23,13 +24,19 @@ internal sealed class DamagePredictionHealthBarForecastSource : IHealthBarForeca
 
 internal static class DamagePredictionHealthBarForecast
 {
-    // Null delegates to the native preview. A projected poison hit can deal zero HP damage.
-    private record struct Forecast(
-        int ActionDamage,
-        int EndTurnDamage,
-        int EnemyTurnDamage,
-        int? PoisonDamage,
-        int? DoomAmount);
+    private sealed class Forecast
+    {
+        public Dictionary<ForecastTiming, int> DamageByTiming { get; } = [];
+
+        // Null delegates to the native preview. A projected poison hit can deal zero HP damage.
+        public int? PoisonDamage { get; set; }
+        public int? DoomAmount { get; set; }
+    }
+
+    private readonly record struct ForecastTiming(
+        CombatSide Side,
+        CombatPredictionPhase Phase,
+        int Order);
 
     private static readonly Color PoisonLethalTextColor = new("76FF40");
     private static readonly Color PoisonOverlayColor = new("79C03C");
@@ -44,23 +51,29 @@ internal static class DamagePredictionHealthBarForecast
         }
 
         var settings = ModData.Settings;
-        var playerTurnEndOrder = HealthBarForecastOrder.ForSideTurnEnd(context.Creature, CombatSide.Player);
-        if (forecast.ActionDamage > 0)
+        foreach (var ((side, phase, order), damage) in forecast.DamageByTiming)
         {
-            yield return new HealthBarForecastSegment(
-                forecast.ActionDamage,
-                settings.DamagePredictionHealthBarColorValue,
-                HealthBarForecastGrowthDirection.FromRight,
-                playerTurnEndOrder - 1);
-        }
+            var color = (side, phase) switch
+            {
+                (CombatSide.Enemy, _) => settings.EnemyTurnDamageHealthBarColorValue,
+                (_, CombatPredictionPhase.TurnEnd) => settings.EndTurnDamageHealthBarColorValue,
+                _ => settings.DamagePredictionHealthBarColorValue
+            };
+            var forecastPhase = phase switch
+            {
+                CombatPredictionPhase.TurnStart => HealthBarForecastPhase.TurnStart,
+                CombatPredictionPhase.Action => HealthBarForecastPhase.Action,
+                CombatPredictionPhase.TurnEnd => HealthBarForecastPhase.TurnEnd,
+                _ => throw new InvalidOperationException($"Unexpected turn phase {phase}")
+            };
 
-        if (forecast.EndTurnDamage > 0)
-        {
             yield return new HealthBarForecastSegment(
-                forecast.EndTurnDamage,
-                settings.EndTurnDamageHealthBarColorValue,
+                damage,
+                color,
                 HealthBarForecastGrowthDirection.FromRight,
-                playerTurnEndOrder);
+                order,
+                OverlayMaterial: null,
+                Timing: new HealthBarForecastTiming(side, forecastPhase));
         }
 
         // The native segment requires a live PoisonPower, so supply a segment for newly applied poison.
@@ -70,18 +83,10 @@ internal static class DamagePredictionHealthBarForecast
                 forecast.PoisonDamage.Value,
                 PoisonLethalTextColor,
                 HealthBarForecastGrowthDirection.FromRight,
-                HealthBarForecastOrder.ForSideTurnStart(context.Creature, context.Creature.Side),
-                overlayMaterial: null,
-                overlaySelfModulate: PoisonOverlayColor);
-        }
-
-        if (forecast.EnemyTurnDamage > 0)
-        {
-            yield return new HealthBarForecastSegment(
-                forecast.EnemyTurnDamage,
-                settings.EnemyTurnDamageHealthBarColorValue,
-                HealthBarForecastGrowthDirection.FromRight,
-                HealthBarForecastOrder.ForSideTurnStart(context.Creature, CombatSide.Enemy));
+                Order: -1,
+                OverlayMaterial: null,
+                OverlaySelfModulate: PoisonOverlayColor,
+                Timing: new HealthBarForecastTiming(context.Creature.Side, HealthBarForecastPhase.TurnStart));
         }
 
         // RitsuLib's left segment uses DoomForeground as its template. Both start at zero HP,
@@ -101,7 +106,7 @@ internal static class DamagePredictionHealthBarForecast
         }
     }
 
-    public static int? GetPoisonDamage(Creature creature) => Forecasts.GetValueOrDefault(creature).PoisonDamage;
+    public static int? GetPoisonDamage(Creature creature) => Forecasts.GetValueOrDefault(creature)?.PoisonDamage;
 
     /// <summary>
     /// Applies a damage projection to the shared combat-action/end-turn forecast surface.
@@ -111,12 +116,12 @@ internal static class DamagePredictionHealthBarForecast
         var staleTargets = Forecasts.Keys.ToArray();
         Forecasts.Clear();
 
-        AddPrediction(action, isAction: true);
-        AddPrediction(turnEnd, isAction: false);
+        AddPrediction(action);
+        AddPrediction(turnEnd);
         RefreshHealthBars(staleTargets.Concat(Forecasts.Keys));
     }
 
-    private static void AddPrediction(DamagePrediction? prediction, bool isAction)
+    private static void AddPrediction(DamagePrediction? prediction)
     {
         if (prediction is null)
         {
@@ -125,7 +130,7 @@ internal static class DamagePredictionHealthBarForecast
 
         foreach (var (target, detail) in prediction.ByTarget)
         {
-            var forecast = Forecasts.GetValueOrDefault(target);
+            var forecast = Forecasts.GetValueOrDefault(target) ?? new Forecast();
             foreach (var entry in detail.Entries)
             {
                 // Existing and predicted Doom already use the Doom segment.
@@ -135,26 +140,23 @@ internal static class DamagePredictionHealthBarForecast
                 }
 
                 var damage = (int)entry.UnblockedDamage;
-                if (entry is { IsDamageLike: true, Source: PoisonPower })
+                var atOwnerTurnStart =
+                    entry.TurnSide == target.Side && entry.TurnPhase == CombatPredictionPhase.TurnStart;
+                if (atOwnerTurnStart && entry is { IsDamageLike: true, Source: PoisonPower })
                 {
                     forecast.PoisonDamage = (forecast.PoisonDamage ?? 0) + damage;
                 }
-                else if (entry.TurnSide == CombatSide.Enemy)
+                else if (damage > 0)
                 {
-                    forecast.EnemyTurnDamage += damage;
-                }
-                else if (isAction)
-                {
-                    forecast.ActionDamage += damage;
-                }
-                else
-                {
-                    forecast.EndTurnDamage += damage;
+                    // Entries arrive in resolution order. Leave -1 for newly applied poison and 0 after native poison.
+                    var order = atOwnerTurnStart && forecast.PoisonDamage is null ? -2 : 0;
+                    var key = new ForecastTiming(entry.TurnSide, entry.TurnPhase, order);
+                    forecast.DamageByTiming[key] = forecast.DamageByTiming.GetValueOrDefault(key) + damage;
                 }
             }
 
             forecast.DoomAmount = detail.DoomAmount ?? forecast.DoomAmount;
-            if (forecast != default)
+            if (forecast is not { DamageByTiming.Count: 0, PoisonDamage: null, DoomAmount: null })
             {
                 Forecasts[target] = forecast;
             }

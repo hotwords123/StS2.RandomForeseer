@@ -7,11 +7,20 @@ using RandomForeseer.Common;
 
 namespace RandomForeseer.InCombat.Simulation;
 
+internal enum CombatPredictionPhase
+{
+    TurnStart,
+    Action,
+    TurnEnd
+}
+
 internal sealed partial class CombatPredictionState(CombatPredictionSimulator simulator, CombatState combatState)
 {
     public CombatState CombatState { get; } = combatState;
 
     public CombatSide CurrentSide { get; set; } = combatState.CurrentSide;
+
+    public CombatPredictionPhase CurrentPhase { get; set; } = CombatPredictionPhase.Action;
 
     private readonly Dictionary<Creature, SimCreatureState> _creatures = [];
 
