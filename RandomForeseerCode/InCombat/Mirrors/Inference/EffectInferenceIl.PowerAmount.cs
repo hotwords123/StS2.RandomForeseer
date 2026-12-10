@@ -149,7 +149,7 @@ internal abstract partial class EffectInferenceIl
             return false;
         }
 
-        if (!TryReadCall(code, ref cursor, _dynamicVarsGetter) || !TryReadReceiver(ref cursor))
+        if (!TryReadDynamicVars(ref cursor))
         {
             return false;
         }

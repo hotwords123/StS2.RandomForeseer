@@ -173,8 +173,8 @@ internal sealed class CombatPredictionProjector
             HandleCreatureKilled,
             settings.CombatDamagePredictionEnabled);
 
-        Register<CombatPredictionCreatureRevivedEntry>(
-            HandleCreatureRevived,
+        Register<CombatPredictionCreatureHealedEntry>(
+            HandleCreatureHealed,
             settings.CombatDamagePredictionEnabled);
     }
 
@@ -401,9 +401,9 @@ internal sealed class CombatPredictionProjector
         return entry;
     }
 
-    private CombatPredictionHistoryEntry? HandleCreatureRevived(CombatPredictionCreatureRevivedEntry entry)
+    private CombatPredictionHistoryEntry? HandleCreatureHealed(CombatPredictionCreatureHealedEntry entry)
     {
-        return _killedCreatures.Remove(entry.Creature) ? entry : null;
+        return entry.WasRevived && _killedCreatures.Remove(entry.Receiver) ? entry : null;
     }
 
     private DamagePrediction BuildDamagePrediction()

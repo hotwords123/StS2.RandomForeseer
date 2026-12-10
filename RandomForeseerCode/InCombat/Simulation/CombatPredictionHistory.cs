@@ -240,9 +240,14 @@ internal sealed class CombatPredictionHistory(CombatPredictionSimulator simulato
         });
     }
 
-    public void CreatureRevived(Creature creature)
+    public void CreatureHealed(Creature receiver, int hpHealed, bool wasRevived)
     {
-        Record(new CombatPredictionCreatureRevivedEntry { Creature = creature });
+        Record(new CombatPredictionCreatureHealedEntry
+        {
+            Receiver = receiver,
+            HpHealed = hpHealed,
+            WasRevived = wasRevived
+        });
     }
 
     public void OrbChanneled(OrbModel orb)

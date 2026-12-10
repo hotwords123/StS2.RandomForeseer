@@ -201,6 +201,9 @@ by the actual increase. A dead Osty keeps the same creature identity and retaine
 resumes as soon as he regains HP. A summon for a player without Osty records incomplete prediction risk. Cards and
 hooks that grant summons must call the simulator command to take part in this damage path.
 
+Healing records the actual HP gained in shadow history. When a heal revives a creature, the damage projection
+clears its lethal marker and retains the damage already dealt in that projection.
+
 | Model | 中文名 | Original effect | Current mirror status |
 | --- | --- | --- | --- |
 | `DieForYouPower` | 为你而死 | Living Osty absorbs powered unblocked attack damage that would hit its owner. | Exact adapter reads shadow Osty liveness. Subsequent hits stop redirecting after simulated death. A living Osty's overkill still passes to the original target through the second AfterOsty pass. |

@@ -27,7 +27,7 @@ resolutions when changed so subsequent plays follow the updated policy.
 
 The inferrer inspects original IL through RitsuLib's `GetOriginalIl()`. Async `OnPlay` methods resolve to their generated `MoveNext` body, and the returned ordered direct call targets form a Type-level classification that the registry caches with its handler. Instance values such as upgrade state, dynamic vars and selected target are resolved only when the cached handler runs.
 
-The general inferrer recognizes four direct templates:
+The general inferrer recognizes these direct templates:
 
 | Candidate | Recognized IL shape | Mirrored behavior |
 | --- | --- | --- |
@@ -35,6 +35,7 @@ The general inferrer recognizes four direct templates:
 | Block | Direct `CreatureCmd.GainBlock` call | Uses `CalculatedBlock` or `Block`. Self-target cards and enemy-targeting attack cards gain block on the owner; `AnyAlly` uses the selected ally; `AllAllies` uses all living player teammates. |
 | Owner draw | A supported `CardPileCmd.Draw` call-site recipe | Draws a fixed one card or the standard `Cards` value for the owner from shadow piles, including shuffle and draw hooks. |
 | Power application | A supported generic `PowerCmd.Apply<T>` call with the card owner as applier and the played card as source | Applies `T` to the owner, the selected creature or the current hittable enemies according to the target argument at that call. |
+| Osty summon | `OstyCmd.Summon(choiceContext, Owner, DynamicVars.Summon.BaseValue, this)` with an unused result | Updates the owner's existing Osty using the amount on the played card's preview. |
 
 Each recognized call contributes a step at its own IL position, including repeated calls of the same kind.
 For power applications, the amount comes from an IL constant or from the exact property or string key read on the preview card's
@@ -60,7 +61,7 @@ used by cards such as `Prepared`. The player slot must end in a `CardModel.Owner
 `fromHandDraw` flag must be false. `DrawWithoutBlockingOnOtherPlayers`, target-player draws, calculated counts and
 nonstandard vars are rejected.
 
-Draw and power applications also require the call site to execute exactly once on every normally completing path
+Draw, power applications and Osty summons also require the call site to execute exactly once on every normally completing path
 through `OnPlay`. The check follows the first entry into an async method and treats a recognized await as
 continuing at its result. A gameplay branch that bypasses the command or a loop that can repeat it excludes
 that call site. For example, the successful-arrow branch of `HobblingShot` guards both debuffs across two
@@ -73,6 +74,10 @@ always applies `NoDrawPower` after iterating the hand. Loops containing awaits s
 the state machine's suspension and resume paths to match the supported shapes.
 Attack and Block retain their direct-call checks.
 The draw argument matcher checks the `Owner` getter without tracing its receiver back to the played card.
+
+The summon matcher covers `Bodyguard`, `Afterlife` and `Reanimate`. It also preserves the summon before Block
+on `PullAggro` and before power application on `NecroMastery`. For `Cleanse` and `Spur`, inference resolves
+the summon itself. Their subsequent card selection and exhaust or additional healing still need exact mirrors.
 
 ## Exact power application mirrors
 

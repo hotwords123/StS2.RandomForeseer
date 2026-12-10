@@ -106,9 +106,14 @@ internal sealed class CombatPredictionCreatureKilledEntry : CombatPredictionHist
     public required bool IsDeathCleanup { get; init; }
 }
 
-internal sealed class CombatPredictionCreatureRevivedEntry : CombatPredictionHistoryEntry
+internal sealed class CombatPredictionCreatureHealedEntry : CombatPredictionHistoryEntry
 {
-    public required Creature Creature { get; init; }
+    public required Creature Receiver { get; init; }
+
+    /// <summary>Actual HP gained after the heal is capped by max HP.</summary>
+    public required int HpHealed { get; init; }
+
+    public required bool WasRevived { get; init; }
 }
 
 internal sealed class CombatPredictionCreatureAttackedEntry : CombatPredictionHistoryEntry

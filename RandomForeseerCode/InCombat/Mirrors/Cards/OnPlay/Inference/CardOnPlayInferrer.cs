@@ -93,7 +93,8 @@ internal sealed partial class CardOnPlayInferrer(HarmonyIlMethodBody body) : Eff
 
         var isDraw = method.DeclaringType == typeof(CardPileCmd) && method.Name == nameof(CardPileCmd.Draw);
         var isPower = method.DeclaringType == typeof(PowerCmd) && method.Name == nameof(PowerCmd.Apply);
-        if ((!isDraw && !isPower) || !Flow.ExecutesOnce(index))
+        var isSummon = method == SummonOstyMethod;
+        if ((!isDraw && !isPower && !isSummon) || !Flow.ExecutesOnce(index))
         {
             return;
         }
@@ -105,6 +106,11 @@ internal sealed partial class CardOnPlayInferrer(HarmonyIlMethodBody body) : Eff
         else if (isPower && TryMatchPowerApplication(index, method, out var power))
         {
             AddPower(index, power);
+        }
+        else if (isSummon && MatchesOwnerSummon(index))
+        {
+            AddStep(index, static (card, context) =>
+                context.Simulator.SummonOsty(card.Owner, card.DynamicVars.Summon.BaseValue));
         }
     }
 

@@ -7,7 +7,6 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
-using STS2RitsuLib.Utils.HarmonyIl;
 
 namespace RandomForeseer.InCombat.Mirrors.Inference;
 
@@ -18,9 +17,6 @@ internal abstract partial class EffectInferenceIl
 
     protected static readonly MethodInfo HittableEnemiesGetter =
         AccessTools.PropertyGetter(typeof(ICombatState), nameof(ICombatState.HittableEnemies));
-
-    protected IReadOnlyList<HarmonyAsyncAwaitSite> AwaitSites =>
-        field ??= HarmonyAsyncIl.FindAwaitSites(Body.Instructions);
 
     private static MethodInfo GetApplyDefinition(Type targetType) =>
         typeof(PowerCmd).GetMethod(
@@ -99,26 +95,5 @@ internal abstract partial class EffectInferenceIl
         }
 
         return true;
-    }
-
-    protected bool DiscardsPowerResult(int call)
-    {
-        var code = Body.Instructions;
-        var next = call + 1;
-        if (next >= code.Count)
-        {
-            return false;
-        }
-
-        if (!Body.IsAsyncStateMachineBody)
-        {
-            // A synchronous override can return the command's Task<T> as its own non-generic Task.
-            return code[next].opcode == OpCodes.Ret;
-        }
-
-        // Statement-form awaits finish with GetResult(); pop. A card like ShowOff instead keeps the returned power.
-        return AwaitSites.Any(site =>
-            site.AwaitableProducerIndex == call && site.GetAwaiterIndex == next &&
-            site.GetResultIndex + 1 < code.Count && code[site.GetResultIndex + 1].opcode == OpCodes.Pop);
     }
 }

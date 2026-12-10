@@ -9,8 +9,7 @@ namespace RandomForeseer.InCombat.Simulation;
 
 internal sealed partial class CombatPredictionSimulator
 {
-    // Mirrors CreatureCmd.Heal's state mutation and HP-change hook without mutating real Creature state.
-    // VFX/SFX, map-point history, waits, and player hook activation on revive are intentionally omitted.
+    /// <summary>Mirrors <see cref="CreatureCmd.Heal"/>.</summary>
     public void Heal(Creature creature, decimal amount)
     {
         if (IsEnding && !creature.IsPlayer)
@@ -19,15 +18,19 @@ internal sealed partial class CombatPredictionSimulator
         }
 
         var creatureState = State.GetCreature(creature);
-        var wasDead = creatureState.IsDead;
+        var oldHp = creatureState.CurrentHp;
         creatureState.Heal(amount);
-        if (wasDead && creatureState.IsAlive)
+        var hpHealed = creatureState.CurrentHp - oldHp;
+        if (hpHealed > 0)
         {
-            History.CreatureRevived(creature);
+            // HealInternal activates live player hooks and raises Creature.Revived. Prediction tracks
+            // the transition through shadow HP and history without changing live subscriptions.
+            History.CreatureHealed(creature, hpHealed, wasRevived: oldHp == 0);
         }
 
         if (amount > 0m)
         {
+            // The vanilla hook receives the requested amount, even when max HP caps the heal.
             HookMirrors.AfterCurrentHpChanged(this, creature, amount);
         }
     }
@@ -35,6 +38,7 @@ internal sealed partial class CombatPredictionSimulator
     /// <summary>Mirrors <see cref="OstyCmd.Summon"/> for an existing Osty.</summary>
     public void SummonOsty(Player summoner, decimal amount)
     {
+        // ModifySummonAmount and AfterSummon have no base-game overrides.
         ArgumentOutOfRangeException.ThrowIfNegative(amount);
         if (amount == 0m)
         {
@@ -49,20 +53,44 @@ internal sealed partial class CombatPredictionSimulator
 
         if (osty.IsAlive)
         {
-            var oldMaxHp = osty.MaxHp;
-            osty.SetMaxHp(oldMaxHp + amount);
-            Heal(osty.Creature, osty.MaxHp - oldMaxHp);
+            GainMaxHp(osty.Creature, amount);
             return;
         }
 
-        osty.SetMaxHp(amount);
-        if (osty.MaxHp == 0)
+        SetMaxHp(osty.Creature, amount);
+        // AfterOstyRevived follows healing. Its only base-game listener, SandpitPower, repositions combat nodes.
+        Heal(osty.Creature, amount);
+    }
+
+    /// <summary>Mirrors <see cref="CreatureCmd.SetMaxHp"/> and returns the actual change in max HP.</summary>
+    public int SetMaxHp(Creature creature, decimal amount)
+    {
+        var state = State.GetCreature(creature);
+        var oldMaxHp = state.MaxHp;
+        var oldHp = state.CurrentHp;
+
+        state.SetMaxHp(Math.Max(0m, amount));
+        var newMaxHp = state.MaxHp;
+        if (state.CurrentHp < oldHp)
         {
-            // CreatureCmd.SetMaxHp invokes Kill if the new maximum rounds down to zero.
-            Kill(osty.Creature);
+            History.HpClamped(creature, oldHp - state.CurrentHp);
         }
 
-        Heal(osty.Creature, amount);
+        if (newMaxHp == 0)
+        {
+            Kill(creature);
+        }
+
+        return newMaxHp - oldMaxHp;
+    }
+
+    /// <summary>Mirrors <see cref="CreatureCmd.GainMaxHp"/>.</summary>
+    public void GainMaxHp(Creature creature, decimal amount)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(amount);
+
+        var gained = SetMaxHp(creature, State.GetCreature(creature).MaxHp + amount);
+        Heal(creature, gained);
     }
 
     /// <summary>Mirrors <see cref="CreatureCmd.LoseMaxHp"/>.</summary>
@@ -82,12 +110,7 @@ internal sealed partial class CombatPredictionSimulator
                 cardPlay: null);
         }
 
-        var hpBeforeClamp = state.CurrentHp;
-        state.SetMaxHp(Math.Max(1m, newMaxHp));
-        if (state.CurrentHp < hpBeforeClamp)
-        {
-            History.HpClamped(creature, hpBeforeClamp - state.CurrentHp);
-        }
+        SetMaxHp(creature, Math.Max(1m, newMaxHp));
     }
 
     /// <summary>Mirrors <see cref="CreatureCmd.Stun(Creature, string?)"/>.</summary>

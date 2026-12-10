@@ -37,12 +37,12 @@ internal sealed partial class CardOnPlayInferrer
 
         cursor--;
         if (!TryReadReceiver(ref cursor) ||
-            !TryReadOwner(ref cursor) ||
+            !TryReadOwnerCreature(ref cursor) ||
             !TryReadPowerAmount(ref cursor, out var amount, out var captureIndex) ||
             !TryReadTarget(ref cursor, multipleTargets, out var target, out var nullableGetter) ||
             !TryReadParameter(ref cursor, 1) ||
             !HasSupportedArgumentFlow(code, cursor + 1, index, nullableGetter) ||
-            !DiscardsPowerResult(index))
+            !DiscardsCommandResult(index))
         {
             return false;
         }
@@ -93,6 +93,6 @@ internal sealed partial class CardOnPlayInferrer
         }
 
         target = PowerTarget.Owner;
-        return TryReadOwner(ref cursor);
+        return TryReadOwnerCreature(ref cursor);
     }
 }

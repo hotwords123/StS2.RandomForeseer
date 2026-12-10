@@ -24,6 +24,9 @@ internal abstract partial class EffectInferenceIl(HarmonyIlMethodBody body, Type
 
     protected EffectControlFlow Flow => field ??= EffectControlFlow.Create(Body);
 
+    protected IReadOnlyList<HarmonyAsyncAwaitSite> AwaitSites =>
+        field ??= HarmonyAsyncIl.FindAwaitSites(Body.Instructions);
+
     // Read backwards through DynamicVarSet.get_<var> (or get_Item) and DynamicVar.get_BaseValue/get_IntValue.
     protected static bool TryReadDynamicVarGetter(
         IReadOnlyList<CodeInstruction> code,
@@ -48,13 +51,14 @@ internal abstract partial class EffectInferenceIl(HarmonyIlMethodBody body, Type
     protected bool TryReadReceiver(ref int cursor) =>
         TryReadInput(ref cursor, 0, "<>4__this");
 
-    // Read this.Owner.Creature backwards, ending just before the model receiver.
-    protected bool TryReadOwner(ref int cursor)
-    {
-        return TryReadCall(Body.Instructions, ref cursor, PlayerCreatureGetter) &&
-            TryReadCall(Body.Instructions, ref cursor, _ownerGetter) &&
-            TryReadReceiver(ref cursor);
-    }
+    protected bool TryReadOwnerPlayer(ref int cursor) =>
+        TryReadCall(Body.Instructions, ref cursor, _ownerGetter) && TryReadReceiver(ref cursor);
+
+    protected bool TryReadOwnerCreature(ref int cursor) =>
+        TryReadCall(Body.Instructions, ref cursor, PlayerCreatureGetter) && TryReadOwnerPlayer(ref cursor);
+
+    protected bool TryReadDynamicVars(ref int cursor) =>
+        TryReadCall(Body.Instructions, ref cursor, _dynamicVarsGetter) && TryReadReceiver(ref cursor);
 
     protected bool TryReadParameter(ref int cursor, int argument) =>
         TryReadInput(ref cursor, argument, Body.SourceMethod.GetParameters()[argument - 1].Name!);
@@ -291,6 +295,27 @@ internal abstract partial class EffectInferenceIl(HarmonyIlMethodBody body, Type
     protected static bool BranchesTo(IReadOnlyList<CodeInstruction> code, int branch, int target)
     {
         return target < code.Count && code[branch].operand is Label label && code[target].labels.Contains(label);
+    }
+
+    protected bool DiscardsCommandResult(int call)
+    {
+        var code = Body.Instructions;
+        var next = call + 1;
+        if (next >= code.Count)
+        {
+            return false;
+        }
+
+        if (!Body.IsAsyncStateMachineBody)
+        {
+            // A synchronous override can return the command's Task<T> as its own non-generic Task.
+            return code[next].opcode == OpCodes.Ret;
+        }
+
+        // Statement-form awaits finish with GetResult(); pop. A card like ShowOff instead keeps the returned power.
+        return AwaitSites.Any(site =>
+            site.AwaitableProducerIndex == call && site.GetAwaiterIndex == next &&
+            site.GetResultIndex + 1 < code.Count && code[site.GetResultIndex + 1].opcode == OpCodes.Pop);
     }
 
     protected static bool IsStraightLine(IReadOnlyList<CodeInstruction> code, int start, int end)

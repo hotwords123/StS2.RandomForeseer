@@ -99,7 +99,7 @@ internal sealed class PotionOnUseInferrer(HarmonyIlMethodBody body) : EffectInfe
             !TryReadPowerTarget(ref cursor, multipleTargets, out var target, out var groupStore) ||
             !TryReadParameter(ref cursor, 1) ||
             !HasSupportedArgumentFlow(code, cursor + 1, index, nullableGetter: -1) ||
-            !DiscardsPowerResult(index) ||
+            !DiscardsCommandResult(index) ||
             (amountStore >= 0 && !Flow.ExecutesOnce(amountStore)) ||
             (groupStore >= 0 && !Flow.ExecutesOnce(groupStore)))
         {
@@ -146,7 +146,7 @@ internal sealed class PotionOnUseInferrer(HarmonyIlMethodBody body) : EffectInfe
             return static context => context.Target;
         }
 
-        return TryReadOwner(ref cursor) ? static context => context.Potion.Owner.Creature : null;
+        return TryReadOwnerCreature(ref cursor) ? static context => context.Potion.Owner.Creature : null;
     }
 
     private bool TryReadPowerTarget(ref int cursor, bool multipleTargets, out Target target, out int groupStore)
@@ -165,7 +165,7 @@ internal sealed class PotionOnUseInferrer(HarmonyIlMethodBody body) : EffectInfe
         }
 
         target = Target.Owner;
-        return TryReadOwner(ref cursor);
+        return TryReadOwnerCreature(ref cursor);
     }
 
     private bool TryReadHittableEnemies(ref int cursor)
@@ -186,7 +186,7 @@ internal sealed class PotionOnUseInferrer(HarmonyIlMethodBody body) : EffectInfe
     private bool TryReadOwnerProducer(ref int cursor)
     {
         var load = cursor;
-        if (!TryReadOwner(ref load))
+        if (!TryReadOwnerCreature(ref load))
         {
             return false;
         }
@@ -206,7 +206,7 @@ internal sealed class PotionOnUseInferrer(HarmonyIlMethodBody body) : EffectInfe
         var load = cursor;
         var store = FindLocalStore(code, local);
         var producer = store - 1;
-        if (store < 0 || store >= cursor || !TryReadOwner(ref producer) ||
+        if (store < 0 || store >= cursor || !TryReadOwnerCreature(ref producer) ||
             !IsStraightLine(code, producer + 1, store) ||
             !Flow.ExecutesOnce(store) ||
             (Body.IsAsyncStateMachineBody &&
