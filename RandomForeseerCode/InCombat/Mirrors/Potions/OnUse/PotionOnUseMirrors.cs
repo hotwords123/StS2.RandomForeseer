@@ -22,12 +22,18 @@ internal static class PotionOnUseMirrors
 
     private static readonly Registry Registry = CreateRegistry();
 
+    public static bool AllowInference
+    {
+        get => Registry.AllowInference;
+        set => Registry.AllowInference = value;
+    }
+
     /// <summary>
-    /// Returns whether the potion's exact runtime type has a registered handler without opening a trace or recording risk.
+    /// Returns whether the potion has an explicit or inferred handler without opening a trace or recording risk.
     /// </summary>
     public static bool CanMirror(PotionModel potion)
     {
-        return Registry.HasRegisteredHandler(potion);
+        return Registry.HasExecutableHandler(potion);
     }
 
     public static bool IsOnUseInvocation(PredictionInvocation invocation)
@@ -35,7 +41,7 @@ internal static class PotionOnUseMirrors
         return ReferenceEquals(invocation.Method, OnUse.BaseMethod);
     }
 
-    /// <summary>Invokes the exact registered handler inside a potion <see cref="PotionModel.OnUse"/> method frame.</summary>
+    /// <summary>Invokes the resolved handler inside a potion <see cref="PotionModel.OnUse"/> method frame.</summary>
     /// <remarks>
     /// Unsupported gameplay overrides record <see cref="PredictionRiskReason.MethodNotMirrored"/> risk through the
     /// supplied simulator.
@@ -87,6 +93,8 @@ internal static class PotionOnUseMirrors
         registry.Register<EssenceOfDarkness>(OrbPotionMirrors.EssenceOfDarknessOnUse);
 
         registry.Register<FairyInABottle>(HealPotionMirrors.FairyInABottleOnUse);
+
+        registry.RegisterInferrer(PotionOnUseInferrer.Infer);
 
         return registry;
     }

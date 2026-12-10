@@ -8,7 +8,7 @@ The game calls `PotionModel.OnUse(PlayerChoiceContext, Creature?)` through `Poti
 
 ## Prediction entry
 
-Combat potion previews require an explicit `OnUse` handler. After target validation, the simulator removes the potion from its prediction-owned belt and runs the effect between the [potion-use hooks](../hooks/potion-use-hooks.md). Pair the returned `PredictionActionKind.PotionUse` frame with the same simulator's history. Fairy in a Bottle enters this sequence through death prevention.
+Combat potion previews use an explicit `OnUse` handler or one inferred from the potion effect. After target validation, the simulator removes the potion from its prediction-owned belt and runs the effect between the [potion-use hooks](../hooks/potion-use-hooks.md). Pair the returned `PredictionActionKind.PotionUse` frame with the same simulator's history. Fairy in a Bottle enters this sequence through death prevention.
 
 ## Implemented handlers
 
@@ -35,6 +35,14 @@ Combat potion previews require an explicit `OnUse` handler. After target validat
 `CardGenerationPotionMirrors.Generate` is shared by combat OnUse simulation and out-of-combat unfair previews so card pools, RNG order and card mutations have one implementation; `AddsToHand` tells the combat adapter whether to record choice options or add every result through generated-card history and hooks.
 
 Entropic Brew previews allowed potions through the same procurement path as Alchemize. When the belt is full, Entropic Brew uses a separate RNG copy to preview what could fill slots freed before use. If procurement fails while a slot is open, the tooltip shows only the potions actually added.
+
+## Power application inference
+
+`InferPotionOnUseEffectsEnabled` controls inference for potions without an explicit handler. The registry caches the result by runtime type. It evaluates the current potion's dynamic vars and target during use and marks the preview with the usual inference risk.
+
+The inferrer reads the original method body using the same IL and control-flow utilities as [card inference](card-on-play.md#general-inference). It accepts direct `PowerCmd.Apply<T>` calls that execute exactly once and discard the command result. It replays the calls in IL order against the selected creature, potion owner or hittable enemies, preserving captured amounts and enemy lists. The applier can be the potion owner, the selected target (which may be null), or an explicit null. The call uses a null card source and either boolean constant for `silent`.
+
+Each call is matched independently. When at least one power application matches, the preview replays the supported applications and skips other effects. For example, Ship in a Bottle previews the selected player's next-turn Block power. Its immediate Block gain is skipped, so the enemy-turn forecast can overestimate damage. A potion with no matching calls receives no inferred handler.
 
 ## Unsupported and intentionally omitted behavior
 

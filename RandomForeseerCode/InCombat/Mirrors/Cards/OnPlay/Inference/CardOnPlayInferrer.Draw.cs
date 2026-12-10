@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using STS2RitsuLib.Utils.HarmonyIl;
 
@@ -12,12 +13,17 @@ using CardOnPlayAction = Action<CardModel, CardOnPlayMirrorContext>;
 
 internal sealed partial class CardOnPlayInferrer
 {
+    private static readonly MethodInfo CardOwnerGetter =
+        AccessTools.PropertyGetter(typeof(CardModel), nameof(CardModel.Owner));
+    private static readonly MethodInfo CardsGetter =
+        AccessTools.PropertyGetter(typeof(DynamicVarSet), nameof(DynamicVarSet.Cards));
+
     internal bool TryMatchOwnerDraw(
         int callIndex,
         MethodInfo method,
         [NotNullWhen(true)] out CardOnPlayAction? action)
     {
-        var instructions = body.Instructions;
+        var instructions = Body.Instructions;
         action = null;
         var parameters = method.GetParameters();
         // Typical two-argument form (receiver/context loads omitted):

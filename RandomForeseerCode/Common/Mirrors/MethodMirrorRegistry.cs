@@ -154,6 +154,12 @@ internal sealed class MethodMirrorRegistry<TBase, TContext>(MirrorMethodSpec met
                result.Kind is MirrorDispatchKind.Handled;
     }
 
+    /// <summary>Returns whether the receiver has an explicit or inferred handler.</summary>
+    public bool HasExecutableHandler(TBase receiver)
+    {
+        return Lookup(receiver.GetType()).Kind is MirrorDispatchKind.Handled or MirrorDispatchKind.Inferred;
+    }
+
     /// <summary>
     /// Invokes only an explicit registration for the receiver or its override, without resolving inference or unsupported fallbacks.
     /// </summary>

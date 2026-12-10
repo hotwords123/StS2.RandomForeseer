@@ -86,6 +86,7 @@ internal sealed class ModSettings
 
     // Resolution scope
     public bool InferCardOnPlayEffectsEnabled { get; set; } = true;
+    public bool InferPotionOnUseEffectsEnabled { get; set; } = true;
     public bool ChainedCardEffectPredictionEnabled { get; set; } = true;
     public bool RandomTargetPredictionEnabled { get; set; } = true;
 

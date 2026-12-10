@@ -3,27 +3,29 @@ using System.Reflection.Emit;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
-using MegaCrit.Sts2.Core.Models;
 using STS2RitsuLib.Utils.HarmonyIl;
 
-namespace RandomForeseer.InCombat.Mirrors.Cards.OnPlay.Inference;
+namespace RandomForeseer.InCombat.Mirrors.Inference;
 
-internal sealed partial class CardOnPlayInferrer
+internal abstract partial class EffectInferenceIl(HarmonyIlMethodBody body, Type modelType)
 {
-    private static readonly MethodInfo CardOwnerGetter =
-        AccessTools.PropertyGetter(typeof(CardModel), nameof(CardModel.Owner));
+    private readonly MethodInfo _ownerGetter = AccessTools.PropertyGetter(modelType, "Owner");
+    private readonly MethodInfo _dynamicVarsGetter = AccessTools.PropertyGetter(modelType, "DynamicVars");
+
     private static readonly MethodInfo PlayerCreatureGetter =
         AccessTools.PropertyGetter(typeof(Player), nameof(Player.Creature));
-    private static readonly MethodInfo CardsGetter =
-        AccessTools.PropertyGetter(typeof(DynamicVarSet), nameof(DynamicVarSet.Cards));
     private static readonly MethodInfo BaseValueGetter =
         AccessTools.PropertyGetter(typeof(DynamicVar), nameof(DynamicVar.BaseValue));
     private static readonly MethodInfo IntValueGetter =
         AccessTools.PropertyGetter(typeof(DynamicVar), nameof(DynamicVar.IntValue));
-    private static readonly MethodInfo DecimalFromInt = typeof(decimal).GetMethod("op_Implicit", [typeof(int)])!;
+    protected static readonly MethodInfo DecimalFromInt = typeof(decimal).GetMethod("op_Implicit", [typeof(int)])!;
+
+    protected HarmonyIlMethodBody Body { get; } = body;
+
+    protected EffectControlFlow Flow => field ??= EffectControlFlow.Create(Body);
 
     // Read backwards through DynamicVarSet.get_<var> (or get_Item) and DynamicVar.get_BaseValue/get_IntValue.
-    private static bool TryReadDynamicVarGetter(
+    protected static bool TryReadDynamicVarGetter(
         IReadOnlyList<CodeInstruction> code,
         ref int cursor,
         Type valueType,
@@ -43,21 +45,21 @@ internal sealed partial class CardOnPlayInferrer
         return true;
     }
 
-    private bool TryReadCard(ref int cursor) =>
+    protected bool TryReadReceiver(ref int cursor) =>
         TryReadInput(ref cursor, 0, "<>4__this");
 
-    // Read this.Owner.Creature backwards, ending just before the card receiver.
-    private bool TryReadOwner(ref int cursor)
+    // Read this.Owner.Creature backwards, ending just before the model receiver.
+    protected bool TryReadOwner(ref int cursor)
     {
-        return TryReadCall(body.Instructions, ref cursor, PlayerCreatureGetter) &&
-            TryReadCall(body.Instructions, ref cursor, CardOwnerGetter) &&
-            TryReadCard(ref cursor);
+        return TryReadCall(Body.Instructions, ref cursor, PlayerCreatureGetter) &&
+            TryReadCall(Body.Instructions, ref cursor, _ownerGetter) &&
+            TryReadReceiver(ref cursor);
     }
 
-    private bool TryReadParameter(ref int cursor, int argument) =>
-        TryReadInput(ref cursor, argument, body.SourceMethod.GetParameters()[argument - 1].Name!);
+    protected bool TryReadParameter(ref int cursor, int argument) =>
+        TryReadInput(ref cursor, argument, Body.SourceMethod.GetParameters()[argument - 1].Name!);
 
-    /// <summary>Consumes an OnPlay input backwards, recognizing a direct argument load or its async
+    /// <summary>Consumes an original method input backwards, recognizing a direct argument load or its async
     /// state-machine capture, including a capture cached in a prologue local.</summary>
     private bool TryReadInput(ref int cursor, int argument, string captureName)
     {
@@ -66,8 +68,8 @@ internal sealed partial class CardOnPlayInferrer
             return false;
         }
 
-        var code = body.Instructions;
-        if (!body.IsAsyncStateMachineBody)
+        var code = Body.Instructions;
+        if (!Body.IsAsyncStateMachineBody)
         {
             if (!LoadsArgument(code[cursor], argument) ||
                 code.Any(instruction =>
@@ -81,7 +83,7 @@ internal sealed partial class CardOnPlayInferrer
             return true;
         }
 
-        var capture = AccessTools.DeclaredField(body.BodyMethod.DeclaringType, captureName);
+        var capture = AccessTools.DeclaredField(Body.BodyMethod.DeclaringType, captureName);
         if (capture is null || code.Any(instruction =>
             (instruction.opcode == OpCodes.Stfld || instruction.opcode == OpCodes.Ldflda) &&
             Equals(instruction.operand, capture)))
@@ -109,7 +111,7 @@ internal sealed partial class CardOnPlayInferrer
     // Verify the local loaded at this site still holds the input copied before async state dispatch.
     private bool IsPrologueCaptureLocal(int load, FieldInfo capture, int local)
     {
-        var code = body.Instructions;
+        var code = Body.Instructions;
         var start = 0;
         while (start < load && code[start].opcode == OpCodes.Nop)
         {
@@ -122,7 +124,7 @@ internal sealed partial class CardOnPlayInferrer
         if (start + 2 >= load || !LoadsArgument(code[start], 0) ||
             code[start + 1].opcode != OpCodes.Ldfld ||
             code[start + 1].operand is not FieldInfo { Name: "<>1__state" } state ||
-            state.DeclaringType != body.BodyMethod.DeclaringType ||
+            state.DeclaringType != Body.BodyMethod.DeclaringType ||
             !HarmonyIl.TryGetLocalStoreIndex(code[start + 2], out var stateLocal) || stateLocal == local)
         {
             return false;
@@ -174,7 +176,7 @@ internal sealed partial class CardOnPlayInferrer
 
     /// <summary>Returns the instruction index of the sole store to this local, or -1 if it has no unique
     /// store or its address is taken. An address could be used to write the local indirectly.</summary>
-    private static int FindLocalStore(IReadOnlyList<CodeInstruction> code, int local)
+    protected static int FindLocalStore(IReadOnlyList<CodeInstruction> code, int local)
     {
         var store = -1;
         for (var i = 0; i < code.Count; i++)
@@ -200,19 +202,30 @@ internal sealed partial class CardOnPlayInferrer
 
     /// <summary>Finds the sole stfld for a local lifted into the async state machine. Returns -1 for an
     /// unrecognized field or when its uses include anything other than reads and a single direct store.</summary>
-    private int FindLiftedFieldStore(FieldInfo field)
+    protected int FindLiftedFieldStore(FieldInfo field, bool allowCompletionClear = false)
     {
-        if (!body.IsAsyncStateMachineBody || field.DeclaringType != body.BodyMethod.DeclaringType ||
+        if (!Body.IsAsyncStateMachineBody || field.DeclaringType != Body.BodyMethod.DeclaringType ||
             !field.Name.StartsWith('<') || !field.Name.Contains(">5__", StringComparison.Ordinal))
         {
             return -1;
         }
 
-        var code = body.Instructions;
+        var code = Body.Instructions;
         var store = -1;
         for (var i = 0; i < code.Count; i++)
         {
             if (!Equals(code[i].operand, field) || code[i].opcode == OpCodes.Ldfld)
+            {
+                continue;
+            }
+
+            // Roslyn clears lifted references after setting the state machine to its terminal state.
+            if (allowCompletionClear && code[i].opcode == OpCodes.Stfld && i >= 5 &&
+                code[i - 1].opcode == OpCodes.Ldnull && LoadsArgument(code[i - 2], 0) &&
+                code[i - 3].opcode == OpCodes.Stfld &&
+                code[i - 3].operand is FieldInfo { Name: "<>1__state" } state &&
+                state.DeclaringType == field.DeclaringType &&
+                HarmonyIl.LoadsInt32(code[i - 4], -2) && LoadsArgument(code[i - 5], 0))
             {
                 continue;
             }
@@ -228,7 +241,7 @@ internal sealed partial class CardOnPlayInferrer
         return store;
     }
 
-    private static decimal? ReadDecimalConstant(IReadOnlyList<CodeInstruction> code, int index)
+    protected static decimal? ReadDecimalConstant(IReadOnlyList<CodeInstruction> code, int index)
     {
         if (index < 0 || code[index].opcode != OpCodes.Ldsfld ||
             code[index].operand is not FieldInfo field || field.DeclaringType != typeof(decimal))
@@ -245,10 +258,10 @@ internal sealed partial class CardOnPlayInferrer
         };
     }
 
-    private static bool Calls(IReadOnlyList<CodeInstruction> code, int index, MethodInfo expectedMethod) =>
+    protected static bool Calls(IReadOnlyList<CodeInstruction> code, int index, MethodInfo expectedMethod) =>
         index >= 0 && HarmonyIl.TryGetCalledMethod(code[index], out var method) && method == expectedMethod;
 
-    private static bool TryReadCall(IReadOnlyList<CodeInstruction> code, ref int cursor, MethodInfo expectedMethod)
+    protected static bool TryReadCall(IReadOnlyList<CodeInstruction> code, ref int cursor, MethodInfo expectedMethod)
     {
         if (!Calls(code, cursor, expectedMethod))
         {
@@ -270,17 +283,17 @@ internal sealed partial class CardOnPlayInferrer
         return instruction.opcode == OpCodes.Ldfld && Equals(instruction.operand, capture);
     }
 
-    private static bool LoadsArgument(CodeInstruction instruction, int index)
+    protected static bool LoadsArgument(CodeInstruction instruction, int index)
     {
         return HarmonyIl.TryGetArgumentIndex(instruction, out var actualIndex) && actualIndex == index;
     }
 
-    private static bool BranchesTo(IReadOnlyList<CodeInstruction> code, int branch, int target)
+    protected static bool BranchesTo(IReadOnlyList<CodeInstruction> code, int branch, int target)
     {
         return target < code.Count && code[branch].operand is Label label && code[target].labels.Contains(label);
     }
 
-    private static bool IsStraightLine(IReadOnlyList<CodeInstruction> code, int start, int end)
+    protected static bool IsStraightLine(IReadOnlyList<CodeInstruction> code, int start, int end)
     {
         // An interior label could carry an operand produced by a different arm of a conditional expression.
         for (var i = start; i <= end; i++)

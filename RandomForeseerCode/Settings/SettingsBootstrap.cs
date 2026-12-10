@@ -195,6 +195,10 @@ internal static class SettingsBootstrap
                     SettingsUiBindings.PotionPredictionEnabled.Read() ||
                     SettingsUiBindings.EndTurnPredictionEnabled.Read())
                 .AddToggle("infer_card_on_play_effects_enabled", SettingsUiBindings.InferCardOnPlayEffectsEnabled)
+                .AddToggle("infer_potion_on_use_effects_enabled", SettingsUiBindings.InferPotionOnUseEffectsEnabled)
+                .WithEntryEnabledWhen(
+                    "infer_potion_on_use_effects_enabled",
+                    () => SettingsUiBindings.PotionPredictionEnabled.Read())
                 .AddToggle("chained_card_effect_prediction_enabled", SettingsUiBindings.ChainedCardEffectPredictionEnabled)
                 .WithEntryEnabledWhen(
                     "chained_card_effect_prediction_enabled",

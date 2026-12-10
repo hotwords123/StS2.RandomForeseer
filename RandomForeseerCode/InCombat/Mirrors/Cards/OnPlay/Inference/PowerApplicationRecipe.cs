@@ -1,5 +1,6 @@
 using System.Reflection;
 using MegaCrit.Sts2.Core.Models;
+using RandomForeseer.InCombat.Mirrors.Inference;
 
 namespace RandomForeseer.InCombat.Mirrors.Cards.OnPlay.Inference;
 
@@ -8,13 +9,6 @@ internal enum PowerTarget
     Owner,
     Selected,
     HittableEnemies
-}
-
-internal readonly record struct PowerAmount(Func<CardModel, decimal> Read)
-{
-    public PowerAmount(decimal constant) : this(_ => constant)
-    {
-    }
 }
 
 internal sealed record PowerApplicationRecipe(

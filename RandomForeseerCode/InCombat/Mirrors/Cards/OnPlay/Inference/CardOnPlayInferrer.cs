@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Models;
 using RandomForeseer.Common;
+using RandomForeseer.InCombat.Mirrors.Inference;
 using RandomForeseer.Telemetry;
 using STS2RitsuLib.Utils.HarmonyIl;
 
@@ -13,14 +14,12 @@ using CardOnPlayAction = Action<CardModel, CardOnPlayMirrorContext>;
 /// <summary>
 /// Infers simple, directly invoked vanilla command templates from an unregistered <see cref="CardModel.OnPlay" />.
 /// </summary>
-internal sealed partial class CardOnPlayInferrer(HarmonyIlMethodBody body)
+internal sealed partial class CardOnPlayInferrer(HarmonyIlMethodBody body) : EffectInferenceIl(body, typeof(CardModel))
 {
     private delegate void PlayStep(CardModel card, CardOnPlayMirrorContext context, decimal[] captures);
 
     private readonly List<(int Index, PlayStep Run)> _steps = [];
     private readonly Dictionary<int, int> _captureSlots = [];
-
-    private OnPlayControlFlow Flow => field ??= OnPlayControlFlow.Create(body);
 
     public static CardOnPlayAction? Infer(Type runtimeType, MethodInfo overrideMethod)
     {
@@ -51,9 +50,9 @@ internal sealed partial class CardOnPlayInferrer(HarmonyIlMethodBody body)
 
     private CardOnPlayAction? BuildAction()
     {
-        for (var i = 0; i < body.Instructions.Count; i++)
+        for (var i = 0; i < Body.Instructions.Count; i++)
         {
-            if (HarmonyIl.TryGetCalledMethod(body.Instructions[i], out var method))
+            if (HarmonyIl.TryGetCalledMethod(Body.Instructions[i], out var method))
             {
                 MatchCall(i, method);
             }
@@ -127,11 +126,12 @@ internal sealed partial class CardOnPlayInferrer(HarmonyIlMethodBody body)
             {
                 slot = _captureSlots.Count;
                 _captureSlots.Add(power.CaptureIndex, slot);
-                _steps.Add((power.CaptureIndex, (card, _, captures) => captures[slot] = read(card)));
+                _steps.Add((power.CaptureIndex, (card, _, captures) => captures[slot] = read(card.DynamicVars)));
             }
         }
 
         var apply = power.BindApply();
-        _steps.Add((index, (card, context, captures) => apply(context, slot < 0 ? read(card) : captures[slot])));
+        _steps.Add((index, (card, context, captures) =>
+            apply(context, slot < 0 ? read(card.DynamicVars) : captures[slot])));
     }
 }

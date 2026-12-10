@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.Nodes.Rooms;
 using RandomForeseer.Data;
 using RandomForeseer.InCombat.Controllers;
 using RandomForeseer.InCombat.Mirrors.Cards.OnPlay;
+using RandomForeseer.InCombat.Mirrors.Potions.OnUse;
 using RandomForeseer.InCombat.UI;
 using RandomForeseer.OutOfCombat;
 using STS2RitsuLib.Settings;
@@ -42,7 +43,7 @@ internal static class PredictionSettingsController
             return;
         }
 
-        SyncInferenceSetting();
+        SyncInferenceSettings();
         ModSettingsBindingWriteEvents.ValueWritten += OnValueWritten;
         _isRegistered = true;
     }
@@ -62,9 +63,10 @@ internal static class PredictionSettingsController
             RunSafely(FurCoatMapPrediction.RefreshOpenMap);
         }
 
-        if (ReferenceEquals(binding, SettingsUiBindings.InferCardOnPlayEffectsEnabled))
+        if (ReferenceEquals(binding, SettingsUiBindings.InferCardOnPlayEffectsEnabled) ||
+            ReferenceEquals(binding, SettingsUiBindings.InferPotionOnUseEffectsEnabled))
         {
-            RunSafely(SyncInferenceSetting);
+            RunSafely(SyncInferenceSettings);
         }
         else if (ReferenceEquals(binding, SettingsUiBindings.PredictBaseGameCardsOnly))
         {
@@ -100,9 +102,11 @@ internal static class PredictionSettingsController
         }
     }
 
-    private static void SyncInferenceSetting()
+    private static void SyncInferenceSettings()
     {
-        CardOnPlayMirrors.AllowInference = ModData.Settings.InferCardOnPlayEffectsEnabled;
+        var settings = ModData.Settings;
+        CardOnPlayMirrors.AllowInference = settings.InferCardOnPlayEffectsEnabled;
+        PotionOnUseMirrors.AllowInference = settings.InferPotionOnUseEffectsEnabled;
     }
 
     private static void RunSafely(Action applyChange)

@@ -4,15 +4,15 @@ using System.Runtime.CompilerServices;
 using HarmonyLib;
 using STS2RitsuLib.Utils.HarmonyIl;
 
-namespace RandomForeseer.InCombat.Mirrors.Cards.OnPlay.Inference;
+namespace RandomForeseer.InCombat.Mirrors.Inference;
 
 /// <summary>
-/// Models normal control flow for one complete OnPlay invocation, including continuations
+/// Models normal control flow for one complete gameplay method invocation, including continuations
 /// that the compiler puts in separate invocations of the async state machine's MoveNext.
 /// </summary>
-internal sealed class OnPlayControlFlow
+internal sealed class EffectControlFlow
 {
-    private static readonly OnPlayControlFlow Unsupported = new([], [], [], -1);
+    private static readonly EffectControlFlow Unsupported = new([], [], [], -1);
 
     // Queries use original IL instruction indices. Edges, exits and entry all use basic block indices.
     // Instructions in one block execute in sequence and therefore share a visit count.
@@ -21,7 +21,7 @@ internal sealed class OnPlayControlFlow
     private readonly HashSet<int> _normalExits;
     private readonly int _entryBlock;
 
-    private OnPlayControlFlow(
+    private EffectControlFlow(
         IReadOnlyList<int> instructionBlocks,
         int[][] successors,
         HashSet<int> normalExits,
@@ -37,7 +37,7 @@ internal sealed class OnPlayControlFlow
     /// Builds the graph once for all candidate call sites in this method. If a branch target
     /// or await cannot be modeled, all queries on the returned graph yield false.
     /// </summary>
-    public static OnPlayControlFlow Create(HarmonyIlMethodBody body)
+    public static EffectControlFlow Create(HarmonyIlMethodBody body)
     {
         var graph = HarmonyIlControlFlowGraph.Build(body);
         if (!graph.IsComplete || graph.Blocks.Count == 0)
@@ -63,7 +63,7 @@ internal sealed class OnPlayControlFlow
 
         var methodBuilder = typeof(AsyncTaskMethodBuilder);
         // MoveNext returns both when it suspends and when it finishes. Only builder.SetResult()
-        // completes OnPlay normally. Each builder.Await[Unsafe]OnCompleted must have a resume edge.
+        // completes the method normally. Each builder.Await[Unsafe]OnCompleted must have a resume edge.
         HashSet<int> normalExits = [];
         HashSet<int> suspendCalls = [];
         for (var i = 0; i < code.Count; i++)

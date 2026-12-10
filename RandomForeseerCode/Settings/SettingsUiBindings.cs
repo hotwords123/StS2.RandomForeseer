@@ -148,6 +148,9 @@ internal static class SettingsUiBindings
     public static IModSettingsValueBinding<bool> InferCardOnPlayEffectsEnabled { get; } =
         Binding(s => s.InferCardOnPlayEffectsEnabled, (s, v) => s.InferCardOnPlayEffectsEnabled = v);
 
+    public static IModSettingsValueBinding<bool> InferPotionOnUseEffectsEnabled { get; } =
+        Binding(s => s.InferPotionOnUseEffectsEnabled, (s, v) => s.InferPotionOnUseEffectsEnabled = v);
+
     public static IModSettingsValueBinding<bool> ChainedCardEffectPredictionEnabled { get; } =
         Binding(s => s.ChainedCardEffectPredictionEnabled, (s, v) => s.ChainedCardEffectPredictionEnabled = v);
 

@@ -1,12 +1,18 @@
 using System.Reflection;
 using System.Reflection.Emit;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
-using MegaCrit.Sts2.Core.Models;
 using STS2RitsuLib.Utils.HarmonyIl;
 
-namespace RandomForeseer.InCombat.Mirrors.Cards.OnPlay.Inference;
+namespace RandomForeseer.InCombat.Mirrors.Inference;
 
-internal sealed partial class CardOnPlayInferrer
+internal readonly record struct PowerAmount(Func<DynamicVarSet, decimal> Read)
+{
+    public PowerAmount(decimal constant) : this(_ => constant)
+    {
+    }
+}
+
+internal abstract partial class EffectInferenceIl
 {
     private static readonly MethodInfo DecimalNegate =
         typeof(decimal).GetMethod("op_UnaryNegation", [typeof(decimal)])!;
@@ -15,12 +21,12 @@ internal sealed partial class CardOnPlayInferrer
     /// Reads the amount expression backwards. A capture index identifies the original store, which the caller
     /// must verify runs before the application and use as the snapshot point.
     /// </summary>
-    private bool TryReadPowerAmount(
+    protected bool TryReadPowerAmount(
         ref int cursor,
         out PowerAmount amount,
         out int captureIndex)
     {
-        var code = body.Instructions;
+        var code = Body.Instructions;
         var valueEnd = cursor;
         var type = ReadValueType(code, ref valueEnd, typeof(decimal));
         var load = valueEnd;
@@ -41,7 +47,7 @@ internal sealed partial class CardOnPlayInferrer
         var beforeLoad = load - 1;
         var isLiftedField = false;
         if (HarmonyIl.TryGetLocalLoadIndex(code[load], out var local) &&
-            body.BodyMethod.GetMethodBody()?.LocalVariables[local].LocalType == type)
+            Body.BodyMethod.GetMethodBody()?.LocalVariables[local].LocalType == type)
         {
             captureIndex = FindLocalStore(code, local);
             // A regular local only survives within the same invocation of MoveNext. A branch or a second
@@ -99,7 +105,7 @@ internal sealed partial class CardOnPlayInferrer
         Type type,
         out PowerAmount amount)
     {
-        var code = body.Instructions;
+        var code = Body.Instructions;
         amount = default;
         if (cursor < 0)
         {
@@ -143,22 +149,20 @@ internal sealed partial class CardOnPlayInferrer
             return false;
         }
 
-        if (cursor < 0 || !HarmonyIl.TryGetCalledMethod(code[cursor--], out var setGetter) ||
-            setGetter.DeclaringType != typeof(CardModel) || setGetter.Name != $"get_{nameof(CardModel.DynamicVars)}" ||
-            !TryReadCard(ref cursor))
+        if (!TryReadCall(code, ref cursor, _dynamicVarsGetter) || !TryReadReceiver(ref cursor))
         {
             return false;
         }
 
         if (negate)
         {
-            amount = new(card => -readVar(card.DynamicVars).BaseValue);
+            amount = new(vars => -readVar(vars).BaseValue);
         }
         else
         {
             amount = type == typeof(int)
-                ? new(card => readVar(card.DynamicVars).IntValue)
-                : new(card => readVar(card.DynamicVars).BaseValue);
+                ? new(vars => readVar(vars).IntValue)
+                : new(vars => readVar(vars).BaseValue);
         }
 
         return true;
