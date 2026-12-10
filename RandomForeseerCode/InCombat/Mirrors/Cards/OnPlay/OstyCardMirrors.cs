@@ -54,6 +54,19 @@ internal static class OstyCardMirrors
         }
     }
 
+    public static void SacrificeOnPlay(Sacrifice card, CardOnPlayMirrorContext context)
+    {
+        if (context.State.GetOsty(card.Owner) is not { IsAlive: true } osty)
+        {
+            return;
+        }
+
+        var vars = card.DynamicVars;
+        var block = vars.CalculationBase.BaseValue + vars.CalculationExtra.BaseValue * (3m * osty.MaxHp);
+        context.Simulator.Kill(osty.Creature, cardSource: context.Card);
+        context.GainBlock(card.Owner.Creature, block, vars.CalculatedBlock.Props);
+    }
+
     public static void SpurOnPlay(Spur card, CardOnPlayMirrorContext context)
     {
         context.Simulator.SummonOsty(card.Owner, card.DynamicVars.Summon.BaseValue);

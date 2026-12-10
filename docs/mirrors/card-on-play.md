@@ -78,13 +78,14 @@ The draw argument matcher checks the `Owner` getter without tracing its receiver
 The Summon matcher covers `Bodyguard`, `Afterlife` and `Reanimate`. It also preserves the Summon before Block
 on `PullAggro` and before power application on `NecroMastery`.
 
-## Exact Osty Summon mirrors
+## Osty card effects
 
 | Card | Prediction behavior |
 | --- | --- |
 | `Cleanse` / 洁净 | Summons, then exhausts the only card in the owner's draw pile. An empty pile needs no choice. With multiple cards, prediction records an unresolved choice and leaves the pile intact. |
 | `Dirge` / 挽歌 | Resolves energy X once and summons X times, then inserts X Souls at random positions in the draw pile. Upgraded Dirge upgrades the Souls before insertion. |
 | `LegionOfBone` / 骸骨军团 | Snapshots the living players and summons for each in combat order. |
+| `Sacrifice` / 牺牲 | With a living Osty, calculates Block from three times his predicted max HP, kills him, then grants the saved amount through the normal Block hooks. |
 | `Spur` / 增生 | Summons, then heals the owner's existing Osty by the card's Heal value, capped at the updated max HP. |
 
 ## Exact power application mirrors

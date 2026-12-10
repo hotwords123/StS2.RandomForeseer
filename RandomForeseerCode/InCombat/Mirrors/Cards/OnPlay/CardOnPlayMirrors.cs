@@ -76,6 +76,7 @@ internal static class CardOnPlayMirrors
         registry.Register<Cleanse>(OstyCardMirrors.CleanseOnPlay);
         registry.Register<Dirge>(OstyCardMirrors.DirgeOnPlay);
         registry.Register<LegionOfBone>(OstyCardMirrors.LegionOfBoneOnPlay);
+        registry.Register<Sacrifice>(OstyCardMirrors.SacrificeOnPlay);
         registry.Register<Spur>(OstyCardMirrors.SpurOnPlay);
 
         registry.Register<ChoFirm>(BlockCardMirrors.ChoFirmOnPlay);
