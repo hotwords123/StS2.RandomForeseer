@@ -22,10 +22,12 @@ Combat potion previews use an explicit `OnUse` handler or one inferred from the 
 | Damage | `FirePotion`, `PotionShapedRock` | Damages the selected creature using the potion's damage amount and flags. |
 | Damage | `ExplosiveAmpoule`, `FoulPotion` | The ampoule damages hittable enemies. Foul Potion's combat use damages all non-pet creatures, including players. |
 | Block | `BlockPotion`, `Fortifier` | Runs Block gain hooks for the selected player. Fortifier gains twice that player's current simulated Block. The updated Block carries into the enemy-turn damage preview. |
+| Block | `ShipInABottle` | Grants Block to the selected player, then applies `BlockNextTurnPower` to that player using the potion's Block value. |
+| Energy | `RadiantTincture` | Grants energy to the selected player, then applies `RadiancePower` for future energy gains. |
 | Death prevention | `FairyInABottle` | Restores 30% of the owner's predicted maximum HP, with a minimum heal of 1, after the death prevention hook consumes the potion. |
 | Draw-pile autoplay | `DistilledChaos` | Selects cards from the top of the shadow draw pile, records each direct autoplay entry and executes each supported child card through the shared nested card-play path. |
 | Draw | `BottledPotential` | Moves the shadow hand to draw, shuffles with cloned RNG and then draws the configured count. |
-| Draw | `Clarity` | Draws the configured count. Its later power application cannot affect the displayed draw result and remains outside the unsupported power state domain. |
+| Draw | `Clarity` | The selected player draws the configured number of cards, then receives `ClarityPower` for future draws. |
 | Draw | `CureAll` | Applies the prediction-owned energy gain before drawing the configured count. |
 | Draw | `GlowwaterPotion` | Exhausts the complete shadow hand through exhaust hooks and then draws the configured count. |
 | Draw and cost randomization | `SneckoOil` | Draws first, then iterates the complete shadow hand in order and consumes cloned `CombatEnergyCosts` for each eligible non-X card. A final batch history entry snapshots all randomized hand cards for potion-draw presentation. |
@@ -42,7 +44,7 @@ Entropic Brew previews allowed potions through the same procurement path as Alch
 
 The inferrer reads the original method body using the same IL and control-flow utilities as [card inference](card-on-play.md#general-inference). It accepts direct `PowerCmd.Apply<T>` calls that execute exactly once and discard the command result. It replays the calls in IL order against the selected creature, potion owner or hittable enemies, preserving captured amounts and enemy lists. The applier can be the potion owner, the selected target (which may be null), or an explicit null. The call uses a null card source and either boolean constant for `silent`.
 
-Each call is matched independently. When at least one power application matches, the preview replays the supported applications and skips other effects. For example, Ship in a Bottle previews the selected player's next-turn Block power. Its immediate Block gain is skipped, so the enemy-turn forecast can overestimate damage. A potion with no matching calls receives no inferred handler.
+Each call is matched independently. When at least one power application matches, the preview replays the supported applications and skips other effects. A potion with no matching calls receives no inferred handler.
 
 ## Unsupported and intentionally omitted behavior
 

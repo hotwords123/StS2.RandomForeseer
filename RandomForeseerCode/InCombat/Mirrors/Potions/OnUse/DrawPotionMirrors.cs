@@ -1,5 +1,6 @@
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Models.Potions;
+using MegaCrit.Sts2.Core.Models.Powers;
 using RandomForeseer.InCombat.Simulation;
 
 namespace RandomForeseer.InCombat.Mirrors.Potions.OnUse;
@@ -16,8 +17,13 @@ internal static class DrawPotionMirrors
 
     public static void ClarityOnUse(Clarity potion, PotionOnUseMirrorContext context)
     {
-        // Clarity applies its power after drawing, so the unsupported power state cannot affect this prediction.
-        context.Simulator.Draw(context.TargetPlayer, potion.DynamicVars.Cards.BaseValue);
+        var player = context.TargetPlayer;
+        context.Simulator.Draw(player, potion.DynamicVars.Cards.BaseValue);
+        context.Simulator.ApplyPower<ClarityPower>(
+            player.Creature,
+            potion.DynamicVars[nameof(ClarityPower)].BaseValue,
+            potion.Owner.Creature,
+            cardSource: null);
     }
 
     public static void CureAllOnUse(CureAll potion, PotionOnUseMirrorContext context)

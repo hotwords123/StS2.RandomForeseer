@@ -1,16 +1,27 @@
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Factories;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Orbs;
 using MegaCrit.Sts2.Core.Models.Potions;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Random;
 using RandomForeseer.Common;
 using OutOfCombatHooks = RandomForeseer.OutOfCombat.Mirrors.HookMirrors;
 
 namespace RandomForeseer.InCombat.Mirrors.Potions.OnUse;
 
-internal static class EntropicBrewMirrors
+internal static class MiscPotionMirrors
 {
-    public static void OnUse(EntropicBrew _, PotionOnUseMirrorContext context)
+    public static void DistilledChaosOnUse(DistilledChaos potion, PotionOnUseMirrorContext context)
+    {
+        context.Simulator.AutoPlayFromDrawPile(
+            context.TargetPlayer,
+            potion.DynamicVars.Repeat.IntValue,
+            CardPilePosition.Top);
+    }
+
+    public static void EntropicBrewOnUse(EntropicBrew _, PotionOnUseMirrorContext context)
     {
         var target = context.TargetPlayer;
         var rng = context.Rng.ForPlayer(target).NonCombatGeneration;
@@ -29,10 +40,24 @@ internal static class EntropicBrewMirrors
         }
     }
 
+    public static void EssenceOfDarknessOnUse(EssenceOfDarkness _, PotionOnUseMirrorContext context)
+    {
+        var target = context.TargetPlayer;
+        var capacity = context.State.GetPlayerCombatState(target).OrbQueue.Capacity;
+        context.Simulator.OrbChannel<DarkOrb>(target, capacity);
+    }
+
+    public static void FairyInABottleOnUse(FairyInABottle _, PotionOnUseMirrorContext context)
+    {
+        var target = context.TargetPlayer.Creature;
+        var maxHp = context.State.GetCreature(target).MaxHp;
+        context.Simulator.Heal(target, Math.Max(1m, maxHp * 0.3m));
+    }
+
     /// <summary>Generates potion reward models without advancing real RNG or mutating potion slots.</summary>
     /// <param name="target">The player whose potion pool and belt capacity apply.</param>
     /// <param name="rng">A prediction-owned clone of the target player's non-combat-generation RNG.</param>
-    public static IReadOnlyList<PotionModel> Generate(Player target, Rng rng)
+    public static IReadOnlyList<PotionModel> GenerateEntropicBrewPotions(Player target, Rng rng)
     {
         // The player may discard existing potions before drinking Entropic Brew, so preserve the existing
         // presentation policy of showing enough future results to fill the entire belt rather than only open slots.
@@ -49,5 +74,16 @@ internal static class EntropicBrewMirrors
         }
 
         return potions;
+    }
+
+    public static void RadiantTinctureOnUse(RadiantTincture potion, PotionOnUseMirrorContext context)
+    {
+        var player = context.TargetPlayer;
+        context.Simulator.GainEnergy(player, potion.DynamicVars.Energy.IntValue);
+        context.Simulator.ApplyPower<RadiancePower>(
+            player.Creature,
+            potion.DynamicVars[nameof(RadiancePower)].BaseValue,
+            potion.Owner.Creature,
+            cardSource: null);
     }
 }

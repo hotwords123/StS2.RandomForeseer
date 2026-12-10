@@ -71,8 +71,6 @@ internal static class PotionOnUseMirrors
         registry.Register<OrobicAcid>(CardGenerationPotionMirrors.OnUse);
         registry.Register<BottledSong>(CardGenerationPotionMirrors.OnUse);
 
-        registry.Register<EntropicBrew>(EntropicBrewMirrors.OnUse);
-
         registry.Register<FirePotion>(DamagePotionMirrors.DamageSelectedTarget);
         registry.Register<PotionShapedRock>(DamagePotionMirrors.DamageSelectedTarget);
         registry.Register<ExplosiveAmpoule>(DamagePotionMirrors.ExplosiveAmpouleOnUse);
@@ -80,6 +78,7 @@ internal static class PotionOnUseMirrors
 
         registry.Register<BlockPotion>(BlockPotionMirrors.BlockPotionOnUse);
         registry.Register<Fortifier>(BlockPotionMirrors.FortifierOnUse);
+        registry.Register<ShipInABottle>(BlockPotionMirrors.ShipInABottleOnUse);
 
         registry.Register<BottledPotential>(DrawPotionMirrors.BottledPotentialOnUse);
         registry.Register<Clarity>(DrawPotionMirrors.ClarityOnUse);
@@ -88,11 +87,11 @@ internal static class PotionOnUseMirrors
         registry.Register<SneckoOil>(DrawPotionMirrors.SneckoOilOnUse);
         registry.Register<SwiftPotion>(DrawPotionMirrors.SwiftPotionOnUse);
 
-        registry.Register<DistilledChaos>(AutoPlayPotionMirrors.DistilledChaosOnUse);
-
-        registry.Register<EssenceOfDarkness>(OrbPotionMirrors.EssenceOfDarknessOnUse);
-
-        registry.Register<FairyInABottle>(HealPotionMirrors.FairyInABottleOnUse);
+        registry.Register<DistilledChaos>(MiscPotionMirrors.DistilledChaosOnUse);
+        registry.Register<EntropicBrew>(MiscPotionMirrors.EntropicBrewOnUse);
+        registry.Register<EssenceOfDarkness>(MiscPotionMirrors.EssenceOfDarknessOnUse);
+        registry.Register<FairyInABottle>(MiscPotionMirrors.FairyInABottleOnUse);
+        registry.Register<RadiantTincture>(MiscPotionMirrors.RadiantTinctureOnUse);
 
         registry.RegisterInferrer(PotionOnUseInferrer.Infer);
 

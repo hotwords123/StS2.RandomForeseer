@@ -73,7 +73,7 @@ internal static class PotionPrediction
         if (settings.PotionGenerationPredictionEnabled && potion is EntropicBrew)
         {
             var rng = target.PlayerRng.NonCombatGeneration.Clone();
-            hoverTips.AddRange(EntropicBrewMirrors.Generate(target, rng).ToPredictionHoverTips());
+            hoverTips.AddRange(MiscPotionMirrors.GenerateEntropicBrewPotions(target, rng).ToPredictionHoverTips());
         }
 
         return hoverTips;
