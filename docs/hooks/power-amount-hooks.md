@@ -29,8 +29,5 @@ Coverage is based on StS2 v0.111.0. Command-level differences and limitations ar
 The amount-change pass sees newly attached powers. A value hook that calls the original creature power
 queries can still observe live membership or stacks.
 
-When a `SovereignBlade` enters combat with Sword Sage already active, the immediate Replay bonus depends on
-[`AfterCardEnteredCombat`](after-card-entered-combat.md), which the simulator currently skips.
-
 `Expose` removes the existing Artifact from the predicted collection before applying Vulnerable. The subsequent
 hook pass skips that Artifact. The removed instance retains its last predicted amount.

@@ -233,8 +233,8 @@ resolving. They filter by player and must not substitute finished history or fir
 history is already scoped to the current turn; only the live history needs `HappenedThisTurn` filtering.
 
 Generated `Normality` and `Enthralled` participate in `ShouldPlay` as soon as they enter the predicted hand.
-`Enthralled` restricts manual play. The skipped `AfterCardEnteredCombat` hook can still omit Ringing or Smog
-on an entering card.
+`Enthralled` restricts manual play. Later plays also see Ringing or Smog applied during
+[card entry](after-card-entered-combat.md).
 
 ## TryModifyEnergyCostInCombat listeners
 

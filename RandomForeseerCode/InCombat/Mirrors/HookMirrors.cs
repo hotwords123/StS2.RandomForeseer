@@ -691,6 +691,16 @@ internal static class HookMirrors
         }
     }
 
+    /// <summary>Mirrors <see cref="Hook.AfterCardEnteredCombat"/>.</summary>
+    public static void AfterCardEnteredCombat(CombatPredictionSimulator simulator, PredictedCard card)
+    {
+        var context = new AfterCardEnteredCombatMirrorContext { Simulator = simulator, Card = card };
+        foreach (var listener in IterateCombatHookListeners(simulator))
+        {
+            AfterCardEnteredCombatMirrors.Invoke(listener, context);
+        }
+    }
+
     // Mirrors Hook.AfterCardGeneratedForCombat.
     public static void AfterCardGeneratedForCombat(
         CombatPredictionSimulator simulator,

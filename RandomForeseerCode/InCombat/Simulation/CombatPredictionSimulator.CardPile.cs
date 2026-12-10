@@ -344,9 +344,7 @@ internal sealed partial class CombatPredictionSimulator
 
             if (result.OldPileType == PileType.None && !isChangingOwners)
             {
-                // Vanilla dispatches Hook.AfterCardEnteredCombat here. Current reviewed vanilla
-                // implementations only mutate the entering card, and this is low-impact for current
-                // prediction surfaces, so the mirror intentionally skips it for now.
+                HookMirrors.AfterCardEnteredCombat(this, card);
             }
         }
 
