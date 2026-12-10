@@ -13,6 +13,11 @@ namespace RandomForeseer.InCombat.Mirrors.Potions.OnUse;
 
 internal static class MiscPotionMirrors
 {
+    public static void BoneBrewOnUse(BoneBrew potion, PotionOnUseMirrorContext context)
+    {
+        context.Simulator.SummonOsty(context.TargetPlayer, potion.DynamicVars.Summon.BaseValue);
+    }
+
     public static void DistilledChaosOnUse(DistilledChaos potion, PotionOnUseMirrorContext context)
     {
         context.Simulator.AutoPlayFromDrawPile(

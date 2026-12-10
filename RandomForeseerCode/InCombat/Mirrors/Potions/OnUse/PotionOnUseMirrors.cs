@@ -87,6 +87,7 @@ internal static class PotionOnUseMirrors
         registry.Register<SneckoOil>(DrawPotionMirrors.SneckoOilOnUse);
         registry.Register<SwiftPotion>(DrawPotionMirrors.SwiftPotionOnUse);
 
+        registry.Register<BoneBrew>(MiscPotionMirrors.BoneBrewOnUse);
         registry.Register<DistilledChaos>(MiscPotionMirrors.DistilledChaosOnUse);
         registry.Register<EntropicBrew>(MiscPotionMirrors.EntropicBrewOnUse);
         registry.Register<EssenceOfDarkness>(MiscPotionMirrors.EssenceOfDarknessOnUse);

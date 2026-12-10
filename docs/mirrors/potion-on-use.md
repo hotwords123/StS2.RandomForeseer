@@ -33,6 +33,7 @@ Combat potion previews use an explicit `OnUse` handler or one inferred from the 
 | Draw and cost randomization | `SneckoOil` | Draws first, then iterates the complete shadow hand in order and consumes cloned `CombatEnergyCosts` for each eligible non-X card. A final batch history entry snapshots all randomized hand cards for potion-draw presentation. |
 | Draw | `SwiftPotion` | Draws the configured count. |
 | Orb channel | `EssenceOfDarkness` | Reads the target shadow orb queue's initial capacity and channels that many Dark Orbs through the shared channel, evoke, hook and damage simulation. |
+| Summon | `BoneBrew` | Summons for the selected player using the potion's Summon amount. An existing Osty gains HP or revives. |
 
 `CardGenerationPotionMirrors.Generate` is shared by combat OnUse simulation and out-of-combat unfair previews so card pools, RNG order and card mutations have one implementation; `AddsToHand` tells the combat adapter whether to record choice options or add every result through generated-card history and hooks.
 

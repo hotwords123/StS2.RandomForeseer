@@ -63,7 +63,7 @@ target loop if a nested response kills the dealer. Wuppy and Osty redirection al
 | `MightyWings` | 强悍翅膀 | The owner or their Osty reaching the powered attack damage threshold in one result grants Strength to the owner. | Uses total damage including Block and applies Strength with an empty applier and card source. The new Strength is visible to subsequent damage calls. |
 | `PaperCutsPower` | 纸伤难愈 | Owner's powered attack deals unblocked damage to a player. | Reduces predicted max HP. Excess current HP goes through damage hooks first. If any excess remains, setting the new maximum removes it and the health bar includes that loss. |
 | `ReaperFormPower` | 死神形态 | Applies Doom on attack. | Applies Doom equal to total hit damage times predicted stacks for the owner or their pet. |
-| `SicEmPower` | 紧追不放 | Osty hitting marked target summons/acts. | Risk only when trigger condition matches. Summon unsupported. |
+| `SicEmPower` | 紧追不放 | Summons when the applier's Osty hits the marked target, including fully blocked hits. | Summons for that Osty's owner using the predicted stack count after each qualifying hit. |
 | `UnderworldPower` | 幽冥之界 | Powered attacks from allied creatures other than owner or owner's own pet apply Doom equal to total damage times amount. | Applies predicted Doom from the qualifying ally's total hit damage. |
 
 ## AfterDamageReceived listeners
@@ -114,7 +114,6 @@ target loop if a nested response kills the dealer. Wuppy and Osty redirection al
 - The remaining post-result mirrors are surfaced as risk only when their trigger conditions can affect the current player-turn prediction surface.
 - `HardenedShellPower` and `BeatingRemnant` similarly share prediction-local per-turn damage counters between
   `AfterDamageReceived` and their respective HP-loss cap adapters, so later chained hits use the remaining cap.
-- Summons, revives and monster move changes still have gaps. For example, `SicEmPower` records risk when the attack would summon Osty.
 
 ## Mock model list
 

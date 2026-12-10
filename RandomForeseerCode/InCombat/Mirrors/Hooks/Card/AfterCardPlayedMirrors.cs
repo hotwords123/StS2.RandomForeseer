@@ -621,7 +621,7 @@ internal static class AfterCardPlayedMirrors
     {
         if (context.PreviewCard is Soul && context.PreviewCard.Owner.Creature == power.Owner)
         {
-            context.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+            context.Simulator.SummonOsty(context.PreviewCard.Owner, context.State.GetPowerAmount(power));
         }
     }
 

@@ -75,9 +75,17 @@ the state machine's suspension and resume paths to match the supported shapes.
 Attack and Block retain their direct-call checks.
 The draw argument matcher checks the `Owner` getter without tracing its receiver back to the played card.
 
-The summon matcher covers `Bodyguard`, `Afterlife` and `Reanimate`. It also preserves the summon before Block
-on `PullAggro` and before power application on `NecroMastery`. For `Cleanse` and `Spur`, inference resolves
-the summon itself. Their subsequent card selection and exhaust or additional healing still need exact mirrors.
+The Summon matcher covers `Bodyguard`, `Afterlife` and `Reanimate`. It also preserves the Summon before Block
+on `PullAggro` and before power application on `NecroMastery`.
+
+## Exact Osty Summon mirrors
+
+| Card | Prediction behavior |
+| --- | --- |
+| `Cleanse` / 洁净 | Summons, then exhausts the only card in the owner's draw pile. An empty pile needs no choice. With multiple cards, prediction records an unresolved choice and leaves the pile intact. |
+| `Dirge` / 挽歌 | Resolves energy X once and summons X times, then inserts X Souls at random positions in the draw pile. Upgraded Dirge upgrades the Souls before insertion. |
+| `LegionOfBone` / 骸骨军团 | Snapshots the living players and summons for each in combat order. |
+| `Spur` / 增生 | Summons, then heals the owner's existing Osty by the card's Heal value, capped at the updated max HP. |
 
 ## Exact power application mirrors
 

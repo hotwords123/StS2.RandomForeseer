@@ -73,6 +73,11 @@ internal static class CardOnPlayMirrors
         registry.Register<MadScience>(MiscCardMirrors.MadScienceOnPlay);
         registry.Register<SecondWind>(MiscCardMirrors.SecondWindOnPlay);
 
+        registry.Register<Cleanse>(OstyCardMirrors.CleanseOnPlay);
+        registry.Register<Dirge>(OstyCardMirrors.DirgeOnPlay);
+        registry.Register<LegionOfBone>(OstyCardMirrors.LegionOfBoneOnPlay);
+        registry.Register<Spur>(OstyCardMirrors.SpurOnPlay);
+
         registry.Register<ChoFirm>(BlockCardMirrors.ChoFirmOnPlay);
         registry.Register<ChoLimbs>(BlockCardMirrors.ChoLimbsOnPlay);
         registry.Register<DeathsDoor>(BlockCardMirrors.DeathsDoorOnPlay);

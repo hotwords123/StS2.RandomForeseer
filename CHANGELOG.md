@@ -10,8 +10,8 @@
 - 战斗预测现在会计入灾厄药水、毒药水等药水直接施加的能力。自动推断可以在设置中单独关闭。<br>
   Combat previews now account for powers applied directly by potions such as Potion of Doom and Poison Potion. Potion power inference has its own setting.
 
-- 预览护卫、来生等召唤卡牌时，后续伤害预测会计入召唤对已有奥斯提的增血或复活效果。<br>
-  When previewing Summon cards such as Bodyguard and Afterlife, subsequent damage predictions account for an existing Osty gaining HP or reviving from the Summon.
+- 预览护卫、来生等召唤卡牌时，后续伤害预测会计入召唤对已有奥斯提的回复或复活效果。骨头酿、吞噬生命和紧追不放触发的召唤也会计入预测。<br>
+  When previewing Summon cards such as Bodyguard and Afterlife, subsequent damage predictions account for an existing Osty healing HP or reviving from the Summon. This also covers Summons from Bone Brew, Devour Life and Sic 'Em.
 
 ### fix
 

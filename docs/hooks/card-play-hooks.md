@@ -156,7 +156,7 @@ The labels remain useful for architecture, while each row now records its implem
 | `BlackHolePower` | 黑洞 | On the last play in a series, a card that spent stars damages all enemies. | **Local feasible.** `CardPlay.Resources`, series metadata, and simulator `Damage` are available. |
 | `CalamityPower` | 劫难 | Consumes the paired snapshot and generates random Attack cards into hand. | **Local feasible.** Existing safe `GetForCombat` prediction helpers reproduce the pool and cloned RNG without adding cards to live state. |
 | `CurlUpPower` | 蜷身 | After the damaging card finishes, grants block, marks the louse curled, and removes this power. | Tracks the exact damaging card, grants predicted block, and removes the power. The curled flag controls the uncurl animation and sound on the next attack. |
-| `DevourLifePower` | 吞噬生命 | Playing an owner Soul summons Osty. | **Risk on trigger.** Matching Soul plays record incomplete summon risk. |
+| `DevourLifePower` | 吞噬生命 | Summons when the power owner plays a Soul. | **Implemented.** Each matching play summons for the card owner using the predicted stack count. |
 | `EchoFormPower` | 回响形态 | Updates VFX after card-play-started history reaches the replay limit. | **Ignorable.** Replay count is handled by separate play-count hooks; this body is visual only. |
 | `EnragePower` | 激怒 | Whenever a Skill is played, applies Strength to the power owner. | **Implemented.** A Skill played by any player grants Strength equal to the owner's predicted Enrage stacks. |
 | `GalvanicPower` | 流电 | A Galvanized card deals move damage to its owner after play. | **Local feasible.** Read predicted affliction and use simulator `Damage`. |

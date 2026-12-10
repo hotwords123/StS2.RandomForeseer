@@ -139,12 +139,11 @@ internal static class AfterDamageGivenMirrors
 
     private static void HandleSicEmPower(SicEmPower power, AfterDamageGivenMirrorContext context)
     {
-        if (context.Dealer?.Monster is Osty osty &&
-            power.Applier != null &&
-            osty.Creature.PetOwner?.Creature == power.Applier &&
+        if (context.Dealer is { Monster: Osty, PetOwner: { } summoner } &&
+            summoner.Creature == power.Applier &&
             context.Target == power.Owner)
         {
-            context.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+            context.Simulator.SummonOsty(summoner, context.State.GetPowerAmount(power));
         }
     }
 

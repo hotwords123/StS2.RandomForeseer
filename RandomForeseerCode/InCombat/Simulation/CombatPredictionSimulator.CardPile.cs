@@ -149,13 +149,15 @@ internal sealed partial class CombatPredictionSimulator
         PileType pileType,
         int count,
         Player? creator,
-        CardPilePosition position = CardPilePosition.Bottom)
+        CardPilePosition position = CardPilePosition.Bottom,
+        bool upgrade = false)
         where TCard : CardModel
     {
         List<PredictedCard> cards = [];
         for (var i = 0; i < count; i++)
         {
-            cards.Add(PredictedCard.Create(ModelDb.Card<TCard>(), player));
+            var card = PredictedCard.Create(ModelDb.Card<TCard>(), player);
+            cards.Add(upgrade ? card.Upgrade() : card);
         }
 
         return AddGeneratedCardsToCombat(cards, pileType, creator, position, CardGenerationResultKind.Fixed);
