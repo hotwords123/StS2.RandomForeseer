@@ -100,9 +100,8 @@ target loop if a nested response kills the dealer. Wuppy and Osty redirection al
 
 ## Parity notes
 
-- Each target's `DamageResults` is calculated from shadow HP and block before `BeforeDamageReceived`. The hook
-  can trigger nested damage, such as Thorns. After it returns, the simulator applies the previously calculated
-  amounts to the current shadow state.
+- After `BeforeDamageReceived` resolves nested effects such as Thorns, the simulator calculates each target's
+  block, HP loss and damage redirects using the updated shadow state.
 - Damage history and post-hit hooks consume `DamageResults.AllResults()` in order: original target, pet owner
   receiving block damage, pre-block redirect, then unblocked redirect. HP redirect results retain `OriginalTarget`
   and the pre-modifier `IntendedHpLoss`, including overkill forwarded to the original target.

@@ -118,7 +118,6 @@ triggered by an end-of-turn draw.
 | `BurstPower` | 爆发 | Removes the power when its owner participates in side-end. | Removes the instance before later deferred draws and autoplay. |
 | `DuplicationPower` | 复制 | Removes the power when its owner participates in side-end. | Removes the instance before later deferred draws and autoplay. |
 | `OneTwoPunchPower` | 连环拳 | Removes the power when its owner participates in side-end. | Removes the instance before later deferred draws and autoplay. |
-| `KiVersePower` | 叽 诗句 | Removes the power when its owner participates in side-end. | Removes the instance before later deferred draws and autoplay. |
 | `EncorePower` | 安可 | Removes the play-limit power at owner side-end. | Removes the power before later deferred autoplay. |
 | `ReboundPower` | 弹回 | Removes itself when its owner participates in side-end. | Autoplays triggered after removal use the normal card result-location modifiers. |
 | `DoubleDamagePower` | 双倍伤害 | Decrements one stack at participating owner side-end. | Uses the predicted power command, which removes the listener on expiry. |
@@ -157,7 +156,7 @@ turns. A skipped effect can still change the result of another callback in the s
 - Removal-only cleanup: `BorrowedTimePower`, `ConcoctPower`, `CoveredPower`,
   `FlameBarrierPower`, `FlankingPower`, `GravityPower`, `InterceptPower`, `KnockdownPower`,
   `NoEnergyGainPower`, `OblivionPower`, `RagePower`,
-  `ShadowmeldPower`, `SicEmPower`, `StranglePower`, `TaintedPower`, and
+  `ShadowmeldPower`, `SicEmPower`, `StranglePower`, and
   `UnderworldPower`.
 - Turn counters, durations, reset flags, and presentation: `AsleepPower`, `ColossusPower`, `ConquerorPower`,
   `DebilitatePower`, `EscapeArtistPower`, `FrailPower`, `HatchPower`, `IntangiblePower`, `NoBlockPower`, `RetainHandPower`,
@@ -181,11 +180,9 @@ When extending phase two, preserve listener order and carry state that later cal
 - `Regret` records the shadow hand size on its mutable preview before ethereal cards are exhausted and before
   turn-end card resolution moves cards to the play pile, matching vanilla timing without mutating the real card's
   private counter.
-- StS2 v0.111.0 moved play-pile and result-pile transitions for cards with turn-end-in-hand effects out of
-  `CardModel.OnTurnEndInHandWrapper` and into `CombatManager.DoTurnEndCards` / `ResolveTurnEndCardEffects`.
-  Effects remain serialized in hand order; only their presentation tweens overlap. The simulator already follows the
-  same shadow-pile order. Turn-end hand effects skip cards already removed from prediction state by an earlier
-  effect, matching `DoTurnEndCards`.
+- `ResolveTurnEndCardEffects` waits for the preceding card's effect before checking whether this card has been
+  removed. The simulator processes cards in hand order, checks each shadow card immediately before moving it
+  to the play pile, then resolves its effect. Overlapping presentation tweens do not change the pile order.
 - The end-turn simulator currently follows the prediction-relevant ordering of StS2 v0.111.0
   `CombatManager.EndPlayerTurnPhaseOneInternal`: auto-post-play hooks, `BeforeSideTurnEnd`, per-player orb triggers,
   ethereal exhaust, then turn-end card resolution. It invokes the simulator's `CheckWinCondition` safe point after

@@ -164,8 +164,8 @@ The labels remain useful for architecture, while each row now records its implem
 | `HauntPower` | 纠缠 | An owner Soul damages one random hittable enemy. | **Local feasible.** Cloned `CombatTargets` plus simulator `Damage`. |
 | `ImitationLearningPower` | 模仿学习 | Attempts to auto-play the paired ally Power clone; decrements only when `ShouldPlay` allows it. | **Implemented.** Checks the shadow predicate, decrements through the simulated power command when allowed, then attempts normal AutoPlay; the cloned card's mirror independently reports support or risk. |
 | `JugglingPower` | 杂耍 | After its remembered third Attack resolves, clears the pending card and adds `Amount` clones to hand. | **Implemented.** Clones the source card's current prediction state through normal contextual generation, including nested action ordering. |
-| `LostLutePower` | 失落鲁特琴 | On the first started play of each Wah/Cho/Ki tag, auto-plays cards from draw-pile top after the card finishes. | **Implemented.** `MelodyMirrors` combines live and predicted history, counting each tag with exactly one started play this turn. The resulting count feeds the shared batch-selection/autoplay command. |
-| `MotifPower` | 曲中意 | On the first started play of each Wah/Cho/Ki tag, draws cards after the card finishes. | **Implemented.** `MelodyMirrors` combines live/shadow started history and draws the qualifying tag total using shadow power amount. Uses the same count-equals-one rule as Lost Lute. |
+| `LostLutePower` | 失落鲁特琴 | Auto-plays cards from the draw pile for each melody gained by the play. | Combines live and predicted history up to this play. Each new tag triggers the predicted stack count of auto-plays. |
+| `MotifPower` | 曲中意 | Draws cards for each melody gained by the play. | Uses the same play-specific history as Lost Lute. Losing and regaining a melody can trigger another draw in the same turn. |
 | `MasterPlannerPower` | 谋划专家 | Adds Sly to every owner Skill after it resolves. | **Local feasible.** Mutate only predicted keywords so later shadow plays see it. |
 | `MonologuePower` | 独白 | Applies the paired Strength amount to the power owner and updates its accumulator. | **Implemented.** Applies the captured amount, then adds the currently configured Strength to the total that expires at turn end. |
 | `OblivionPower` | 湮灭 | Applies the paired Doom amount to the owner. | **Implemented.** A matching occurrence applies its captured amount through the simulated Doom command. |
@@ -186,12 +186,14 @@ The labels remain useful for architecture, while each row now records its implem
 | `WitheringPresencePower` | 凋萎存在 | Counts target-player cards and adds a Wither to hand every six. | **Local feasible.** State-store counter plus fixed generated-card flow. |
 | `EncorePower` | 安可 | Removes a pending owner card and increments the finished-play counter. | **Implemented cross-hook.** Updates the copied pending list and finished counter used by ShouldPlay. Owner side-end deactivates the local limit. |
 | `EnsemblePower` | 大合唱 | Consumes one stack when another player's last `CardPlay` in a replay series finishes. | **Implemented cross-hook.** Consuming the last stack removes the power from subsequent cost checks. |
-| `LullabyPower` | 摇篮曲 | Once per turn, grants Block after all three melodies have been played. | **Implemented.** Uses live and predicted card plays that have started this turn. Its local trigger flag is initialized from the live power or set during application if all three melodies have already been played. |
-| `ConductorsBaton` | 指挥棒 | Once per turn, applies its damage-reduction power after all three melodies have been played. | **Implemented.** Uses the same started-play history and tracks the relic's trigger in prediction state. The new power reduces subsequent powered attack damage against its owner. |
-| `SongPathPower` | 歌之道 | Grants block after the first Cho play this turn. | **Implemented.** Uses first-started CardPlay identity, so nested plays started before the outer after hook do not steal its trigger. |
+| `LullabyPower` | 摇篮曲 | Grants Block once per completion of all three melodies. | Tracks completed sets using the player's number of melody resets before the triggering play. Its prediction-local set includes completions already paid by the live power. |
+| `ConductorsBaton` | 指挥棒 | Applies its damage-reduction power once per completion of all three melodies. | Tracks paid completions in a copy of the relic's set. A nested play can finish and receive its bonus before the outer play. |
+| `SongPathPower` | 歌之道 | Grants Block when its owner gains a Cho melody. | Reads the owner's tags when the play started, including any earlier melody resets. |
 | `StretchPower` | 拉伸 | Clears the selected `CardPlay` and consumes its starting amount if it granted bonus block. | **Implemented cross-hook.** The additive hook uses the starting amount. After the selected play, the simulated power command subtracts that amount. |
-| `TunePower` | 调音 | The first Ki play each turn randomly upgrades eligible cards in the owner's hand. | Uses the first started play's identity and selects from the shadow hand with cloned `CombatCardSelection`. Upgraded cards are shown as selection results. |
-| `ViolentChordPower` | 暴力和弦 | Deals unpowered damage to all hittable enemies after the first Wah play this turn. | **Implemented.** Uses first-started CardPlay identity across live/shadow history and simulator Damage, preserving the outer trigger during nested plays. |
+| `TunePower` | 调音 | Grants Aim when its owner gains a Ki melody. | Applies the predicted power amount to its owner. |
+| `ViolentChordPower` | 暴力和弦 | Deals unpowered damage to one random hittable enemy when its owner gains a Wah melody. | Selects the target with the simulator's combat-target RNG and respects the random-target setting. |
+
+The simulator skips `ShowOffPower.AfterCardPlayed` until arrow shots can associate the power with a source card. See [Attack hooks](attack-hooks.md).
 
 ## AfterCardPlayed listeners: cards, enchantments, and bookkeeping
 
@@ -243,8 +245,8 @@ Generated `Normality` and `Enthralled` participate in `ShouldPlay` as soon as th
 | `BorrowedTimePower` | 预借时间 | Increases the owner's card costs by its amount. | Uses the predicted power amount. |
 | `CuriousPower` | 好奇 | Reduces the owner's positive Power card costs by its amount, to a minimum of zero. | Uses the predicted power amount. |
 | `TangledPower` | 缠结 | Increases the owner's Entangled card costs by its amount. | Checks the predicted card's affliction and uses the predicted power amount. |
-| `ChoLimbs` | 啾 四肢 | Reduces its own positive cost by 2 when a Wah or Ki play has started this turn. | The adapter matches original/preview identity and reads combined live/shadow started melody history. |
-| `Coda` | 终曲 | Reduces its own positive cost by 2 for each melody type whose play has started. | The adapter matches original/preview identity and reads combined live/shadow started melody history. |
+| `ChoLimbs` | 啾 四肢 | Reduces its own positive cost by 2 while the owner holds a Wah or Ki melody. | Reads the player's live and predicted melodies after their latest reset. |
+| `Coda` | 终曲 | Reduces its own positive cost by 2 per held melody. | Uses the count after the player's latest live or predicted reset. |
 
 ## TryModifyEnergyCostInCombatLate listeners
 

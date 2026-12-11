@@ -7,6 +7,7 @@ Mirror files:
 - `InCombat/Mirrors/Hooks/Attack/BeforeAttackMirrors.cs`
 - `InCombat/Mirrors/Hooks/Attack/ModifyAttackHitCountMirrors.cs`
 - `InCombat/Mirrors/Hooks/Attack/AfterAttackMirrors.cs`
+- `InCombat/Mirrors/Hooks/Attack/DislikeYouPowerMirrors.cs`
 - `InCombat/Mirrors/Hooks/Attack/GigantificationPowerMirrors.cs`
 - `InCombat/Mirrors/Hooks/Attack/VigorPowerMirrors.cs`
 - `InCombat/Simulation/CombatPredictionSimulator.Attack.cs`
@@ -36,8 +37,9 @@ Per-hit `CreatureCmd.Damage` modifier and result hooks are documented in `damage
 6. `Hook.AfterAttack(combatState, choiceContext ?? new BlockingPlayerChoiceContext(), command)`.
 
 The command sets `Creature.IsAttacking` before running these steps and restores the previous value in `finally`.
-If the attacker died during the attack, the command then cleans up creature membership, powers and player hook
-activation. A monster still performing a move completes cleanup after the move. See `death-hooks.md`.
+If retaliation kills the attacker during a nested attack, the outermost attack performs cleanup when it finishes.
+A monster performing a move waits until the end of the move. The simulator follows this order for combat
+membership and power removal. See `death-hooks.md`.
 
 `AttackContext` is a separate vanilla path used by `EchoingSlash` and `Omnislice`:
 
@@ -57,6 +59,7 @@ activation. A monster still performing a move completes cleanup after the move. 
 
 | Model | 中文名 | Original effect | Current status and feasibility |
 | --- | --- | --- | --- |
+| `DislikeYouPower` | 不喜欢你 | Selects the first powered arrow attack targeting the owner from any player. | Saves the command so all its hits resolve before the power is consumed. |
 | `GigantificationPower` | 超巨化 | Records the first matching powered Attack-card command so its damage multiplier applies to every hit of that attack, then consumes one stack in `AfterAttack`. | Implemented. Prediction-local command and amount state feed a selective multiplicative damage adapter, preserving the bonus across every hit of the selected attack. |
 | `HellraiserPower` | 地狱狂徒 | For cards being auto-played by Hellraiser, changes attack VFX/animation settings. | Ignorable for prediction. It does not affect target, RNG, damage, block, card piles, or power state. |
 | `VigorPower` | 活力 | Records the first matching powered attack command and starting Vigor amount so all hits of that attack receive the bonus, then removes that starting amount in `AfterAttack`. | Implemented. The prediction-local amount snapshot feeds a selective additive damage adapter for every hit of the selected attack. |
@@ -74,15 +77,17 @@ Between `BeforeAttack` and the per-hit target loop, each listener receives the h
 | Model | 中文名 | Original effect | Current status and feasibility |
 | --- | --- | --- | --- |
 | `BoneFlute` | 骨笛 | When Osty attacks for the relic owner, owner gains block. | Implemented with simulator `GainBlock`. |
+| `DislikeYouPower` | 不喜欢你 | Removes itself after the selected command. | Checks the saved command identity before removing the predicted power. |
 | `Flatten` | 重压 | When Osty attacks, this card's cost becomes 0 for the turn. | Implemented for cards present in simulator piles/previews. Live listener cards are not mutated. |
 | `GigantificationPower` | 超巨化 | Clears the recorded command and decrements one stack if this was the selected attack. | Implemented by clearing the prediction-local command and decrementing its shared shadow amount. |
 | `PainfulStabsPower` | 疼痛戳刺 | If owner dealt powered unblocked attack damage to player creatures, adds `Wound` cards to each affected player's discard pile based on unblocked hit count. | Implemented by generating prediction-local `Wound` cards and inserting them into simulated discard piles. |
 | `SkittishPower` | 胆小 | Once per turn, when owner receives unblocked `Move` damage from a card attack, owner gains block. | Implemented with prediction-local per-turn trigger state initialized from live `HasGainedBlockThisTurn`, then simulator `GainBlock`. |
-| `SuckPower` | 吮吸 | For each hit where owner dealt powered unblocked attack damage, applies Strength to owner. Pet/Osty trample duplicate results are collapsed before counting. | Applies predicted Strength once using the number of qualifying hits and the current stack count. |
+| `SuckPower` | 吮吸 | Gains Strength for each powered attack hit that deals unblocked damage to a non-pet. A hit that only damages a pet does not qualify. | Applies predicted Strength once using the number of qualifying hits and the current stack count. |
 | `VigorPower` | 活力 | Removes the amount of Vigor that existed when the attack started. | Implemented by consuming the snapshotted amount from shared shadow state, so later chained attacks no longer reuse it. |
 
 ## Current attack simulation gaps
 
+- `ShowOffPower` begins tracking an attack through `AfterArrowShot`. The simulation has no arrow-shot dispatch. Its attack, death, and card-play listeners are skipped, and a kill with a shot cannot increase the linked card's permanent Aim in the preview.
 - The simulator records shadow `CreatureAttacked` entries in `CombatPredictionHistory`, but original value hooks and card model methods still read live `CombatManager.Instance.History`, not this shadow history.
 - `CalculatedDamageVar.Calculate(target)` may read live combat state. The simulator calculates the value for parity, but marks the attack source risky.
 - Reviewed vanilla `_beforeDamage` and `_afterAttackerAnim` callbacks are command-local cosmetic effects only: VFX/SFX, waits, screen shake, radial blur, hit stop, and audio-only strength fields. The simulator does not execute them and does not mark risk solely because a vanilla attack command contains these callbacks.

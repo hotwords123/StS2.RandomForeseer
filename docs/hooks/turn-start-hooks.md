@@ -5,6 +5,7 @@ The end-turn simulator snapshots the enemies starting the turn. It dispatches `B
 | Stage | Vanilla listener | Predicted effect |
 | --- | --- | --- |
 | Before turn start | HardenedShellPower | Reset the damage cap counter shared with the HP-loss mirror and set the owner's simulated `HpDisplay` to `Normal`. |
+| Before turn start | TaintedPower | Removes itself when the owner participates in turn start. A player's extra turn lies beyond the end-turn forecast. |
 | Clear block | ShouldClearBlock | Query the [block listeners](block-hooks.md) for each participant. Burrowed preserves its owner's block. Clearing block at turn start does not trigger block-break effects. |
 | After turn start | SlowPower | Reset the counter used by card-play and damage mirrors. |
 | After turn start | PlatingPower | From round two onward, decrease existing Plating by its configured multiplayer decrement. Its opening block is granted on the player side. |

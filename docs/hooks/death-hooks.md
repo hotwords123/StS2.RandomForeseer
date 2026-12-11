@@ -34,9 +34,9 @@ for lethal warnings and omit deaths caused by cleanup.
 
 After an unprevented death, cleanup follows `CreatureCmd.KillWithoutCheckingWinCondition`: it runs after
 `AfterDeath` and any creature removal, before secondary enemies or the player's pet are killed. These
-subsequent deaths run their own death hooks. If the creature dies during its own attack, cleanup runs
-at the end of `AttackCommand.Execute`. A monster performing its move waits until
-`MonsterModel.PerformMove` finishes.
+subsequent deaths run their own death hooks. If a death listener restores the creature's HP, its powers
+are cleaned up immediately. For an attacker that remains dead, cleanup waits for the outermost attack
+or the monster's current move to finish.
 
 The simulator selects the owner's remaining source-backed powers using `ShouldPowerBeRemovedAfterOwnerDeath`
 and `ShouldPowerBeRemovedOnDeath`. It detaches the whole batch in prediction state before invoking
@@ -44,6 +44,8 @@ and `ShouldPowerBeRemovedOnDeath`. It detaches the whole batch in prediction sta
 `WuppysLoyaltyPower` keeps Wuppy in combat and survives its death, while ordinary powers on the pet are removed.
 For an owner still in combat, `IllusionPower` can veto removal of buffs and temporary debuffs. Once the owner
 has left combat, vanilla skips this listener pass and only the power's own retention rule applies.
+
+The arrow-dependent `ShowOffPower.AfterDeath` callback shares the [attack hook coverage boundary](attack-hooks.md).
 
 ## BeforeDeath listeners
 
@@ -59,7 +61,7 @@ has left combat, vanilla skips this listener pass and only the power's own reten
 | Model | 中文名 | Original effect | Current mirror status |
 | --- | --- | --- | --- |
 | `GremlinHorn` | 地精之角 | When an enemy dies, owner gains energy and draws cards. | Implemented for energy and draw. Energy is applied before draw, matching vanilla order. |
-| `CompostPower` | 堆肥 | When an opposing creature dies, each living player teammate of the owner gains energy. | Implemented using shadow liveness and combat membership. Like vanilla, does not require `wasRemovalPrevented` to be false. |
+| `CompostPower` | 堆肥 | When any creature dies, each living player teammate of the owner gains energy. | Uses predicted liveness and combat membership. A prevented death grants no energy. |
 | `Aeonglass` | 永世沙漏 | Music/progression side effect on own death. | Ignored. |
 | `DecimillipedeSegment` | 残杀千足虫 | Segment death state/VFX handling. | Ignored in registry, but full combat-structure parity is unsupported. |
 | `KinPriest` | 同族神官 | Encounter-specific death behavior. | Ignored in registry; no current prediction-relevant player turn effect. |

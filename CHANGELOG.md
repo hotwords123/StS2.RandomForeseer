@@ -4,6 +4,9 @@
 
 ### feat
 
+- 适配游戏测试版 v0.115.0。战斗预测现在会在平稳韵律抽牌后清空旋律，逐次结算和声之盾的格挡，并按新版规则预览暴力和弦的随机目标和反伤后的伤害转移。<br>
+  Updated for game beta v0.115.0. Combat previews now clear Melodies after Steady Cadence draws, resolve each Harmonic Shield Block gain separately, and account for Violent Chord’s random target and damage redirection after retaliation.
+
 - 战斗预测现在会计入血墙、突破等牌的自伤，以及捕捉灵魂造成的伤害。<br>
   Combat previews now account for HP loss from cards such as Blood Wall and Breakthrough, as well as Capture Spirit's damage.
 

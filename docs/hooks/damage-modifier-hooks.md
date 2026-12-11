@@ -13,12 +13,12 @@ This document covers the read-only damage modifier path used by `CombatPredictio
 
 ## Vanilla order
 
-In v0.114.0, `CreatureCmd.Damage` calculates and applies a result for each original target. It dispatches post-hit hooks after the target loop.
+`CreatureCmd.Damage` calculates and applies a result for each original target. It dispatches post-hit hooks after the target loop.
 
 ### Calculate the result
 
 1. Run `Hook.ModifyDamage` for the original target, then `Hook.AfterModifyingDamageAmount` for the returned modifiers.
-2. `CreatureCmd.GetDamageResults` calls `Hook.ModifyPreBlockDamageTarget` with the **modified** damage. If the hit
+2. After the hit visuals and `Hook.BeforeDamageReceived` have run, `CreatureCmd.GetDamageResults` calls `Hook.ModifyPreBlockDamageTarget` with the **modified** damage. If the hit
    redirects before block, run `Hook.ModifyHpLost` in the `BeforeWuppy` phase for the original target and calculate
    the redirect recipient's HP loss. Only its overkill reaches block.
 3. Calculate block on `originalTarget.PetOwner?.Creature ?? originalTarget`. Run `ModifyHpLost` in the `BeforeOsty`
@@ -31,9 +31,7 @@ and the modifier lists for the application callbacks.
 
 ### Apply the result
 
-`Hook.BeforeDamageReceived` runs for the original target with the modified damage after calculation and before any
-HP or block loss from this hit. A nested hit triggered here can change current state. `CreatureCmd.ApplyDamageResults`
-then applies the previously calculated amounts to that state in this order.
+`CreatureCmd.ApplyDamageResults` applies the amounts calculated after the hook in this order.
 
 1. Apply HP loss to the pre-block redirect recipient, if present.
 2. Apply block loss to the block redirect recipient, if present, then to the original target.
@@ -66,14 +64,16 @@ after the result loop. See [Damage hooks](damage-hooks.md) for details of the pr
 - `AbstractModel.ModifyDamageCap(Creature?, ValueProp, Creature?, CardModel?, CardPlay?)`
 - `AbstractModel.AfterModifyingDamageAmount(CardModel?)`
 - `AbstractModel.ModifyPreBlockDamageTarget(Creature originalTarget, Creature? currentTarget, decimal, ValueProp, Creature?)`
-- `AbstractModel.ModifyHpLostBeforeOsty(Creature, decimal, ValueProp, Creature?, CardModel?)`
-- `AbstractModel.ModifyHpLostBeforeOstyLate(Creature, decimal, ValueProp, Creature?, CardModel?)`
+- `AbstractModel.ModifyHpLostBeforeOsty(Creature, decimal, ValueProp, Creature?, CardModel?, DamagePreviewTiming)`
+- `AbstractModel.ModifyHpLostBeforeOstyLate(Creature, decimal, ValueProp, Creature?, CardModel?, DamagePreviewTiming)`
 - `AbstractModel.AfterModifyingHpLostBeforeOsty()`
 - `AbstractModel.ModifyUnblockedDamageTarget(Creature, decimal, ValueProp, Creature?)`
-- `AbstractModel.ModifyHpLostAfterOsty(Creature, decimal, ValueProp, Creature?, CardModel?)`
-- `AbstractModel.ModifyHpLostAfterOstyLate(Creature, decimal, ValueProp, Creature?, CardModel?)`
+- `AbstractModel.ModifyHpLostAfterOsty(Creature, decimal, ValueProp, Creature?, CardModel?, DamagePreviewTiming)`
+- `AbstractModel.ModifyHpLostAfterOstyLate(Creature, decimal, ValueProp, Creature?, CardModel?, DamagePreviewTiming)`
 - `AbstractModel.AfterModifyingHpLostAfterOsty()`
 - `AbstractModel.ShouldAllowHitting(Creature)`
+
+The simulator passes `DamagePreviewTiming.None` for hits it resolves. Poison ticks during enemy turn start run after the predicted shell counter reset, using the same timing as a dealt hit.
 
 ## ModifyDamage listeners
 
@@ -182,7 +182,7 @@ nullable target.
 
 The simulator calculates the pre-block target's HP loss using the BeforeWuppy phase for the original target. Only
 that result's overkill reaches the block, BeforeOsty, Osty redirect and AfterOsty passes. The prediction runs
-`BeforeDamageReceived` for the original target before applying the calculated results. For example, 20 damage
+`BeforeDamageReceived` for the original target before calculating the results to apply. For example, 20 damage
 against a player with 8-HP Wuppy and 5 Block consumes Wuppy's 8 HP, then the player's 5 Block, leaving 7 damage
 for Osty or the player. The pre-block result enters shadow history and post-damage/death dispatch after the
 original target's result.

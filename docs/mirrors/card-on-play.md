@@ -112,6 +112,7 @@ These cards need command ordering, conditions or dependent amounts beyond genera
 | `Hang` / 吊杀 | Attacks using the target's predicted Hang multiplier, then adds the larger of two or the current stack count, up to a total of 999,999,999 stacks. |
 | `Hibernate` / 休眠 | Applies Hibernate with the played card as the source before channeling Frost, so Frost evoked by that play already grants Block to all players. |
 | `HighFive` / 击掌 | Skip the entire effect without living Osty; otherwise attack from Osty and apply Vulnerable to all enemies. |
+| `KiRest` / 叽 休止符 | Applies next-turn Energy. If the owner currently holds a Wah or Cho Melody, it then applies Retain Hand. |
 | `MadScience` / 疯狂科学 | Attack + Sapping variant uses its custom Weak/Vulnerable variables after attacking. All nine event variants are listed below. |
 | `Malaise` / 萎靡 | Applies negative Strength and then Weak based on modified energy X, plus one for the upgraded card. |
 | `Misery` / 苦难 | Snapshots the target's predicted debuffs and their appliers before attacking. Adjusts underlying debuff amounts for temporary powers, then transfers the debuffs to the other hittable enemies after the attack. Existing instances use the normal stacking rules, and new instances are cloned from the snapshot. Follow-up effects use the existing power hook coverage. |
@@ -123,6 +124,7 @@ These cards need command ordering, conditions or dependent amounts beyond genera
 | `PiercingWail` / 尖啸 | Applies temporary Strength loss separately to each hittable enemy. |
 | `Resonance` / 共鸣 | Grants Strength to the owner before reducing each hittable enemy's Strength by one. |
 | `Shockwave` / 震荡波 | Weak then Vulnerable for each enemy. |
+| `ShowOff` / 炫技 | Grants the card's current Aim, then applies an instance of its power linked to the played preview. Predicting permanent growth from a later shot requires arrow lifecycle support. |
 | `TheBomb` / 炸弹 | Applies an independent countdown and stores the played card's damage on that instance for the explosion at turn end. |
 | `TheHangedMan` / 倒吊人 | Resolves the card's HP loss before applying Extra Turn with an empty card source. The extra turn prevents the local player's preview from advancing to enemy actions. |
 | `Uproot` / 连根拔起 | Applies Vulnerable only when the selected target currently holds the owner's arrow. Dislodging arrows and its hooks are intentionally omitted with incomplete risk. |
@@ -143,9 +145,9 @@ Draw shapes outside the owner-only rule remain exact registrations:
 | Conditional draw | `Fetch`, `Ftl`, `Impatience`, `Restlessness` | Evaluates the card-specific completed-play history, Osty or shadow-hand predicate before drawing. Live entries are combined with `CombatPredictionCardPlayFinishedEntry` records written at vanilla's `CardPlayFinished` point. |
 | Draw-result follow-up | `EscapePlan`, `Pillage`, `Scrape` | Uses the actual shadow cards returned by draw to apply conditional block, repeated draw or discard. |
 | Live arrow condition | `KiHop`, `Wrest` | Ki Hop snapshots the target's current impaled condition before attacking, then conditionally draws. Wrest draws only when the target currently holds the owner's arrow, without dislodging it; omitted dislodge effects retain risk. |
-| Melody-derived count | `SteadyCadence` / 平稳韵律 | Attacks, then computes draw count from CalculationBase/CalculationExtra and the distinct Wah/Cho/Ki tags in current-turn live plus shadow started plays. |
+| Melody-derived count | `SteadyCadence` / 平稳韵律 | Draws according to the owner's held Melodies, then records a reset. Draw hooks resolve while the earlier Melodies are still held. |
 | Discard then draw | `CalculatedGamble`, `WheelOfFortune` / 命运之轮 | Snapshots the current shadow hand before discard hooks and their nested effects. Wheel of Fortune uses its fixed draw count, including when the hand is empty. |
-| Exhaust then draw | `Optimism` / 乐观 | Snapshots and exhausts each `Sadness` in the shadow hand, then draws once for the original count. |
+| Exhaust then draw | `Optimism` / 乐观 | Snapshots and exhausts each `Sadness` in the shadow hand, then makes a single draw for the original count multiplied by the card’s draw value. |
 
 `CombatPredictionSimulator.Draw` returns the drawn `PredictedCard` objects for these follow-up mirrors and
 preserves the existing history and hook order.
@@ -252,6 +254,9 @@ played, and the mirror continues with the next card.
 | --- | --- |
 | `ChoLimbs` / 啾 四肢 | Gains Block twice. The separate [energy cost mirror](../hooks/card-play-hooks.md#trymodifyenergycostincombat-listeners) handles the Wah or Ki Melody discount. |
 | `ChoFirm` / 啾 坚定 | Gains Block once, plus a second gain if the owner has an available Arrow in the live combat state. |
+| `HarmonicShield` / 和声之盾 | Gains Block once plus once per held Melody. Each gain runs the Block hooks. |
+| `RhythmStrike` / 节奏打击 | Attacks once plus once per held Melody. The simulator applies hit-count hooks to the resulting attack. |
+| `SculptingStrike` / 雕琢打击 | After the attack, gives Ethereal to every eligible shadow hand card when all fit the selection count. An upgraded card selects up to two. More candidates leave an unresolved player choice. |
 | `EvilEye` / 邪眼 | Gains Block once, plus a second gain if the owner exhausted a card this turn. Reads live history and exhausts recorded by the simulation. |
 | `DeathsDoor` / 死亡之门 | Gains Block once, plus `Repeat` separate gains if the owner applied Doom this turn. Reads live and predicted power receipt history, matching the applier rather than the recipient. |
 | `MementoMori` / 铭记死亡 | Attacks the hittable enemy with the lowest predicted current HP, keeping combat order on ties. Target selection consumes no RNG. |
@@ -263,7 +268,7 @@ Each repeated Block gain dispatches the Block hooks separately in effect order.
 `Timber` / 大树将倾 groups its selected-target hit and its conditional follow-up in the same `SimAttackContext`.
 The follow-up hits all currently hittable opponents when the first hit reports a kill, sharing one pair of
 attack hooks with the first hit. `WahBlast` / 哇 爆破 attacks all opponents once or twice according to whether
-Cho or Ki appears in live plus shadow started-play history. `WahSymphony` / 哇 交响乐 counts Cho or Ki cards in
+the owner currently holds a Cho or Ki Melody. `WahSymphony` / 哇 交响乐 counts Cho or Ki cards in
 the owner's shadow combat piles for its damage multiplier. `WahHammer` / 哇 战锤 shares the
 general attack handler but has an exact damage multiplier adapter that matches original/preview source identity
 and reads the target's predicted ImpaledPower membership.
@@ -295,7 +300,7 @@ semantics. The spread excludes the original selected target, matching vanilla ev
 - `WahChoKi` / 哇 啾 叽 uses the inferred attack, block and draw actions in order. `MyShinies` / 我的小钱钱 and `TheTower` / 高塔 use their original dynamic vars through the inferred attack path.
 - The inferred recipes cover attack, block, supported draws and power applications. Fixed `Sadness` generation from `Jest` / 说笑, `SorrowfulStrike` / 哀伤打击 and `Vitriol` / 刻薄 is outside those recipes.
 - Power application dispatches amount modifiers and lifecycle hooks. Unregistered gameplay callbacks record prediction risk.
-- Arrow conditions use the current live state. Melody queries combine live and shadow card-play history. The
+- Arrow conditions use the current live state. Melody queries combine this turn's live and predicted play starts and melody resets for the player. A reset clears all held tags. A hook associated with a particular play uses the history through its start, so nested plays cannot change whether that play gained a Melody. The
   transformations used by `Florescence` / 怒放, `Growth` / 生长, `MourningBlow` / 悲痛一击 and `PunchOfJoy` /
   喜悦之拳 need shadow card replacement and listener updates before their resulting hand can be predicted.
 - A recognized attack or block whose runtime card lacks a supported damage/block var or target shape skips that general action and records incomplete risk; its Type-level classification remains cached.

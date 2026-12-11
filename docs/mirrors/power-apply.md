@@ -20,8 +20,9 @@ Hook coverage is documented in [Power amount hooks](../hooks/power-amount-hooks.
   new applications and existing stack adjustments, including adjustments modified to zero. Death's Door reads
   those entries alongside live history.
 - **Lifecycle:** Newly applied enemy Plating stores the run's player count as its turn-start decrement.
-  Newly applied Lullaby marks its current-turn trigger spent if all three melodies have already started,
-  including cards played earlier in the prediction. The card-play hook reads the same flag.
+  If the owner already holds all three melodies when Lullaby is applied, it marks that completion as paid.
+  The card-play listener reads the same prediction-local set. Losing and regaining all three melodies can then
+  trigger the power again.
   `PhantomBladesPower.AfterApplied` is explicitly ignored because it only notifies existing Shivs to flash changed
   keywords. Retain comes from the original read-only `TryModifyKeywordsInCombat` hook; no local keyword is written.
   `RemovePower` detaches the instance in the prediction before dispatching `AfterRemoved` with its old owner. The removed instance retains its last predicted amount.

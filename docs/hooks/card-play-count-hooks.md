@@ -28,7 +28,7 @@ play count after being exhausted, matching vanilla state consumption even though
 | `BurstPower` | 爆发 | The next configured owner Skills play one additional time. | Uses the original modifier. If selected, it consumes one stack. |
 | `DuplicationPower` | 复制 | The next configured owner cards play one additional time. | Uses the original modifier. If selected, it consumes one stack. |
 | `EchoFormPower` | 回响形态 | The first configured owner card series each turn play one additional time. | Implemented by combining live and shadow first-in-series started history; selected after hook is visual-only. |
-| `KiVersePower` | 叽 诗句 | The next owner cards tagged Wah or Cho play once more. | Uses the original modifier. If selected, it consumes one stack. Owner side-end removes the power. |
+| `KiVersePower` | 叽 诗句 | The next owner cards tagged Wah or Cho play once more. | Uses the original modifier. It consumes one stack when selected and carries unused stacks into later turns. |
 | `OneTwoPunchPower` | 连环拳 | The next configured owner Attacks play one additional time. | Uses the original modifier. If selected, it consumes one stack. |
 | `SignalBoostPower` | 信号增强 | The next configured owner Powers play one additional time. | Uses the original modifier. If selected, it consumes one stack. |
 | `TagTeamPower` | 多人组队 | An Attack played by someone other than the applier gains replays if it targets the power owner or all enemies. | Adds the selected instance's predicted amount and removes that instance after modifying the play count. |
