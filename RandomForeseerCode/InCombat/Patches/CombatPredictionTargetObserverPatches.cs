@@ -18,7 +18,7 @@ internal static class NTargetManagerPatches
         }
         catch (Exception ex)
         {
-            Entry.Logger.Warn($"Combat prediction target observer failed on targeting finishing: {ex}");
+            Entry.Logger.Warn($"Error finishing combat prediction targeting: {ex}");
             ModTelemetry.CaptureException(ex, "combat_prediction_target_observer", "on_targeting_finishing");
         }
     }

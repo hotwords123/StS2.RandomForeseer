@@ -106,9 +106,12 @@ internal static class CombatCardPredictionController
         CombatInteractionMode mode)
         : CombatInteractionSession(mode)
     {
-        public override AbstractModel Source => card;
+        public override CardModel Source => card;
 
         public NHandCardHolder Holder { get; } = holder;
+
+        /// <summary>Card play keeps the preview through validation and ends on play cleanup or holder removal.</summary>
+        protected override bool ReleaseOnTargetingFinished => false;
 
         protected override void ShowTargetingHoverTips()
         {

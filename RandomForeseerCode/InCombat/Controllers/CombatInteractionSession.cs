@@ -36,10 +36,10 @@ internal abstract class CombatInteractionSession(CombatInteractionMode mode) : I
     /// <summary>The interaction that owns this session's presentation.</summary>
     public CombatInteractionMode Mode { get; } = mode;
 
-    /// <summary>Whether this action session has entered explicit target selection.</summary>
+    /// <summary>Whether the session is currently observing target changes.</summary>
     public bool IsTargeting => _targetObserver is not null;
 
-    /// <summary>The explicit targeting selection, or <see langword="null"/> outside a selected targeting state.</summary>
+    /// <summary>The last hovered target, retained after targeting ends for comparison with the play request.</summary>
     public Creature? Target { get; private set; }
 
     /// <summary>The most recently completed projection, or <see langword="null"/> when none should be presented.</summary>
@@ -83,14 +83,11 @@ internal abstract class CombatInteractionSession(CombatInteractionMode mode) : I
         }
 
         _disposed = true;
-        if (!IsTargeting)
-        {
-            return;
-        }
-
-        ClearTargetingHoverTips();
-        StopObservingTargets();
+        EndTargeting();
     }
+
+    /// <summary>Whether targeting completion also ends the interaction. Otherwise the source handles session cleanup.</summary>
+    protected virtual bool ReleaseOnTargetingFinished => true;
 
     /// <summary>Runs the source-specific facade for the supplied explicit or automatically resolved target.</summary>
     protected abstract CombatActionPredictionProjection? Predict(Creature? target);
@@ -123,14 +120,22 @@ internal abstract class CombatInteractionSession(CombatInteractionMode mode) : I
 
     private void OnTargetingFinishing()
     {
-        CombatPredictionController.Release(this);
+        if (ReleaseOnTargetingFinished)
+        {
+            CombatPredictionController.Release(this);
+        }
+        else
+        {
+            EndTargeting();
+        }
     }
 
     private void RefreshProjection()
     {
         Projection = null;
         HoverTips = [];
-        if (IsTargeting && (Target?.IsAlive != true || Target.CombatState?.ContainsCreature(Target) != true))
+        if ((IsTargeting || Target != null) &&
+            (Target?.IsAlive != true || Target.CombatState?.ContainsCreature(Target) != true))
         {
             return;
         }
@@ -164,7 +169,7 @@ internal abstract class CombatInteractionSession(CombatInteractionMode mode) : I
         }
     }
 
-    private void StopObservingTargets()
+    private void EndTargeting()
     {
         if (_targetObserver is null)
         {
@@ -173,5 +178,6 @@ internal abstract class CombatInteractionSession(CombatInteractionMode mode) : I
 
         _targetObserver.Dispose();
         _targetObserver = null;
+        ClearTargetingHoverTips();
     }
 }

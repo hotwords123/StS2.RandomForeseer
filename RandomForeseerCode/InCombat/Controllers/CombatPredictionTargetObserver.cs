@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Godot;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Nodes.Combat;
@@ -12,16 +11,12 @@ internal static class CombatPredictionTargetResolver
     /// <summary>
     /// Resolves both an on-field creature node and a multiplayer player-status node to the represented creature.
     /// </summary>
-    public static bool TryResolveCreature(Node node, [NotNullWhen(true)] out Creature? creature)
+    public static Creature? ResolveCreature(Node? node) => node switch
     {
-        creature = node switch
-        {
-            NCreature creatureNode => creatureNode.Entity,
-            NMultiplayerPlayerState playerState => playerState.Player.Creature,
-            _ => null
-        };
-        return creature is not null;
-    }
+        NCreature creatureNode => creatureNode.Entity,
+        NMultiplayerPlayerState playerState => playerState.Player.Creature,
+        _ => null
+    };
 }
 
 /// <summary>
@@ -31,7 +26,6 @@ internal static class CombatPredictionTargetResolver
 /// <see cref="NTargetManager"/> emits creature signals for <see cref="NCreature"/> and node signals for targets such
 /// as <see cref="NMultiplayerPlayerState"/>. Consumers must therefore observe both families. Unhover events are
 /// matched by exact node identity so a stale event cannot clear a newer target that represents the same creature.
-/// The observer automatically stops listening immediately before the target manager resolves the targeting result.
 /// </remarks>
 internal sealed class CombatPredictionTargetObserver : IDisposable
 {
@@ -45,12 +39,9 @@ internal sealed class CombatPredictionTargetObserver : IDisposable
     /// <summary>
     /// Raised when the active target node changes, or with <see langword="null"/> when that node is unhovered.
     /// </summary>
-    /// <remarks>Finishing targeting raises <see cref="TargetingFinishing"/> without synthesizing an unhover event.</remarks>
     public event Action<Creature?>? TargetChanged;
 
-    /// <summary>
-    /// Raised after the observer stops listening, immediately before the target manager resolves the targeting result.
-    /// </summary>
+    /// <summary>Raised after detaching from the manager on confirmation or cancellation.</summary>
     public event Action? TargetingFinishing;
 
     /// <summary>Begins observing one target manager until targeting ends or this instance is disposed.</summary>
@@ -73,11 +64,23 @@ internal sealed class CombatPredictionTargetObserver : IDisposable
         }
 
         _disposed = true;
+        ActiveObservers.Remove(this);
         _targetManager.CreatureHovered -= OnCreatureHovered;
         _targetManager.CreatureUnhovered -= OnCreatureUnhovered;
         _targetManager.NodeHovered -= OnNodeHovered;
         _targetManager.NodeUnhovered -= OnNodeUnhovered;
-        ActiveObservers.Remove(this);
+    }
+
+    internal static void OnTargetingFinishing(NTargetManager targetManager)
+    {
+        foreach (var observer in ActiveObservers.ToArray())
+        {
+            if (!observer._disposed && ReferenceEquals(observer._targetManager, targetManager))
+            {
+                observer.Dispose();
+                observer.TargetingFinishing?.Invoke();
+            }
+        }
     }
 
     private void OnCreatureHovered(NCreature creature)
@@ -103,7 +106,7 @@ internal sealed class CombatPredictionTargetObserver : IDisposable
     private void SetHoveredTarget(Node node)
     {
         if (!ReferenceEquals(_hoveredNode, node) &&
-            CombatPredictionTargetResolver.TryResolveCreature(node, out var creature))
+            CombatPredictionTargetResolver.ResolveCreature(node) is { } creature)
         {
             _hoveredNode = node;
             TargetChanged?.Invoke(creature);
@@ -116,24 +119,6 @@ internal sealed class CombatPredictionTargetObserver : IDisposable
         {
             _hoveredNode = null;
             TargetChanged?.Invoke(null);
-        }
-    }
-
-    private void OnTargetingFinishing()
-    {
-        _hoveredNode = null;
-        Dispose();
-        TargetingFinishing?.Invoke();
-    }
-
-    internal static void OnTargetingFinishing(NTargetManager targetManager)
-    {
-        foreach (var observer in ActiveObservers.ToArray())
-        {
-            if (ReferenceEquals(observer._targetManager, targetManager))
-            {
-                observer.OnTargetingFinishing();
-            }
         }
     }
 }
