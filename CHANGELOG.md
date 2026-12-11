@@ -29,8 +29,8 @@
 
 ### misc
 
-- 更新 RitsuLib 依赖到 0.6.17。<br>
-  Updated the RitsuLib dependency to 0.6.17.
+- 更新 RitsuLib 依赖到 0.6.18。<br>
+  Updated the RitsuLib dependency to 0.6.18.
 
 ## v0.18.2
 
