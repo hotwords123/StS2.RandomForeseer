@@ -101,8 +101,8 @@ internal sealed partial class CombatPredictionSimulator
                 modifyDamageHookType);
             // Hook.AfterModifyingDamageAmount is skipped here because all vanilla listeners are visual-only.
 
-            var targetResults = GetDamageResults(targetState, modifiedAmount, props, dealer, cardSource);
             HookMirrors.BeforeDamageReceived(this, target, modifiedAmount, props, dealer, cardSource);
+            var targetResults = GetDamageResults(targetState, modifiedAmount, props, dealer, cardSource);
             ApplyDamageResults(targetResults);
 
             foreach (var result in targetResults.AllResults())
@@ -122,10 +122,6 @@ internal sealed partial class CombatPredictionSimulator
     /// <summary>
     /// Mirrors the dry-run calculation in <see cref="CreatureCmd.GetDamageResults"/>.
     /// </summary>
-    /// <remarks>
-    /// Currently, the vanilla implementation of this method leaves the <c>cardPlay</c> parameter unused, so it is
-    /// omitted here. If that changes in the future, this method should be updated.
-    /// </remarks>
     private DamageResults GetDamageResults(
         SimCreatureState targetState,
         decimal damage,
