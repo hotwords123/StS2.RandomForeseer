@@ -59,6 +59,12 @@ internal sealed class CombatPredictionCardPlayFinishedEntry : CombatPredictionHi
     public required bool WasEthereal { get; init; }
 }
 
+/// <summary>Mirrors <see cref="MelodiesLostEntry"/>.</summary>
+internal sealed class CombatPredictionMelodiesLostEntry : CombatPredictionHistoryEntry
+{
+    public required Player Player { get; init; }
+}
+
 /// <summary>Mirrors <see cref="CardExhaustedEntry"/>.</summary>
 internal sealed class CombatPredictionCardExhaustedEntry : CombatPredictionHistoryEntry
 {

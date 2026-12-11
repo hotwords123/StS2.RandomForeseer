@@ -21,6 +21,7 @@ internal sealed class CombatPredictionHistory(CombatPredictionSimulator simulato
 {
     private readonly List<CombatPredictionHistoryEntry> _entries = [];
     private readonly Dictionary<Type, int> _entryCounts = [];
+
     private readonly Dictionary<CombatPredictionHistoryEntry, CombatPredictionHistoryEntry> _completions =
         new(ReferenceEqualityComparer.Instance);
 
@@ -38,23 +39,26 @@ internal sealed class CombatPredictionHistory(CombatPredictionSimulator simulato
         return _entryCounts.GetValueOrDefault(typeof(TEntry), 0);
     }
 
-    public IEnumerable<TEntry> LiveEntriesThisTurn<TEntry>()
-        where TEntry : CombatHistoryEntry
+    public IEnumerable<CombatHistoryEntry> LiveEntriesThisTurn()
     {
         var state = simulator.State;
         return state.CurrentSide == state.CombatState.CurrentSide
-            ? CombatManager.Instance.History.Entries.OfType<TEntry>()
+            ? CombatManager.Instance.History.Entries
                 .Where(entry => entry.HappenedThisTurn(state.CombatState))
             : [];
     }
 
-    public IEnumerable<TEntry> EntriesThisTurn<TEntry>()
-        where TEntry : CombatPredictionHistoryEntry
+    public IEnumerable<TEntry> LiveEntriesThisTurn<TEntry>() where TEntry : CombatHistoryEntry =>
+        LiveEntriesThisTurn().OfType<TEntry>();
+
+    public IEnumerable<CombatPredictionHistoryEntry> EntriesThisTurn()
     {
         var state = simulator.State;
-        return _entries.OfType<TEntry>()
-            .Where(entry => entry.CurrentSide == state.CurrentSide);
+        return _entries.Where(entry => entry.CurrentSide == state.CurrentSide);
     }
+
+    public IEnumerable<TEntry> EntriesThisTurn<TEntry>() where TEntry : CombatPredictionHistoryEntry =>
+        EntriesThisTurn().OfType<TEntry>();
 
     /// <summary>Enumerates live and simulated play starts for the current side of the current turn.</summary>
     public IEnumerable<CardPlay> CardPlaysStartedThisTurn =>
@@ -130,6 +134,11 @@ internal sealed class CombatPredictionHistory(CombatPredictionSimulator simulato
             Card = card,
             CardPlay = cardPlay
         });
+    }
+
+    public void MelodiesLost(Player player)
+    {
+        Record(new CombatPredictionMelodiesLostEntry { Player = player });
     }
 
     public void CardPlayFinished(PredictedCard card, CardPlay cardPlay, bool wasEthereal)
@@ -286,10 +295,10 @@ internal sealed class CombatPredictionHistory(CombatPredictionSimulator simulato
         where TResolved : CombatPredictionHistoryEntry
     {
         var resolvedEntry = _completions.GetValueOrDefault(originalEntry)
-            ?? throw new InvalidOperationException("The deferred history entry has not been resolved.");
+                            ?? throw new InvalidOperationException("The deferred history entry has not been resolved.");
 
         return resolvedEntry as TResolved
-            ?? throw new InvalidOperationException("The deferred history entry has an invalid resolution type.");
+               ?? throw new InvalidOperationException("The deferred history entry has an invalid resolution type.");
     }
 
     private TEntry Record<TEntry>(TEntry entry)
