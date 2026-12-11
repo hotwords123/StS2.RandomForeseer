@@ -22,7 +22,8 @@ internal static class ModifyHpLostMirrors
         typeof(decimal),
         typeof(ValueProp),
         typeof(Creature),
-        typeof(CardModel)
+        typeof(CardModel),
+        typeof(DamagePreviewTiming)
     ];
 
     private static readonly MirrorMethodSpec ModifyHpLostBeforeOsty = MirrorMethodSpec.Hook(
@@ -83,7 +84,8 @@ internal static class ModifyHpLostMirrors
             context.Amount,
             context.Props,
             context.Dealer,
-            context.CardSource?.Preview);
+            context.CardSource?.Preview,
+            DamagePreviewTiming.None);
     }
 
     private static decimal InvokeOriginalBeforeOstyLate(
@@ -95,7 +97,8 @@ internal static class ModifyHpLostMirrors
             context.Amount,
             context.Props,
             context.Dealer,
-            context.CardSource?.Preview);
+            context.CardSource?.Preview,
+            DamagePreviewTiming.None);
     }
 
     private static decimal InvokeOriginalAfterOsty(
@@ -107,7 +110,8 @@ internal static class ModifyHpLostMirrors
             context.Amount,
             context.Props,
             context.Dealer,
-            context.CardSource?.Preview);
+            context.CardSource?.Preview,
+            DamagePreviewTiming.None);
     }
 
     private static decimal InvokeOriginalAfterOstyLate(
@@ -119,7 +123,8 @@ internal static class ModifyHpLostMirrors
             context.Amount,
             context.Props,
             context.Dealer,
-            context.CardSource?.Preview);
+            context.CardSource?.Preview,
+            DamagePreviewTiming.None);
     }
 
     private static Registry CreateBeforeOstyLateRegistry()

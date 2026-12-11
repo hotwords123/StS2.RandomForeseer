@@ -406,7 +406,7 @@ internal sealed partial class CombatPredictionSimulator
 
             var isPrimaryEnemy = creature.IsPrimaryEnemy;
 
-            if (!deferCleanup)
+            if (!deferCleanup || creatureState.IsAlive)
             {
                 RemoveAllPowersAfterDeath(creature);
             }
