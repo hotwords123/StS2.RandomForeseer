@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### feat
+
+- 伤害预测指示器现在先用大字显示未被格挡的伤害，再用小字显示总伤害。两者相同时只显示一个数字。<br>
+  Damage indicators now show unblocked damage first in larger type, followed by total damage in smaller type. Equal values are shown only once.
+
 ## v0.19.0
 
 ### feat

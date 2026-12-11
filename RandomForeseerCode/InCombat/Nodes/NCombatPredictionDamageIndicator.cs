@@ -35,8 +35,8 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
     private readonly HBoxContainer _sourceIcons;
     private readonly Control _numberSpacer;
     private readonly HBoxContainer _damageLabels;
-    private readonly MegaLabel _primaryDamageLabel;
-    private readonly MegaLabel _secondaryDamageLabel;
+    private readonly MegaRichTextLabel _primaryDamageLabel;
+    private readonly MegaRichTextLabel _secondaryDamageLabel;
 
     private IEnumerable<IHoverTip> _hoverTips = [];
     private bool _isHovering;
@@ -104,28 +104,31 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
         }
     }
 
-    private static MegaLabel CreateDamageLabel(string name)
+    private static MegaRichTextLabel CreateDamageLabel(string name)
     {
-        // Mirrors res://scenes/combat/health_bar.tscn's HpLabel styling.
-        var label = new MegaLabel
+        var label = new MegaRichTextLabel
         {
             Name = name,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             AutoSizeEnabled = false,
-            MouseFilter = MouseFilterEnum.Ignore,
-            MaxFontSize = 22
+            BbcodeEnabled = true,
+            FitContent = true,
+            AutowrapMode = TextServer.AutowrapMode.Off,
+            ScrollActive = false,
+            ClipContents = false,
+            MouseFilter = MouseFilterEnum.Ignore
         };
         label.AddThemeFontOverride(
-            ThemeConstants.Label.Font,
+            ThemeConstants.RichTextLabel.NormalFont,
             PreloadManager.Cache.GetAsset<Font>("res://themes/kreon_bold_glyph_space_one.tres"));
-        label.AddThemeColorOverride(ThemeConstants.Label.FontColor, StsColors.cream);
-        label.AddThemeColorOverride(ThemeConstants.Label.FontShadowColor, StsColors.quarterTransparentBlack);
+        label.AddThemeColorOverride(ThemeConstants.RichTextLabel.DefaultColor, StsColors.cream);
+        label.AddThemeColorOverride(ThemeConstants.RichTextLabel.FontShadowColor, StsColors.quarterTransparentBlack);
         label.AddThemeConstantOverride("shadow_offset_x", 3);
         label.AddThemeConstantOverride("shadow_offset_y", 3);
         label.AddThemeConstantOverride("outline_size", 8);
         label.AddThemeConstantOverride("shadow_outline_size", 0);
-        label.AddThemeFontSizeOverride(ThemeConstants.Label.FontSize, 22);
+        label.AddThemeFontSizeOverride(ThemeConstants.RichTextLabel.NormalFontSize, 22);
         return label;
     }
 
@@ -161,7 +164,11 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
         }
     }
 
-    private bool ShowSection(Label label, DamageIndicatorSection? section, Color modulation, string prefix = "")
+    private bool ShowSection(
+        MegaRichTextLabel label,
+        DamageIndicatorSection? section,
+        Color modulation,
+        string prefix = "")
     {
         if (section is not { } shown)
         {
@@ -199,7 +206,7 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
         label.Show();
         label.Text = prefix + GetAmountText(shown.Detail, shown.HasRisk);
         label.SelfModulate = modulation;
-        label.AddThemeColorOverride(ThemeConstants.Label.FontOutlineColor, GetOutlineColor(shown.Detail));
+        label.AddThemeColorOverride(ThemeConstants.RichTextLabel.FontOutlineColor, GetOutlineColor(shown.Detail));
         return true;
     }
 
@@ -245,9 +252,10 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
         var totalDamage = (int)prediction.TotalDamage;
         var totalUnblockedDamage = (int)prediction.TotalUnblockedDamage;
 
-        var amountText = totalUnblockedDamage < totalDamage
-            ? $"{totalDamage}({totalUnblockedDamage})"
-            : totalDamage.ToString();
+        // Match the repeat count in the vanilla FORMAT_DAMAGE_MULTI intent label.
+        var amountText = totalUnblockedDamage == totalDamage
+            ? totalUnblockedDamage.ToString()
+            : $"{totalUnblockedDamage}[font_size=18]({totalDamage})[/font_size]";
 
         return hasRisk ? $"{amountText}*" : amountText;
     }
