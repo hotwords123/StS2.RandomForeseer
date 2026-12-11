@@ -158,7 +158,8 @@ internal sealed class TestCombat : IDisposable
         SetBackingField(player, nameof(Player.NetId), id);
         SetBackingField(player, nameof(Player.Creature), new Creature(player, 100, 100));
         SetBackingField(player, nameof(Player.Character), new Ironclad());
-        player._runPiles = [];
+        SetBackingField(player, nameof(Player.Deck), new CardPile(PileType.Deck));
+        player._runPiles = [player.Deck];
         // Readonly inventories on an uninitialized Player cannot be assigned through Publicizer.
         AccessTools.Field(typeof(Player), "_relics").SetValue(player, new List<RelicModel>());
         AccessTools.Field(typeof(Player), "_potionSlots").SetValue(player, new List<PotionModel?>());
