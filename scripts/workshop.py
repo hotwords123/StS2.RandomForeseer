@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare and upload the multi-version Workshop package using main's tooling."""
+"""Prepare and upload the multi-version Workshop package or check its review status."""
 
 import argparse
 import shutil
@@ -155,20 +155,29 @@ def prepare(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--branch", required=True, choices=["public", "public-beta", "both"])
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--branch", choices=["public", "public-beta", "both"])
+    action.add_argument("--status", action="store_true", help="Check the review status of the upload workspace.")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--prepare-only", action="store_true")
     mode.add_argument("--skip-prepare", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
+    if args.status and (args.prepare_only or args.skip_prepare or args.dry_run):
+        parser.error("--prepare-only, --skip-prepare and --dry-run require --branch")
 
     root = main_root()
-    config = branches(root)
     local = read_json(root / "workshop/config.json")
     if (root / "workshop/config.local.json").is_file():
         local.update(read_json(root / "workshop/config.local.json"))
 
     workspace = artifact_child(root, local["workspaceDir"])
+    uploader = str(root / local["uploaderPath"])
+    if args.status:
+        result = run(uploader, "status", "-w", str(workspace), cwd=root, check=False)
+        raise SystemExit(result.returncode)
+
+    config = branches(root)
     packages_root = (root / local["packagesRoot"]).resolve()
 
     if not args.skip_prepare:
@@ -191,8 +200,7 @@ def main() -> None:
     if args.prepare_only or args.dry_run:
         return
 
-    arguments = [str(root / local["uploaderPath"]), "upload", "-w", str(workspace), "-i", str(local["itemId"])]
-    run(*arguments, cwd=root)
+    run(uploader, "upload", "-w", str(workspace), "-i", str(local["itemId"]), cwd=root)
 
 
 if __name__ == "__main__":

@@ -34,7 +34,7 @@ Relative paths are resolved from main.
 
 Keep main checked out and use its tools. Preparation and release infer `--branch` from the current
 Git branch when it matches the configuration; otherwise specify `public` or `public-beta` explicitly.
-Workshop always requires an explicit branch.
+Workshop preparation and uploads require an explicit branch.
 
 ```powershell
 uv run scripts/prepare-release.py --branch public --patch --dry-run
@@ -99,3 +99,17 @@ For a feature released on both branches:
 
 See [Workshop variant distribution](../docs/workshop-variant-distribution.md) for package structure
 and runtime version selection.
+
+## Check Workshop review status
+
+```powershell
+uv run scripts/workshop.py --status
+```
+
+The script uses the configured uploader and workspace. The uploader reads the Workshop item ID from
+`mod_id.txt` and the last uploaded content hash from `uploaded_content.txt`. Check before preparing
+another package, since preparation rebuilds the workspace. For uploads made with an older uploader,
+the query uses the current `content/` files if the saved hash is missing.
+
+For a valid query, the exit code is `0` for approved, `2` for waiting, `3` for not approved,
+`4` for an upload the service has not seen, or `5` if the service or its answer is unavailable.
