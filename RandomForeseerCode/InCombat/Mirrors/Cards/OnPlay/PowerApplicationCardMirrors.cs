@@ -1,4 +1,5 @@
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.Models;
@@ -142,6 +143,18 @@ internal static class PowerApplicationCardMirrors
             context.Target,
             card.DynamicVars["SappingWeak"].BaseValue,
             card.DynamicVars["SappingVulnerable"].BaseValue);
+    }
+
+    public static void KiRestOnPlay(KiRest card, CardOnPlayMirrorContext context)
+    {
+        var owner = card.Owner;
+        context.ApplyPower<EnergyNextTurnPower>(owner.Creature, card.DynamicVars.Energy.IntValue);
+
+        if (MelodyMirrors.HasMelody(context.Simulator, owner, CardTag.Wah) ||
+            MelodyMirrors.HasMelody(context.Simulator, owner, CardTag.Cho))
+        {
+            context.ApplyPower<RetainHandPower>(owner.Creature, 1);
+        }
     }
 
     public static void MalaiseOnPlay(Malaise card, CardOnPlayMirrorContext context)
@@ -294,6 +307,16 @@ internal static class PowerApplicationCardMirrors
         foreach (var target in context.State.HittableEnemies)
         {
             ApplyWeakAndVulnerable(context, target, amount, amount);
+        }
+    }
+
+    public static void ShowOffOnPlay(ShowOff card, CardOnPlayMirrorContext context)
+    {
+        var owner = card.Owner.Creature;
+        context.ApplyPower<AimPower>(owner);
+        if (context.ApplyPower<ShowOffPower>(owner) is ShowOffPower power)
+        {
+            power.ShowOffInstance = card;
         }
     }
 

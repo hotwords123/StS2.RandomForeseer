@@ -5,12 +5,20 @@ using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 using RandomForeseer.Common;
+using RandomForeseer.InCombat.Mirrors.Shared;
 using RandomForeseer.InCombat.Simulation;
 
 namespace RandomForeseer.InCombat.Mirrors.Cards.OnPlay;
 
 internal static class CardOnPlayMirrorContextExtensions
 {
+    public static decimal CalculateMelodyAmount(this CardOnPlayMirrorContext context)
+    {
+        var card = context.PreviewCard;
+        return card.DynamicVars.CalculationBase.BaseValue +
+            card.DynamicVars.CalculationExtra.BaseValue * MelodyMirrors.MelodyCount(context.Simulator, card.Owner);
+    }
+
     public static void LoseOwnerHp(this CardOnPlayMirrorContext context)
     {
         var card = context.PreviewCard;

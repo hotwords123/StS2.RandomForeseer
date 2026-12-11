@@ -83,6 +83,7 @@ internal static class CardOnPlayMirrors
         registry.Register<ChoLimbs>(BlockCardMirrors.ChoLimbsOnPlay);
         registry.Register<DeathsDoor>(BlockCardMirrors.DeathsDoorOnPlay);
         registry.Register<EvilEye>(BlockCardMirrors.EvilEyeOnPlay);
+        registry.Register<HarmonicShield>(BlockCardMirrors.HarmonicShieldOnPlay);
 
         registry.Register<BlightStrike>(PowerApplicationCardMirrors.BlightStrikeOnPlay);
         registry.Register<BouncingFlask>(PowerApplicationCardMirrors.BouncingFlaskOnPlay);
@@ -96,6 +97,7 @@ internal static class CardOnPlayMirrors
         registry.Register<GoForTheEyes>(PowerApplicationCardMirrors.GoForTheEyesOnPlay);
         registry.Register<Hang>(PowerApplicationCardMirrors.HangOnPlay);
         registry.Register<HighFive>(PowerApplicationCardMirrors.HighFiveOnPlay);
+        registry.Register<KiRest>(PowerApplicationCardMirrors.KiRestOnPlay);
         registry.Register<Malaise>(PowerApplicationCardMirrors.MalaiseOnPlay);
         registry.Register<Misery>(PowerApplicationCardMirrors.MiseryOnPlay);
         registry.Register<MoltenFist>(PowerApplicationCardMirrors.MoltenFistOnPlay);
@@ -106,6 +108,7 @@ internal static class CardOnPlayMirrors
         registry.Register<PiercingWail>(PowerApplicationCardMirrors.PiercingWailOnPlay);
         registry.Register<Resonance>(PowerApplicationCardMirrors.ResonanceOnPlay);
         registry.Register<Shockwave>(PowerApplicationCardMirrors.ShockwaveOnPlay);
+        registry.Register<ShowOff>(PowerApplicationCardMirrors.ShowOffOnPlay);
         registry.Register<TheBomb>(PowerApplicationCardMirrors.TheBombOnPlay);
         registry.Register<TheHangedMan>(PowerApplicationCardMirrors.TheHangedManOnPlay);
         registry.Register<Uproot>(PowerApplicationCardMirrors.UprootOnPlay);
@@ -152,6 +155,7 @@ internal static class CardOnPlayMirrors
         registry.Register<PullFromBelow>(MultiHitAttackCardMirrors.PullFromBelowOnPlay);
         registry.Register<Radiate>(MultiHitAttackCardMirrors.RadiateOnPlay);
         registry.Register<Rattle>(MultiHitAttackCardMirrors.RattleOnPlay);
+        registry.Register<RhythmStrike>(MultiHitAttackCardMirrors.RhythmStrikeOnPlay);
         registry.Register<SovereignBlade>(MultiHitAttackCardMirrors.SovereignBladeOnPlay);
         registry.Register<Spite>(MultiHitAttackCardMirrors.SpiteOnPlay);
         registry.Register<TearAsunder>(MultiHitAttackCardMirrors.TearAsunderOnPlay);
@@ -165,6 +169,7 @@ internal static class CardOnPlayMirrors
         registry.Register<Omnislice>(SpecialAttackCardMirrors.OmnisliceOnPlay);
         registry.Register<PactsEnd>(SpecialAttackCardMirrors.PactsEndOnPlay);
         registry.Register<Rampage>(SpecialAttackCardMirrors.RampageOnPlay);
+        registry.Register<SculptingStrike>(SpecialAttackCardMirrors.SculptingStrikeOnPlay);
         registry.Register<TheBall>(SpecialAttackCardMirrors.TheBallOnPlay);
         registry.Register<TheScythe>(SpecialAttackCardMirrors.TheScytheOnPlay);
         registry.Register<Timber>(SpecialAttackCardMirrors.TimberOnPlay);

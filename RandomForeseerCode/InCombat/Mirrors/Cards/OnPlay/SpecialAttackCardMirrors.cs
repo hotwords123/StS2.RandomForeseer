@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.ValueProps;
+using RandomForeseer.Common;
 using RandomForeseer.InCombat.Mirrors.Shared;
 using RandomForeseer.InCombat.Simulation;
 
@@ -141,6 +142,29 @@ internal static class SpecialAttackCardMirrors
         card.ExtraDamageFromPlays += increase;
     }
 
+    public static void SculptingStrikeOnPlay(SculptingStrike card, CardOnPlayMirrorContext context)
+    {
+        context.AttackSingle();
+        if (context.Simulator.IsOverOrEnding || context.State.GetCreature(card.Owner.Creature).IsDead)
+        {
+            return;
+        }
+
+        var candidates = context.OwnerState.Hand.Cards
+            .Where(candidate => !candidate.Preview.LocalKeywords.Contains(CardKeyword.Ethereal))
+            .ToList();
+        if (candidates.Count > card.DynamicVars.Cards.IntValue)
+        {
+            context.History.RecordRisk(PredictionRiskReason.UnresolvedPlayerChoice);
+            return;
+        }
+
+        foreach (var candidate in candidates)
+        {
+            candidate.MutablePreview.AddKeyword(CardKeyword.Ethereal);
+        }
+    }
+
     public static void TheBallOnPlay(TheBall card, CardOnPlayMirrorContext context)
     {
         context.AttackSingle();
@@ -182,8 +206,8 @@ internal static class SpecialAttackCardMirrors
 
     public static void WahBlastOnPlay(WahBlast card, CardOnPlayMirrorContext context)
     {
-        var hitsTwice = MelodyMirrors.PlayedThisTurn(context.Simulator, card.Owner, CardTag.Cho) ||
-                        MelodyMirrors.PlayedThisTurn(context.Simulator, card.Owner, CardTag.Ki);
+        var hitsTwice = MelodyMirrors.HasMelody(context.Simulator, card.Owner, CardTag.Cho) ||
+                        MelodyMirrors.HasMelody(context.Simulator, card.Owner, CardTag.Ki);
         context.AttackAllOpponents(hitsTwice ? 2 : 1);
     }
 

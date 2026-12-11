@@ -48,6 +48,11 @@ internal static class BlockCardMirrors
         GainBlockRepeatedly(context, exhaustedCard ? 2 : 1);
     }
 
+    public static void HarmonicShieldOnPlay(HarmonicShield card, CardOnPlayMirrorContext context)
+    {
+        GainBlockRepeatedly(context, (int)context.CalculateMelodyAmount());
+    }
+
     private static void GainBlockRepeatedly(CardOnPlayMirrorContext context, int count)
     {
         var owner = context.PreviewCard.Owner.Creature;

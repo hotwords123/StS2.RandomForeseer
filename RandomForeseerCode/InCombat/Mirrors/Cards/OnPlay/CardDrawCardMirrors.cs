@@ -117,7 +117,7 @@ internal static class CardDrawCardMirrors
 
         if (cardsToExhaust.Length > 0)
         {
-            context.Simulator.Draw(card.Owner, cardsToExhaust.Length);
+            context.Simulator.Draw(card.Owner, cardsToExhaust.Length * card.DynamicVars.Cards.IntValue);
         }
     }
 
@@ -178,11 +178,8 @@ internal static class CardDrawCardMirrors
 
     public static void SteadyCadenceOnPlay(SteadyCadence card, CardOnPlayMirrorContext context)
     {
-        context.AttackSingle();
-
-        var count = card.DynamicVars.CalculationBase.BaseValue +
-            card.DynamicVars.CalculationExtra.BaseValue * MelodyMirrors.MelodiesThisTurn(context.Simulator, card.Owner);
-        context.Simulator.Draw(card.Owner, count);
+        context.Simulator.Draw(card.Owner, context.CalculateMelodyAmount());
+        MelodyMirrors.LoseAll(context.Simulator, card.Owner);
     }
 
     public static void WheelOfFortuneOnPlay(WheelOfFortune card, CardOnPlayMirrorContext context)

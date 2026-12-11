@@ -165,6 +165,11 @@ internal static class MultiHitAttackCardMirrors
             .Simulate(context.Simulator);
     }
 
+    public static void RhythmStrikeOnPlay(RhythmStrike card, CardOnPlayMirrorContext context)
+    {
+        context.AttackSingle((int)context.CalculateMelodyAmount());
+    }
+
     public static void SovereignBladeOnPlay(SovereignBlade card, CardOnPlayMirrorContext context)
     {
         var hitCount = card.DynamicVars.HitCount.IntValue;
