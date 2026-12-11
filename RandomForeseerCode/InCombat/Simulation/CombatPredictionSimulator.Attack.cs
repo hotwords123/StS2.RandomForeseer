@@ -59,7 +59,7 @@ internal sealed partial class CombatPredictionSimulator
             attackerState.IsAttacking = wasAttacking;
         }
 
-        if (attackerState.IsDead && attacker != _actingEnemy)
+        if (!wasAttacking && attackerState.IsDead && attacker != _actingEnemy)
         {
             if (State.ContainsCreature(attacker) &&
                 HookMirrors.ShouldCreatureBeRemovedFromCombatAfterDeath(this, attacker) &&
@@ -134,9 +134,9 @@ internal sealed partial class CombatPredictionSimulator
             throw new InvalidOperationException("AttackCommand must have an attacker.");
         }
 
-        if (attackCommand.IsSingleTargeted)
+        if (attackCommand.SingleTarget is { } target)
         {
-            return [attackCommand._singleTarget!];
+            return [target];
         }
 
         if (attackCommand.IsMultiTargeted)
