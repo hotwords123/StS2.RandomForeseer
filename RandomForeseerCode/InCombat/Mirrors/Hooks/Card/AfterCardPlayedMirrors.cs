@@ -1,7 +1,6 @@
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Enchantments;
-using MegaCrit.Sts2.Core.Extensions;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Achievements;
@@ -93,6 +92,7 @@ internal static class AfterCardPlayedMirrors
         registry.Register<SerpentFormPower>(HandleSerpentFormPower);
         registry.Register<SlowPower>(HandleSlowPower);
         registry.Register<SongPathPower>(HandleSongPathPower);
+        registry.RegisterIgnored<ShowOffPower>();
         registry.Register<SmoggyPower>(HandleSmoggyPower);
         registry.Register<SneakyPower>(HandleSneakyPower);
         registry.Register<StormPower>(HandleStormPower);
@@ -170,26 +170,25 @@ internal static class AfterCardPlayedMirrors
 
     private static void HandleLullabyPower(LullabyPower power, AfterCardPlayedMirrorContext context)
     {
-        if (context.PreviewCard.Owner.Creature != power.Owner || !context.Simulator.IsInProgress)
+        if (context.PreviewCard.Owner.Creature != power.Owner ||
+            !context.Simulator.IsInProgress ||
+            MelodyMirrors.AllMelodiesCompletion(context.Simulator, context.CardPlay) is not { } completion)
         {
             return;
         }
 
-        var state = context.StateStore.Get(power, () => new FlagPredictionState(power._proccdThisTurn));
-        if (state.Value || MelodyMirrors.MelodiesThisTurn(context.Simulator, context.PreviewCard.Owner) != 3)
+        var state = context.StateStore.Get(power, () => new LullabyPredictionState(power));
+        if (state.PaidCompletions.Add(completion))
         {
-            return;
+            context.Simulator.GainBlock(power.Owner, context.State.GetPowerAmount(power), ValueProp.Unpowered);
         }
-
-        state.Value = true;
-        context.Simulator.GainBlock(power.Owner, context.State.GetPowerAmount(power), ValueProp.Unpowered);
     }
 
     private static void HandleSongPathPower(SongPathPower power, AfterCardPlayedMirrorContext context)
     {
         if (context.PreviewCard.Owner == power.Owner.Player &&
             context.PreviewCard.Tags.Contains(CardTag.Cho) &&
-            MelodyMirrors.IsFirstPlayThisTurn(context.Simulator, context.CardPlay, CardTag.Cho))
+            MelodyMirrors.IsFirstPlayOfMelody(context.Simulator, context.CardPlay, CardTag.Cho))
         {
             context.Simulator.GainBlock(power.Owner, context.State.GetPowerAmount(power), ValueProp.Unpowered);
         }
@@ -199,42 +198,22 @@ internal static class AfterCardPlayedMirrors
     {
         if (context.PreviewCard.Owner == power.Owner.Player &&
             context.PreviewCard.Tags.Contains(CardTag.Wah) &&
-            MelodyMirrors.IsFirstPlayThisTurn(context.Simulator, context.CardPlay, CardTag.Wah))
+            MelodyMirrors.IsFirstPlayOfMelody(context.Simulator, context.CardPlay, CardTag.Wah))
         {
-            context.Simulator.Damage(
-                context.State.HittableEnemies,
-                context.State.GetPowerAmount(power),
-                ValueProp.Unpowered,
-                power.Owner);
+            var target = context.Simulator.SelectRandomTarget(context.State.HittableEnemies);
+            if (target != null)
+            {
+                context.Simulator.Damage(target, context.State.GetPowerAmount(power), ValueProp.Unpowered, power.Owner);
+            }
         }
     }
 
     private static void HandleTunePower(TunePower power, AfterCardPlayedMirrorContext context)
     {
-        var owner = context.PreviewCard.Owner;
-        var amount = context.State.GetPowerAmount(power);
-        if (amount <= 0 || owner != power.Owner.Player ||
-            !context.PreviewCard.Tags.Contains(CardTag.Ki) ||
-            !MelodyMirrors.IsFirstPlayThisTurn(context.Simulator, context.CardPlay, CardTag.Ki))
+        if (context.PreviewCard.Owner == power.Owner.Player &&
+            MelodyMirrors.IsFirstPlayOfMelody(context.Simulator, context.CardPlay, CardTag.Ki))
         {
-            return;
-        }
-
-        var selected = context.State.GetPlayerCombatState(owner).Hand.Cards
-            .Where(card => card.Preview.IsUpgradable)
-            .TakeRandom(amount, context.Rng.CombatCardSelection);
-        List<PredictedCard> upgraded = [];
-        foreach (var card in selected)
-        {
-            if (context.Simulator.Upgrade(card))
-            {
-                upgraded.Add(card);
-            }
-        }
-
-        if (upgraded.Count > 0)
-        {
-            context.History.CardsSelected(upgraded);
+            context.Simulator.ApplyPower<AimPower>(power.Owner, context.State.GetPowerAmount(power), power.Owner, null);
         }
     }
 
@@ -282,10 +261,9 @@ internal static class AfterCardPlayedMirrors
             return 0;
         }
 
-        // These listeners use a started-play count of one, rather than MelodyCmd.IsFirstPlayThisTurn.
         return context.PreviewCard.Tags.Count(tag =>
             tag is CardTag.Wah or CardTag.Cho or CardTag.Ki &&
-            MelodyMirrors.CountStartedThisTurn(context.Simulator, context.PreviewCard.Owner, tag) == 1);
+            MelodyMirrors.IsFirstPlayOfMelody(context.Simulator, context.CardPlay, tag));
     }
 
     private static void HandleDaughterOfTheWind(DaughterOfTheWind relic, AfterCardPlayedMirrorContext context)
@@ -546,15 +524,12 @@ internal static class AfterCardPlayedMirrors
             return;
         }
 
-        var state = context.StateStore.Get(relic, () => new FlagPredictionState(relic._triggeredThisTurn));
-        if (state.Value || MelodyMirrors.MelodiesThisTurn(context.Simulator, relic.Owner) != 3)
+        if (MelodyMirrors.AllMelodiesCompletion(context.Simulator, context.CardPlay) is { } completion &&
+            context.StateStore.Get(relic, () => new HashSet<int>(relic._triggeredCompletions)).Add(completion))
         {
-            return;
+            var owner = relic.Owner.Creature;
+            context.Simulator.ApplyPower<ConductorsBatonPower>(owner, 1, owner, null);
         }
-
-        state.Value = true;
-        var owner = relic.Owner.Creature;
-        context.Simulator.ApplyPower<ConductorsBatonPower>(owner, 1, owner, null);
     }
 
     private static void HandleShuriken(Shuriken relic, AfterCardPlayedMirrorContext context)

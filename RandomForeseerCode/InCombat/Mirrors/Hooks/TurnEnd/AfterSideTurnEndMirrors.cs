@@ -59,7 +59,6 @@ internal static class AfterSideTurnEndMirrors
         registry.Register<EncorePower>(RemovePowerIfParticipant);
         registry.Register<HellraiserPower>(HandleHellraiserPower);
         registry.Register<JugglingPower>(HandleJugglingPower);
-        registry.Register<KiVersePower>(RemovePowerIfParticipant);
         registry.Register<LagavulinMatriarchDominionPower>(HandleLagavulinMatriarchDominionPower);
         registry.Register<MagicBombPower>(HandleMagicBombPower);
         registry.Register<MonologuePower>(HandleMonologuePower);

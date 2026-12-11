@@ -32,8 +32,17 @@ internal static class BeforeSideTurnStartMirrors
 
         // Other vanilla overrides, including Plating's opening block, only affect player turns.
         registry.Register<HardenedShellPower>(HandleHardenedShellPower);
+        registry.Register<TaintedPower>(HandleTaintedPower);
 
         return registry;
+    }
+
+    private static void HandleTaintedPower(TaintedPower power, SideTurnStartMirrorContext context)
+    {
+        if (context.Participants.Contains(power.Owner))
+        {
+            context.Simulator.RemovePower(power);
+        }
     }
 
     private static void HandleHardenedShellPower(HardenedShellPower power, SideTurnStartMirrorContext context)

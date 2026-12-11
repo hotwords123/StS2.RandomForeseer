@@ -72,9 +72,11 @@ internal static class PowerAppliedMirrors
 
     private static void HandleLullabyPower(LullabyPower power, PowerAppliedMirrorContext context)
     {
-        if (power.Owner.Player is { } player && MelodyMirrors.MelodiesThisTurn(context.Simulator, player) == 3)
+        if (power.Owner.Player is { } player &&
+            MelodyMirrors.AllMelodiesCompletion(context.Simulator, player) is { } completion)
         {
-            context.StateStore.Get(power, () => new FlagPredictionState(power._proccdThisTurn)).Value = true;
+            var state = context.StateStore.Get(power, () => new LullabyPredictionState(power));
+            state.PaidCompletions.Add(completion);
         }
     }
 

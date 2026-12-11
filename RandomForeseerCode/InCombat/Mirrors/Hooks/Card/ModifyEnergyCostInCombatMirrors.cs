@@ -111,8 +111,8 @@ internal static class ModifyEnergyCostInCombatMirrors
     private static decimal HandleChoLimbs(ChoLimbs card, ModifyEnergyCostInCombatMirrorContext context)
     {
         return context.Cost > 0 && context.Card.References(card) &&
-               (MelodyMirrors.PlayedThisTurn(context.Simulator, card.Owner, CardTag.Wah) ||
-                MelodyMirrors.PlayedThisTurn(context.Simulator, card.Owner, CardTag.Ki))
+               (MelodyMirrors.HasMelody(context.Simulator, card.Owner, CardTag.Wah) ||
+                MelodyMirrors.HasMelody(context.Simulator, card.Owner, CardTag.Ki))
             ? Math.Max(0, context.Cost - 2)
             : context.Cost;
     }
@@ -120,7 +120,7 @@ internal static class ModifyEnergyCostInCombatMirrors
     private static decimal HandleCoda(Coda card, ModifyEnergyCostInCombatMirrorContext context)
     {
         return context.Cost > 0 && context.Card.References(card)
-            ? Math.Max(0, context.Cost - 2 * MelodyMirrors.MelodiesThisTurn(context.Simulator, card.Owner))
+            ? Math.Max(0, context.Cost - 2 * MelodyMirrors.MelodyCount(context.Simulator, card.Owner))
             : context.Cost;
     }
 

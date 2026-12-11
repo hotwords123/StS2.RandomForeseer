@@ -61,6 +61,7 @@ internal static class AfterDeathMirrors
         registry.Register<HexPower>(HandleApplierDeath);
         registry.Register<MagicBombPower>(HandleApplierDeath);
         registry.Register<RavenousPower>(HandleRavenousPower);
+        registry.RegisterIgnored<ShowOffPower>();
         registry.Register<ShrinkPower>(HandleShrinkPower);
         registry.Register<SurroundedPower>(SurroundedPowerMirrors.AfterDeath);
 
@@ -144,7 +145,7 @@ internal static class AfterDeathMirrors
 
     private static void HandleCompostPower(CompostPower power, AfterDeathMirrorContext context)
     {
-        if (context.Creature.Side == power.Owner.Side)
+        if (context.WasRemovalPrevented)
         {
             return;
         }

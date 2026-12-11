@@ -1,6 +1,5 @@
 using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Entities.Cards;
-using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
@@ -34,9 +33,11 @@ internal static class AfterAttackMirrors
         var registry = new Registry(AfterAttack);
 
         registry.Register<BoneFlute>(HandleBoneFlute);
+        registry.Register<DislikeYouPower>(DislikeYouPowerMirrors.AfterAttack);
         registry.Register<Flatten>(HandleFlatten);
         registry.Register<GigantificationPower>(GigantificationPowerMirrors.AfterAttack);
         registry.Register<PainfulStabsPower>(HandlePainfulStabsPower);
+        registry.RegisterIgnored<ShowOffPower>();
         registry.Register<SkittishPower>(HandleSkittishPower);
         registry.Register<SuckPower>(HandleSuckPower);
         registry.Register<VigorPower>(VigorPowerMirrors.AfterAttack);
@@ -112,21 +113,8 @@ internal static class AfterAttackMirrors
             return;
         }
 
-        var triggeredHits = 0;
-
-        foreach (var hitResults in context.Command.Results)
-        {
-            var petOwners = hitResults
-                .Where(result => result.Receiver.IsPet)
-                .Select(result => result.Receiver.PetOwner?.Creature)
-                .OfType<Creature>()
-                .ToHashSet();
-
-            if (hitResults.Any(result => result.UnblockedDamage > 0 && !petOwners.Contains(result.Receiver)))
-            {
-                triggeredHits++;
-            }
-        }
+        var triggeredHits = context.Command.Results.Count(hit =>
+            hit.Any(result => result.UnblockedDamage > 0 && !result.Receiver.IsPet));
 
         if (triggeredHits > 0)
         {

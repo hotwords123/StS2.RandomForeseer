@@ -11,6 +11,12 @@ internal sealed class ChainsOfBindingPredictionState(ChainsOfBindingPower power)
         power.GetInternalData<ChainsOfBindingPower.Data>().boundCardPlayed;
 }
 
+internal sealed class LullabyPredictionState(LullabyPower power)
+{
+    public HashSet<int> PaidCompletions { get; } =
+        [.. power.GetInternalData<LullabyPower.Data>().paidCompletions];
+}
+
 internal sealed class PenNibPredictionState(PenNib relic)
 {
     public int AttacksPlayed { get; set; } = relic.AttacksPlayed;
