@@ -2,6 +2,8 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Models;
 using RandomForeseer.Common;
 using RandomForeseer.InCombat.Extensions;
 using RandomForeseer.InCombat.Mirrors;
@@ -50,7 +52,7 @@ internal sealed partial class CombatPredictionSimulator
     }
 
     /// <summary>
-    /// Mirrors <see cref="CardPileCmd.AutoPlayFromDrawPile"/>.
+    /// Mirrors <see cref="CardPileCmd.AutoPlayFromDrawPile(PlayerChoiceContext, Player, int, CardPilePosition, bool, Action{CardModel})"/>.
     /// </summary>
     public void AutoPlayFromDrawPile(
         Player player,
