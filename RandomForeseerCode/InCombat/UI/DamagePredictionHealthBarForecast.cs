@@ -113,6 +113,11 @@ internal static class DamagePredictionHealthBarForecast
     /// </summary>
     public static void Set(DamagePrediction? action, DamagePrediction? turnEnd)
     {
+        if (Forecasts.Count == 0 && action is null && turnEnd is null)
+        {
+            return;
+        }
+
         var staleTargets = Forecasts.Keys.ToArray();
         Forecasts.Clear();
 
@@ -161,18 +166,6 @@ internal static class DamagePredictionHealthBarForecast
                 Forecasts[target] = forecast;
             }
         }
-    }
-
-    public static void Clear()
-    {
-        if (Forecasts.Count == 0)
-        {
-            return;
-        }
-
-        var staleTargets = Forecasts.Keys.ToList();
-        Forecasts.Clear();
-        RefreshHealthBars(staleTargets);
     }
 
     public static void RefreshActiveForecasts()

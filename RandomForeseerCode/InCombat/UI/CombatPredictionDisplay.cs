@@ -9,7 +9,7 @@ using RandomForeseer.InCombat.Projection;
 namespace RandomForeseer.InCombat.UI;
 
 /// <summary>
-/// Selects which prediction to show on each shared combat UI surface.
+/// Renders combat predictions according to the display settings and end-turn button focus.
 /// </summary>
 internal static class CombatPredictionDisplay
 {
@@ -17,6 +17,11 @@ internal static class CombatPredictionDisplay
     private static CombatPredictionProjection? _endTurnProjection;
     private static NEndTurnButton? _focusedEndTurnButton;
 
+    private static bool IsEndTurnButtonFocused => _focusedEndTurnButton is not null;
+    private static bool ShowsEndTurnHealthBar => ShouldShow(ModData.Settings.EndTurnHealthBarForecastDisplayMode);
+    private static bool ShowsEndTurnIndicator => ShouldShow(ModData.Settings.EndTurnDamageIndicatorDisplayMode);
+
+    /// <summary>Renders the active interaction alongside the independent end-turn prediction.</summary>
     public static void SetPredictions(CombatActionPredictionProjection? action, CombatPredictionProjection? endTurn)
     {
         var actionChanged = !ReferenceEquals(_actionProjection, action);
@@ -70,9 +75,8 @@ internal static class CombatPredictionDisplay
 
     private static bool ShowsTurnEndDamage(DamagePrediction damage)
     {
-        var settings = ModData.Settings;
-        return ShouldShow(settings.EndTurnDamageIndicatorDisplayMode) && damage.HasDamageEntries ||
-               ShouldShow(settings.EndTurnHealthBarForecastDisplayMode) && !damage.IsEmpty;
+        return ShowsEndTurnIndicator && damage.HasDamageEntries ||
+               ShowsEndTurnHealthBar && !damage.IsEmpty;
     }
 
     private static void RefreshButtonGlow()
@@ -136,61 +140,50 @@ internal static class CombatPredictionDisplay
         }
     }
 
+    /// <summary>
+    /// Publishes the active preview with its own turn-end continuation, or the independent end-turn forecast
+    /// when there is no active preview.
+    /// </summary>
     private static void RefreshDamage()
     {
-        if (_actionProjection is { } action)
+        var action = _actionProjection?.Action.GetDamageProjection();
+        var turnEnd = _actionProjection is null
+            ? _endTurnProjection?.GetDamageProjection()
+            : _actionProjection.TurnEnd;
+        ShowDamageIndicators(action, turnEnd);
+
+        var turnEndBar = ShowsEndTurnHealthBar ? turnEnd?.DamagePrediction : null;
+        DamagePredictionHealthBarForecast.Set(action?.DamagePrediction, turnEndBar);
+    }
+
+    /// <summary>Renders damage indicators and updates the corresponding creature hover tips.</summary>
+    /// <param name="action">Damage from the active card or potion preview, if any.</param>
+    /// <param name="turnEnd">The continuation of that preview, or the independent forecast when no action is active.</param>
+    private static void ShowDamageIndicators(DamageProjection? action, DamageProjection? turnEnd)
+    {
+        if (action != null)
         {
-            RefreshActionDamage(action);
+            EndTurnPredictionCreatureHoverTips.Clear();
+            CombatPredictionOverlay.Show(action, ShowsEndTurnIndicator ? turnEnd : null);
         }
-        else if (_endTurnProjection is { } endTurn)
+        else if (turnEnd != null)
         {
-            RefreshEndTurnDamage(endTurn);
+            EndTurnPredictionCreatureHoverTips.Set(turnEnd.DamagePrediction, turnEnd.Risk);
+            if (ShowsEndTurnIndicator)
+            {
+                CombatPredictionOverlay.Show(
+                    IsEndTurnButtonFocused ? turnEnd : null,
+                    IsEndTurnButtonFocused ? null : turnEnd);
+            }
+            else
+            {
+                CombatPredictionOverlay.Clear();
+            }
         }
         else
         {
             EndTurnPredictionCreatureHoverTips.Clear();
             CombatPredictionOverlay.Clear();
-            DamagePredictionHealthBarForecast.Clear();
-        }
-    }
-
-    private static void RefreshActionDamage(CombatActionPredictionProjection projection)
-    {
-        var settings = ModData.Settings;
-        var (action, turnEnd) = projection;
-
-        EndTurnPredictionCreatureHoverTips.Clear();
-        CombatPredictionOverlay.Show(
-            action.GetDamageProjection(),
-            ShouldShow(settings.EndTurnDamageIndicatorDisplayMode) ? turnEnd : null);
-        DamagePredictionHealthBarForecast.Set(
-            action.DamagePrediction,
-            ShouldShow(settings.EndTurnHealthBarForecastDisplayMode) ? turnEnd?.DamagePrediction : null);
-    }
-
-    private static void RefreshEndTurnDamage(CombatPredictionProjection projection)
-    {
-        var settings = ModData.Settings;
-        EndTurnPredictionCreatureHoverTips.Set(projection.DamagePrediction, projection.Risk);
-        if (ShouldShow(settings.EndTurnDamageIndicatorDisplayMode))
-        {
-            var focused = _focusedEndTurnButton is not null;
-            var damage = projection.GetDamageProjection();
-
-            CombatPredictionOverlay.Show(focused ? damage : null, focused ? null : damage);
-        }
-        else
-        {
-            CombatPredictionOverlay.Clear();
-        }
-
-        if (ShouldShow(settings.EndTurnHealthBarForecastDisplayMode))
-        {
-            DamagePredictionHealthBarForecast.Set(null, projection.DamagePrediction);
-        }
-        else
-        {
-            DamagePredictionHealthBarForecast.Clear();
         }
     }
 
