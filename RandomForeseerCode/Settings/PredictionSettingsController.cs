@@ -89,7 +89,7 @@ internal static class PredictionSettingsController
         }
         else if (ReferenceEquals(binding, SettingsUiBindings.EndTurnHealthBarForecastDisplayMode))
         {
-            CombatPredictionRefreshController.RefreshForEndTurnHealthBarChange();
+            RunSafely(CombatPredictionDisplay.RefreshForEndTurnHealthBarChange);
         }
         else if (ReferenceEquals(binding, SettingsUiBindings.EndTurnDamageIndicatorDisplayMode) ||
                  ReferenceEquals(binding, SettingsUiBindings.EndTurnDamageIndicatorOpacity) ||

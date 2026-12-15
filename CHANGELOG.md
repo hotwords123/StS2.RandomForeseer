@@ -4,8 +4,8 @@
 
 ### feat
 
-- 确认出牌后，血条右侧的伤害预览会随实际扣血逐段缩短，伤害数字会保留出牌后的回合结束预测。预览另一张牌、药水或结束回合时，两者会一起切换。<br>
-  After you confirm a card play, damage previews on the right side of health bars shrink as damage lands. Damage indicators keep showing the end-of-turn forecast for that play. Both switch together when you preview another card, a potion, or the end of the turn.
+- 确认出牌后，血条右侧的伤害预览会随实际扣血逐段缩短，伤害数字会保留出牌后的回合结束预测。预览另一张牌、药水或结束回合时，两者会一起切换。回合结束血条预测设为“总是显示”时，回合结算期间的伤害预览也会随扣血逐段缩短。<br>
+  After you confirm a card play, damage previews on the right side of health bars shrink as damage lands. Damage indicators keep showing the end-of-turn forecast for that play. Both switch together when you preview another card, a potion, or the end of the turn. When end-of-turn health bar forecasts are set to “Always”, they also shrink as damage lands during turn resolution.
 
 - 伤害预测指示器现在先用大字显示未被格挡的伤害，再用小字显示总伤害。两者相同时只显示一个数字。<br>
   Damage indicators now show unblocked damage first in larger type, followed by total damage in smaller type. Equal values are shown only once.

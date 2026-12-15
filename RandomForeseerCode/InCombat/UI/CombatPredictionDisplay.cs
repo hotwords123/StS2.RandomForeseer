@@ -17,11 +17,17 @@ internal static class CombatPredictionDisplay
     private static CombatActionPredictionProjection? _actionProjection;
     private static CombatPredictionProjection? _endTurnProjection;
     private static ConfirmedPlay? _confirmedPlay;
+    private static DamagePredictionHealthBarLocks? _resolvingTurnBars;
     private static NEndTurnButton? _focusedEndTurnButton;
 
     private static bool IsEndTurnButtonFocused => _focusedEndTurnButton is not null;
     private static bool ShowsEndTurnHealthBar => ShouldShow(ModData.Settings.EndTurnHealthBarForecastDisplayMode);
     private static bool ShowsEndTurnIndicator => ShouldShow(ModData.Settings.EndTurnDamageIndicatorDisplayMode);
+
+    /// <summary>Only always-visible forecasts persist after the end-turn button loses focus.</summary>
+    public static bool ShouldLockEndTurnHealthBars =>
+        ModData.Settings.CombatDamagePredictionEnabled &&
+        ModData.Settings.EndTurnHealthBarForecastDisplayMode == EndTurnPredictionDisplayMode.Always;
 
     /// <summary>Renders the active interaction alongside the independent end-turn prediction.</summary>
     public static void SetPredictions(CombatActionPredictionProjection? action, CombatPredictionProjection? endTurn)
@@ -62,6 +68,13 @@ internal static class CombatPredictionDisplay
         RefreshButtonTips();
     }
 
+    /// <summary>Applies the new health-bar mode without restoring a retained forecast first.</summary>
+    public static void RefreshForEndTurnHealthBarChange()
+    {
+        ClearEndTurnHealthBars();
+        RestoreLiveDamage();
+    }
+
     public static IReadOnlyList<IHoverTip> GetActionHoverTips(CombatActionPredictionProjection? projection)
     {
         if (projection == null)
@@ -91,8 +104,14 @@ internal static class CombatPredictionDisplay
     /// <summary>Whether a pending or queued play still owns the visible forecast.</summary>
     public static bool IsCurrent(ConfirmedPlay? play) => play != null && play == _confirmedPlay;
 
-    /// <summary>Ends the retained preview when settings or combat state invalidate it.</summary>
-    public static void ClearConfirmedPlay() => ClearConfirmedPlay(_confirmedPlay);
+    /// <summary>Replaces a retained play with the latest published forecast, if any.</summary>
+    public static void ClearConfirmedPlay()
+    {
+        if (_confirmedPlay != null)
+        {
+            RestoreLiveDamage();
+        }
+    }
 
     /// <summary>Restores the latest passive forecast only if the given play still owns the display.</summary>
     public static void ClearConfirmedPlay(ConfirmedPlay? play)
@@ -102,10 +121,9 @@ internal static class CombatPredictionDisplay
             return;
         }
 
-        using var previous = DetachConfirmedPlay();
         try
         {
-            RefreshDamage();
+            RestoreLiveDamage();
         }
         catch (Exception ex)
         {
@@ -114,12 +132,34 @@ internal static class CombatPredictionDisplay
         }
     }
 
+    private static void RestoreLiveDamage()
+    {
+        using var previous = DetachConfirmedPlay();
+        RefreshDamage();
+    }
+
     // Disposing the old layouts redraws the bars. Keep them alive until the replacement is published.
     private static ConfirmedPlay? DetachConfirmedPlay()
     {
         var previous = _confirmedPlay;
         _confirmedPlay = null;
         return previous;
+    }
+
+    /// <summary>Captures the displayed turn-end layout before the first turn-end effect resolves.</summary>
+    public static void LockEndTurnHealthBars(CombatState state)
+    {
+        if (_endTurnProjection?.DamagePrediction is { IsEmpty: false })
+        {
+            _resolvingTurnBars = new DamagePredictionHealthBarLocks(state);
+        }
+    }
+
+    /// <summary>Releases the captured layouts at the end of the predicted side's turn.</summary>
+    public static void ClearEndTurnHealthBars()
+    {
+        _resolvingTurnBars?.Dispose();
+        _resolvingTurnBars = null;
     }
 
     private static bool ShowsTurnEndDamage(DamagePrediction damage)

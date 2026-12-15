@@ -1,4 +1,5 @@
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using RandomForeseer.InCombat.Controllers;
@@ -39,4 +40,12 @@ internal static class EndTurnPredictionButtonPatches
     {
         CombatPredictionRefreshController.OnEndButtonUnfocus();
     }
+}
+
+/// <summary>Captures the final forecast before the first player turn-end hook runs.</summary>
+[HarmonyPatch(typeof(CombatManager), nameof(CombatManager.EndPlayerTurnPhaseOneInternal), typeof(CombatTurnState))]
+internal static class EndTurnPredictionResolutionPatch
+{
+    private static void Prefix(CombatTurnState turnState) =>
+        CombatPredictionRefreshController.OnEndTurnResolutionStarting(turnState);
 }

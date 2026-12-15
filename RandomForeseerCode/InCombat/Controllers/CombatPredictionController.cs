@@ -16,7 +16,7 @@ internal static class CombatPredictionController
 
     public static void Activate(CombatInteractionSession session)
     {
-        Session?.Dispose();
+        EndInteraction();
         Session = session;
         session.Refresh(initial: true);
         Publish();
@@ -40,9 +40,15 @@ internal static class CombatPredictionController
             return;
         }
 
-        Session = null;
-        session.Dispose();
+        EndInteraction();
         Publish();
+    }
+
+    /// <summary>Publishes the final turn-end forecast without carrying over a card or potion preview.</summary>
+    public static void RefreshForTurnEnd(CombatState combatState)
+    {
+        EndInteraction();
+        RefreshCombat(combatState);
     }
 
     public static void RefreshCombat(CombatState combatState)
@@ -62,10 +68,16 @@ internal static class CombatPredictionController
 
     public static void Clear()
     {
-        Session?.Dispose();
-        Session = null;
+        EndInteraction();
         _endTurn = null;
         Publish();
+    }
+
+    private static void EndInteraction()
+    {
+        var session = Session;
+        Session = null;
+        session?.Dispose();
     }
 
     private static void Publish() =>
