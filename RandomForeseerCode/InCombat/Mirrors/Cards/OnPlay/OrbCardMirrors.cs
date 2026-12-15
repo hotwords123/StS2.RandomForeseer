@@ -1,6 +1,5 @@
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Combat.History.Entries;
-using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Orbs;
 using MegaCrit.Sts2.Core.Models.Powers;
@@ -20,8 +19,7 @@ internal static class OrbCardMirrors
     {
         for (var i = 0; i < card.DynamicVars.Repeat.IntValue; i++)
         {
-            var orb = OrbModel.GetRandomOrb(context.Rng.CombatOrbGeneration).ToMutable();
-            context.Simulator.OrbChannel(card.Owner, orb);
+            context.Simulator.OrbChannelRandom(card.Owner);
         }
     }
 
@@ -179,8 +177,7 @@ internal static class OrbCardMirrors
 
         for (var i = 0; i < card.DynamicVars.Repeat.IntValue; i++)
         {
-            var orb = OrbModel.GetRandomOrb(context.Rng.CombatOrbGeneration).ToMutable();
-            context.Simulator.OrbChannel(card.Owner, orb);
+            context.Simulator.OrbChannelRandom(card.Owner);
         }
     }
 

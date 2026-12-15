@@ -10,6 +10,11 @@
 - 伤害预测指示器现在先用大字显示未被格挡的伤害，再用小字显示总伤害。两者相同时只显示一个数字。<br>
   Damage indicators now show unblocked damage first in larger type, followed by total damage in smaller type. Equal values are shown only once.
 
+### fix
+
+- 关闭随机充能球预测后，伤害预测不再透露混沌、化废为宝和魔术师将生成的充能球种类。<br>
+  With Predict random Orbs turned off, damage previews for Chaos, Trash to Treasure and The Magician no longer reveal which Orbs will be Channeled.
+
 ## v0.19.0
 
 ### feat

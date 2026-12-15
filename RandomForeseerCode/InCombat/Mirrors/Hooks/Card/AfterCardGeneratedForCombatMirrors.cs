@@ -6,7 +6,6 @@ using MegaCrit.Sts2.Core.Models.Monsters;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.ValueProps;
-using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
 
 namespace RandomForeseer.InCombat.Mirrors.Hooks.Card;
@@ -155,8 +154,7 @@ internal static class AfterCardGeneratedForCombatMirrors
 
         for (var i = 0; i < context.State.GetPowerAmount(power); i++)
         {
-            var orb = OrbModel.GetRandomOrb(context.Rng.CombatOrbGeneration).ToMutable();
-            context.Simulator.OrbChannel(player, orb);
+            context.Simulator.OrbChannelRandom(player);
         }
     }
 

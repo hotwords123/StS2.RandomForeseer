@@ -36,6 +36,22 @@ internal sealed partial class CombatPredictionSimulator
         }
     }
 
+    /// <summary>See <see cref="OrbModel.GetRandomOrb"/>. Hidden channels leave the queue unchanged.</summary>
+    public void OrbChannelRandom(Player player)
+    {
+        if (OmitRandomOrbChannels)
+        {
+            if (!IsOverOrEnding)
+            {
+                History.RecordRisk(PredictionRiskReason.RandomOrbChannelOmitted);
+            }
+
+            return;
+        }
+
+        OrbChannel(player, OrbModel.GetRandomOrb(Rng.CombatOrbGeneration).ToMutable());
+    }
+
     // Mirrors OrbCmd.Channel<T> without mutating the real orb queue.
     public void OrbChannel<T>(Player player, int count = 1) where T : OrbModel
     {

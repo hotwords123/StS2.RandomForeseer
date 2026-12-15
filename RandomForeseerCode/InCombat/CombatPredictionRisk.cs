@@ -28,6 +28,7 @@ internal sealed class CombatPredictionRisk(IReadOnlyList<CombatPredictionRiskEnt
         List<AbstractModel?> playerChoiceModels = [];
         List<AbstractModel?> omittedChainedCardModels = [];
         List<AbstractModel?> omittedRandomTargetModels = [];
+        List<AbstractModel?> omittedRandomOrbModels = [];
         var cardDrawLimitExceeded = false;
         var orbChannelLimitExceeded = false;
 
@@ -65,6 +66,10 @@ internal sealed class CombatPredictionRisk(IReadOnlyList<CombatPredictionRiskEnt
                 case PredictionRiskReason.RandomTargetEffectOmitted:
                     omittedRandomTargetModels.Add(entry.Trace?.Source);
                     break;
+
+                case PredictionRiskReason.RandomOrbChannelOmitted:
+                    omittedRandomOrbModels.Add(entry.Trace?.Source);
+                    break;
             }
         }
 
@@ -88,6 +93,11 @@ internal sealed class CombatPredictionRisk(IReadOnlyList<CombatPredictionRiskEnt
         if (omittedRandomTargetModels.Count > 0)
         {
             AddModelRiskLine(lines, "random_target_omitted", omittedRandomTargetModels);
+        }
+
+        if (omittedRandomOrbModels.Count > 0)
+        {
+            AddModelRiskLine(lines, "random_orb_omitted", omittedRandomOrbModels);
         }
 
         if (cardDrawLimitExceeded)

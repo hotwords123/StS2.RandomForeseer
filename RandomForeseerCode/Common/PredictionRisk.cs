@@ -11,7 +11,8 @@ internal enum PredictionRiskReason
     CardDrawLimitExceeded,
     OrbChannelLimitExceeded,
     ChainedCardEffectOmitted,
-    RandomTargetEffectOmitted
+    RandomTargetEffectOmitted,
+    RandomOrbChannelOmitted
 }
 
 internal interface IPredictionRisk
