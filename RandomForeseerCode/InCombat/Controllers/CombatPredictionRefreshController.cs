@@ -1,7 +1,9 @@
 using Godot;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Actions;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.GameActions;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
@@ -34,6 +36,7 @@ internal static class CombatPredictionRefreshController
         CombatManager.Instance.PlayerUnendedTurn += OnPlayerUnendedTurn;
         CombatManager.Instance.CombatEnded += OnCombatEnded;
         CombatManager.Instance.StateTracker.CombatStateChanged += OnCombatStateChanged;
+        RunManager.Instance.ActionQueueSet.ActionEnqueued += OnActionEnqueued;
         RunManager.Instance.ActionQueueSet.ActionQueueChanged += OnActionQueueChanged;
 
         _isSubscribed = true;
@@ -52,6 +55,7 @@ internal static class CombatPredictionRefreshController
         CombatManager.Instance.PlayerUnendedTurn -= OnPlayerUnendedTurn;
         CombatManager.Instance.CombatEnded -= OnCombatEnded;
         CombatManager.Instance.StateTracker.CombatStateChanged -= OnCombatStateChanged;
+        RunManager.Instance.ActionQueueSet.ActionEnqueued -= OnActionEnqueued;
         RunManager.Instance.ActionQueueSet.ActionQueueChanged -= OnActionQueueChanged;
 
         _isSubscribed = false;
@@ -64,6 +68,13 @@ internal static class CombatPredictionRefreshController
     public static void OnEndButtonUnfocus() =>
         RunSafely(() => CombatPredictionDisplay.SetEndTurnButton(null));
 
+    /// <summary>Applies the new turn-end health-bar mode to the existing predictions.</summary>
+    public static void RefreshForEndTurnHealthBarChange()
+    {
+        RunSafely(CombatPredictionDisplay.RefreshEndTurnDisplay);
+        CombatPredictionDisplay.ClearConfirmedPlay();
+    }
+
     public static void RefreshForSettingsChange()
     {
         if (!_isSubscribed)
@@ -71,6 +82,7 @@ internal static class CombatPredictionRefreshController
             return;
         }
 
+        CombatPredictionDisplay.ClearConfirmedPlay();
         RefreshSafely();
     }
 
@@ -112,11 +124,19 @@ internal static class CombatPredictionRefreshController
     private static void Clear()
     {
         _refreshPendingSinceMs = null;
-        CombatPredictionController.Clear();
+        try
+        {
+            CombatPredictionController.Clear();
+        }
+        finally
+        {
+            CombatPredictionDisplay.ClearConfirmedPlay();
+        }
     }
 
     private static void Cleanup()
     {
+        CardPlayForecastRequest.ClearPendingRequests();
         Clear();
         CombatPredictionDisplay.SetEndTurnButton(null);
     }
@@ -125,6 +145,51 @@ internal static class CombatPredictionRefreshController
     {
         var action = RunManager.Instance.ActionExecutor.CurrentlyRunningAction;
         return action is { State: GameActionState.Executing } && ActionQueueSet.IsGameActionPlayerDriven(action);
+    }
+
+    // ActionEnqueued runs before the queue can immediately cancel the play, including a host reply.
+    private static void OnActionEnqueued(GameAction action)
+    {
+        if (action is not PlayCardAction play)
+        {
+            return;
+        }
+
+        try
+        {
+            if (!LocalContext.IsMe(play.Player))
+            {
+                return;
+            }
+
+            var confirmed = CardPlayForecastRequest.Take(play);
+            if (!CombatPredictionDisplay.IsCurrent(confirmed))
+            {
+                return;
+            }
+
+            play.JustBeforeFinished += OnPlayEnded;
+            play.BeforeCancelled += OnPlayEnded;
+
+            void OnPlayEnded(GameAction ended)
+            {
+                ended.JustBeforeFinished -= OnPlayEnded;
+                ended.BeforeCancelled -= OnPlayEnded;
+
+                // CombatStateChanged is deferred to the next frame and may arrive after a fast play finishes.
+                if (ended.State == GameActionState.Finished && CombatPredictionDisplay.IsCurrent(confirmed))
+                {
+                    RefreshSafely();
+                }
+
+                CombatPredictionDisplay.ClearConfirmedPlay(confirmed);
+            }
+        }
+        catch (Exception ex)
+        {
+            Entry.Logger.Warn($"Error binding combat card prediction to the queued action: {ex}");
+            ModTelemetry.CaptureException(ex, "combat_card_prediction_controller", "on_local_card_played");
+        }
     }
 
     private static void OnActionQueueChanged()

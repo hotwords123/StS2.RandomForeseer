@@ -1,6 +1,10 @@
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Multiplayer;
+using MegaCrit.Sts2.Core.GameActions;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Combat;
@@ -100,6 +104,51 @@ internal static class CombatCardPredictionCardPlayPatches
         {
             Entry.Logger.Warn($"Error updating combat card prediction on play cleanup: {ex}");
             ModTelemetry.CaptureException(ex, "combat_card_prediction_controller", "on_card_play_cleaned_up");
+        }
+    }
+}
+
+/// <summary>Captures a local play before the synchronizer sends it to the host or queues it immediately.</summary>
+/// <remarks>
+/// When Harmony compiles NCardPlay.TryPlayCard before this mod loads, the JIT can inline both
+/// TryManualPlay and EnqueueManualPlay for untargeted cards. The request still precedes hand cleanup.
+/// </remarks>
+[HarmonyPatch(typeof(ActionQueueSynchronizer), nameof(ActionQueueSynchronizer.RequestEnqueue))]
+internal static class CombatCardPredictionManualPlayPatch
+{
+    [HarmonyPrefix]
+    private static void OnManualPlayRequested(
+        ActionQueueSynchronizer __instance,
+        GameAction action,
+        out CardPlayForecastRequest? __state)
+    {
+        __state = null;
+        // The synchronizer calls RequestEnqueue again when deferred plays enter the play phase.
+        if (action is not PlayCardAction play || __instance.CombatState == ActionSynchronizerCombatState.NotPlayPhase)
+        {
+            return;
+        }
+
+        try
+        {
+            if (LocalContext.IsMe(play.Player))
+            {
+                __state = CombatCardPredictionController.OnManualPlayRequested(play);
+            }
+        }
+        catch (Exception ex)
+        {
+            Entry.Logger.Warn($"Error retaining combat card prediction on play request: {ex}");
+            ModTelemetry.CaptureException(ex, "combat_card_prediction_controller", "on_manual_play_requested");
+        }
+    }
+
+    [HarmonyFinalizer]
+    private static void ReleaseFailedRequest(Exception? __exception, CardPlayForecastRequest? __state)
+    {
+        if (__exception is not null && __state is not null)
+        {
+            CombatCardPredictionController.OnManualPlayFailed(__state);
         }
     }
 }

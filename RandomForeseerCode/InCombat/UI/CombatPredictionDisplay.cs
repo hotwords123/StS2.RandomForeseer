@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.Nodes.Combat;
 using RandomForeseer.Data;
 using RandomForeseer.InCombat.Extensions;
 using RandomForeseer.InCombat.Projection;
+using RandomForeseer.Telemetry;
 
 namespace RandomForeseer.InCombat.UI;
 
@@ -15,6 +16,7 @@ internal static class CombatPredictionDisplay
 {
     private static CombatActionPredictionProjection? _actionProjection;
     private static CombatPredictionProjection? _endTurnProjection;
+    private static ConfirmedPlay? _confirmedPlay;
     private static NEndTurnButton? _focusedEndTurnButton;
 
     private static bool IsEndTurnButtonFocused => _focusedEndTurnButton is not null;
@@ -34,7 +36,7 @@ internal static class CombatPredictionDisplay
         _actionProjection = action;
         _endTurnProjection = endTurn;
         RefreshCardHighlights();
-        if (actionChanged || action == null)
+        if (actionChanged || (action == null && _confirmedPlay == null))
         {
             RefreshDamage();
         }
@@ -71,6 +73,53 @@ internal static class CombatPredictionDisplay
         return turnEnd != null && ShowsTurnEndDamage(turnEnd.DamagePrediction)
             ? action.BuildHoverTips(turnEnd.Risk)
             : action.HoverTips;
+    }
+
+    /// <summary>Retains the current preview before the card interaction ends, even when all damage is blocked.</summary>
+    public static ConfirmedPlay? ConfirmPlay()
+    {
+        if (_actionProjection is null || !ModData.Settings.CombatDamagePredictionEnabled ||
+            CombatManager.Instance.LiveCombatState is not { } combatState)
+        {
+            return null;
+        }
+
+        _confirmedPlay = new ConfirmedPlay(_actionProjection.TurnEnd, combatState);
+        return _confirmedPlay;
+    }
+
+    /// <summary>Whether a pending or queued play still owns the visible forecast.</summary>
+    public static bool IsCurrent(ConfirmedPlay? play) => play != null && play == _confirmedPlay;
+
+    /// <summary>Ends the retained preview when settings or combat state invalidate it.</summary>
+    public static void ClearConfirmedPlay() => ClearConfirmedPlay(_confirmedPlay);
+
+    /// <summary>Restores the latest passive forecast only if the given play still owns the display.</summary>
+    public static void ClearConfirmedPlay(ConfirmedPlay? play)
+    {
+        if (!IsCurrent(play))
+        {
+            return;
+        }
+
+        using var previous = DetachConfirmedPlay();
+        try
+        {
+            RefreshDamage();
+        }
+        catch (Exception ex)
+        {
+            Entry.Logger.Warn($"Error restoring turn-end damage prediction: {ex}");
+            ModTelemetry.CaptureException(ex, "combat_prediction_display", "restore_damage_prediction");
+        }
+    }
+
+    // Disposing the old layouts redraws the bars. Keep them alive until the replacement is published.
+    private static ConfirmedPlay? DetachConfirmedPlay()
+    {
+        var previous = _confirmedPlay;
+        _confirmedPlay = null;
+        return previous;
     }
 
     private static bool ShowsTurnEndDamage(DamagePrediction damage)
@@ -141,8 +190,7 @@ internal static class CombatPredictionDisplay
     }
 
     /// <summary>
-    /// Publishes the active preview with its own turn-end continuation, or the independent end-turn forecast
-    /// when there is no active preview.
+    /// An active preview takes precedence over a confirmed play, then the independent turn-end forecast.
     /// </summary>
     private static void RefreshDamage()
     {
@@ -150,6 +198,18 @@ internal static class CombatPredictionDisplay
         var turnEnd = _actionProjection is null
             ? _endTurnProjection?.GetDamageProjection()
             : _actionProjection.TurnEnd;
+
+        // A preview that prevents all damage still takes over from the confirmed play.
+        var activePreview = action is not null ||
+                            (IsEndTurnButtonFocused && turnEnd is not null &&
+                             (ShowsEndTurnHealthBar || ShowsEndTurnIndicator));
+        using var previous = activePreview ? DetachConfirmedPlay() : null;
+        if (_confirmedPlay is { } confirmed)
+        {
+            // A missing continuation must not fall back to the forecast from before the play.
+            turnEnd = confirmed.TurnEnd;
+        }
+
         ShowDamageIndicators(action, turnEnd);
 
         var turnEndBar = ShowsEndTurnHealthBar ? turnEnd?.DamagePrediction : null;
@@ -158,7 +218,7 @@ internal static class CombatPredictionDisplay
 
     /// <summary>Renders damage indicators and updates the corresponding creature hover tips.</summary>
     /// <param name="action">Damage from the active card or potion preview, if any.</param>
-    /// <param name="turnEnd">The continuation of that preview, or the independent forecast when no action is active.</param>
+    /// <param name="turnEnd">The active or confirmed play's continuation, or the independent turn-end forecast.</param>
     private static void ShowDamageIndicators(DamageProjection? action, DamageProjection? turnEnd)
     {
         if (action != null)
@@ -196,4 +256,14 @@ internal static class CombatPredictionDisplay
             _ => false
         };
     }
+}
+
+/// <summary>Retains the post-play forecast for the indicators and the original layouts for the health bars.</summary>
+internal sealed class ConfirmedPlay(DamageProjection? turnEnd, CombatState combatState) : IDisposable
+{
+    private readonly DamagePredictionHealthBarLocks _bars = new(combatState);
+
+    public DamageProjection? TurnEnd { get; } = turnEnd;
+
+    public void Dispose() => _bars.Dispose();
 }

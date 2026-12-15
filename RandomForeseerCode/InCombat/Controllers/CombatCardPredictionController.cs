@@ -2,6 +2,7 @@ using Godot;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.GameActions;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
@@ -10,6 +11,7 @@ using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using RandomForeseer.Data;
 using RandomForeseer.HoverTips;
 using RandomForeseer.InCombat.Projection;
+using RandomForeseer.InCombat.UI;
 
 namespace RandomForeseer.InCombat.Controllers;
 
@@ -56,6 +58,27 @@ internal static class CombatCardPredictionController
     {
         EndSession(CombatInteractionMode.Use, holder);
     }
+
+    /// <summary>Captures the validated play's forecast and ends its interaction before enqueueing.</summary>
+    /// <param name="play">The local action with the validated card and target.</param>
+    /// <returns>The request to roll back if enqueueing fails.</returns>
+    public static CardPlayForecastRequest OnManualPlayRequested(PlayCardAction play)
+    {
+        if (Session is not { Mode: CombatInteractionMode.Use, IsTargeting: false } session ||
+            session.Source != play.NetCombatCard.ToCardModelOrNull() ||
+            session.Target?.CombatId != play.TargetId)
+        {
+            return CardPlayForecastRequest.Register(play, null);
+        }
+
+        var request = CardPlayForecastRequest.Register(play, CombatPredictionDisplay.ConfirmPlay());
+        CombatPredictionController.Release(session);
+        return request;
+    }
+
+    /// <summary>Withdraws a failed enqueue without disturbing a newer preview.</summary>
+    public static void OnManualPlayFailed(CardPlayForecastRequest request) =>
+        CombatPredictionDisplay.ClearConfirmedPlay(request.RequestFailed());
 
     public static void OnCardHolderRemoved(NCardHolder holder)
     {
@@ -110,7 +133,7 @@ internal static class CombatCardPredictionController
 
         public NHandCardHolder Holder { get; } = holder;
 
-        /// <summary>Card play keeps the preview through validation and ends on play cleanup or holder removal.</summary>
+        /// <summary>Keep the preview through validation so confirmation can capture it before cleanup.</summary>
         protected override bool ReleaseOnTargetingFinished => false;
 
         protected override void ShowTargetingHoverTips()
