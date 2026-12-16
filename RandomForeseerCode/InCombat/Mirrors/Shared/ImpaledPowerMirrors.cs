@@ -1,4 +1,8 @@
 using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.ValueProps;
+using RandomForeseer.Common;
+using RandomForeseer.InCombat.Mirrors.Hooks.Damage;
+using RandomForeseer.InCombat.Mirrors.Hooks.Death;
 using RandomForeseer.InCombat.Simulation;
 
 namespace RandomForeseer.InCombat.Mirrors.Shared;
@@ -36,6 +40,47 @@ internal static class ImpaledPowerMirrors
         if (GetArrows(power, simulator).Count == 0 && simulator.State.GetPowers(power.Owner).Contains(power))
         {
             simulator.RemovePower(power);
+        }
+    }
+
+    public static void AfterDamageReceived(ImpaledPower power, AfterDamageReceivedMirrorContext context)
+    {
+        // Fully blocked hits also count. The card's owner identifies the shooter even when the dealer is a pet.
+        if (context.Target != power.Owner ||
+            context.Dealer is null ||
+            context.Source is not { } source ||
+            source.Preview.Owner.Creature != power.Applier ||
+            !context.Props.IsPoweredAttack())
+        {
+            return;
+        }
+
+        var state = GetState(power, context.Simulator);
+        state.HitCounter--;
+        if (state.HitCounter <= 0)
+        {
+            state.HitCounter = 3;
+            context.Simulator.DislodgeArrow(power, source);
+            RemoveIfNoArrows(power, context.Simulator);
+        }
+    }
+
+    public static void AfterDeath(ImpaledPower power, AfterDeathMirrorContext context)
+    {
+        if (context.Creature == power.Owner && context.State.GetCreature(power.Applier!).IsAlive)
+        {
+            DislodgeAllArrows(power, context.Simulator, context.Source);
+            context.Simulator.RemovePower(power);
+        }
+    }
+
+    /// <summary>Mirrors <see cref="ImpaledPower.DislodgeAllArrows"/>.</summary>
+    public static void DislodgeAllArrows(ImpaledPower power, CombatPredictionSimulator simulator, PredictedCard? source)
+    {
+        var arrows = GetArrows(power, simulator);
+        while (arrows.Count > 0)
+        {
+            simulator.DislodgeArrow(power, source);
         }
     }
 

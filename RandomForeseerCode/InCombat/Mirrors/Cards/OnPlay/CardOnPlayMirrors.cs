@@ -147,6 +147,7 @@ internal static class CardOnPlayMirrors
         registry.Register<Barrage>(GeneralCardMirrors.GeneralAttackOnPlay);
         registry.Register<DaggerSpray>(GeneralCardMirrors.GeneralAttackOnPlay);
         registry.Register<Dismantle>(MultiHitAttackCardMirrors.DismantleOnPlay);
+        registry.Register<EpicRetrieval>(GeneralCardMirrors.GeneralAttackOnPlay);
         registry.Register<FiendFire>(MultiHitAttackCardMirrors.FiendFireOnPlay);
         registry.Register<Finisher>(GeneralCardMirrors.GeneralAttackOnPlay);
         registry.Register<Flechettes>(GeneralCardMirrors.GeneralAttackOnPlay);

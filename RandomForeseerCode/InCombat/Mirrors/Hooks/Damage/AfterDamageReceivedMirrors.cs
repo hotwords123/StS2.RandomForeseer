@@ -10,6 +10,7 @@ using MegaCrit.Sts2.Core.ValueProps;
 using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
 using RandomForeseer.InCombat.Mirrors.Hooks.Card;
+using RandomForeseer.InCombat.Mirrors.Shared;
 
 namespace RandomForeseer.InCombat.Mirrors.Hooks.Damage;
 
@@ -69,6 +70,7 @@ internal static class AfterDamageReceivedMirrors
         registry.Register<FlameBarrierPower>(HandleFlameBarrierPower);
         registry.Register<FlutterPower>(HandleFlutterPower);
         registry.Register<HardenedShellPower>(HandleHardenedShellPower);
+        registry.Register<ImpaledPower>(ImpaledPowerMirrors.AfterDamageReceived);
         registry.RegisterIgnored<LagavulinMatriarch>();
         registry.RegisterIgnored<LavaLamp>();
         registry.Register<InfernoPower>(HandleInfernoPower);

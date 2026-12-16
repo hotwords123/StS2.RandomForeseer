@@ -7,8 +7,8 @@ using MegaCrit.Sts2.Core.Models.Monsters;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.ValueProps;
-using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
+using RandomForeseer.InCombat.Mirrors.Shared;
 
 namespace RandomForeseer.InCombat.Mirrors.Hooks.Attack;
 
@@ -37,7 +37,7 @@ internal static class AfterAttackMirrors
         registry.Register<Flatten>(HandleFlatten);
         registry.Register<GigantificationPower>(GigantificationPowerMirrors.AfterAttack);
         registry.Register<PainfulStabsPower>(HandlePainfulStabsPower);
-        registry.RegisterIgnored<ShowOffPower>();
+        registry.Register<ShowOffPower>(ShowOffPowerMirrors.AfterAttack);
         registry.Register<SkittishPower>(HandleSkittishPower);
         registry.Register<SuckPower>(HandleSuckPower);
         registry.Register<VigorPower>(VigorPowerMirrors.AfterAttack);

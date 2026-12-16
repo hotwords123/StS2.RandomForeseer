@@ -2,6 +2,7 @@ using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using RandomForeseer.Common.Mirrors;
+using RandomForeseer.InCombat.Mirrors.Shared;
 
 namespace RandomForeseer.InCombat.Mirrors.Hooks.Attack;
 
@@ -28,9 +29,7 @@ internal static class BeforeAttackMirrors
         registry.Register<DislikeYouPower>(DislikeYouPowerMirrors.BeforeAttack);
         registry.Register<GigantificationPower>(GigantificationPowerMirrors.BeforeAttack);
         registry.RegisterIgnored<HellraiserPower>();
-        // ShowOffPower links the shot to a card in AfterArrowShot, which prediction skips.
-        // Its attack, death and card-play callbacks stay inactive, so a kill cannot increase the card's Aim.
-        registry.RegisterIgnored<ShowOffPower>();
+        registry.Register<ShowOffPower>(ShowOffPowerMirrors.BeforeAttack);
         registry.Register<VigorPower>(VigorPowerMirrors.BeforeAttack);
 
         return registry;

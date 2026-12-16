@@ -90,10 +90,9 @@ internal static class AfterCardPlayedMirrors
         registry.Register<RagePower>(HandleRagePower);
         registry.Register<RupturePower>(HandleRupturePower);
         registry.Register<SerpentFormPower>(HandleSerpentFormPower);
+        registry.Register<ShowOffPower>(ShowOffPowerMirrors.AfterCardPlayed);
         registry.Register<SlowPower>(HandleSlowPower);
         registry.Register<SongPathPower>(HandleSongPathPower);
-        // Removal requires the source card captured by AfterArrowShot, which the simulator skips.
-        registry.RegisterIgnored<ShowOffPower>();
         registry.Register<SmoggyPower>(HandleSmoggyPower);
         registry.Register<SneakyPower>(HandleSneakyPower);
         registry.Register<StormPower>(HandleStormPower);
