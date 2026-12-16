@@ -97,6 +97,12 @@ internal sealed partial class CardOnPlayInferrer(HarmonyIlMethodBody body) : Eff
                 AddStep(index, draw);
                 break;
 
+            case nameof(CardPileCmd.AddGeneratedCardToCombat) or nameof(CardPileCmd.AddGeneratedCardsToCombat)
+                when method.DeclaringType == typeof(CardPileCmd) &&
+                     Flow.ExecutesOnce(index) && TryMatchCardGeneration(index, method, out var generate):
+                AddStep(index, generate);
+                break;
+
             case nameof(PowerCmd.Apply)
                 when method.DeclaringType == typeof(PowerCmd) &&
                      Flow.ExecutesOnce(index) && TryMatchPowerApplication(index, method, out var power):

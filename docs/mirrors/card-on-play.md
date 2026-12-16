@@ -34,6 +34,7 @@ The general inferrer recognizes these direct templates:
 | Attack | Direct `AttackCommand.Execute` call | Builds an attack from `CalculatedDamage`, `Damage` or `OstyDamage`, reads optional `HitCount`, `Repeat` or `CalculatedHits` in that priority order (otherwise energy/star X), and targets a single, all or random enemy according to the card. |
 | Block | Direct `CreatureCmd.GainBlock` call | Uses `CalculatedBlock` or `Block`. Self-target cards and enemy-targeting attack cards gain block on the owner; `AnyAlly` uses the selected ally; `AllAllies` uses all living player teammates. |
 | Owner draw | A supported `CardPileCmd.Draw` call-site recipe | Draws a fixed one card or the standard `Cards` value for the owner from shadow piles, including shuffle and draw hooks. |
+| Fixed card generation | A single `CreateCard<T>(Owner)` or a counted list of those cards passed to `CardPileCmd.AddGeneratedCardToCombat` or `AddGeneratedCardsToCombat` | Inserts cards into the owner's combat pile and runs generation hooks. Fixed cards stay out of random generation tips. |
 | Owner HP loss | `CreatureCmd.Damage(choiceContext, Owner.Creature, DynamicVars.HpLoss.BaseValue, Unblockable \| Unpowered \| Move, this, cardPlay)` with an unused result | Resolves the played card's HP loss on its owner through the damage simulator. |
 | Power application | A supported generic `PowerCmd.Apply<T>` call with the card owner as applier and the played card as source | Applies `T` to the owner, the selected creature or the current hittable enemies according to the target argument at that call. |
 | Osty summon | `OstyCmd.Summon(choiceContext, Owner, DynamicVars.Summon.BaseValue, this)` with an unused result | Updates the owner's existing Osty using the amount on the played card's preview. |
@@ -62,7 +63,16 @@ used by cards such as `Prepared`. The player slot must end in a `CardModel.Owner
 `fromHandDraw` flag must be false. `DrawWithoutBlockingOnOtherPlayers`, target-player draws, calculated counts and
 nonstandard vars are rejected.
 
-Draw, owner HP loss, power applications and Osty summons also require the call site to execute exactly once on every normally completing path
+Fixed generation accepts a single card passed directly or through an immediate local store and load.
+The destination and insertion position must be constants. All combat piles support top, bottom and random
+insertion. Random insertion uses the simulated Shuffle RNG.
+For a batch, a fresh list must be filled by a synchronous loop counting from zero in steps of one
+while the counter is below `DynamicVars.Cards.BaseValue` or `DynamicVars[key].BaseValue` for a literal key.
+The owner must be both recipient and creator. For example, `Jest` gains Block before creating `Sadness`,
+so `AllIsWellPower` can grant additional Block for each generated card. `BrightenUp` creates two batches
+in order. Only the owner's first batch qualifies for `SelfDeprecate`, since the second targets teammates.
+
+Draw, fixed card insertion, owner HP loss, power applications and Osty summons require the call site to execute exactly once on every normally completing path
 through `OnPlay`. The check follows the first entry into an async method and treats a recognized await as
 continuing at its result. A gameplay branch that bypasses the command or a loop that can repeat it excludes
 that call site. For example, the successful-arrow branch of `HobblingShot` guards both debuffs across two
@@ -298,7 +308,7 @@ semantics. The spread excludes the original selected target, matching vanilla ev
 - General attack, block and owner-draw parameter resolution is intentionally limited to standard dynamic-var, count and target templates. Calculated special values, dependent command results and nonstandard targeting require exact mirrors.
 - Direct `Cards.IntValue` recipes reuse `Cards.BaseValue` when the cached action executes. Vanilla card-count vars are integral, but a Mod card with a fractional value could differ because the simulator applies draw-count ceiling instead of first truncating to `IntValue`.
 - `WahChoKi` / 哇 啾 叽 uses the inferred attack, block and draw actions in order. `MyShinies` / 我的小钱钱 and `TheTower` / 高塔 use their original dynamic vars through the inferred attack path.
-- The inferred recipes cover attack, block, supported draws and power applications. Fixed `Sadness` generation from `Jest` / 说笑, `SorrowfulStrike` / 哀伤打击 and `Vitriol` / 刻薄 is outside those recipes.
+- Fixed generation skips per-card awaits inside loops, hand-space calculations, clones and transformations. These require separate handling to preserve timing and card state.
 - Power application dispatches amount modifiers and lifecycle hooks. Unregistered gameplay callbacks record prediction risk.
 - Arrow conditions use the current live state. Melody queries combine this turn's live and predicted play starts and melody resets for the player. A reset clears all held tags. A hook associated with a particular play uses the history through its start, so nested plays cannot change whether that play gained a Melody. The
   transformations used by `Florescence` / 怒放, `Growth` / 生长, `MourningBlow` / 悲痛一击 and `PunchOfJoy` /
