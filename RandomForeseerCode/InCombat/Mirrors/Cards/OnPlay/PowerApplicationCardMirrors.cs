@@ -6,7 +6,6 @@ using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Powers;
-using RandomForeseer.Common;
 using RandomForeseer.InCombat.Mirrors.Hooks.TurnEnd;
 using RandomForeseer.InCombat.Mirrors.Shared;
 using RandomForeseer.InCombat.Simulation;
@@ -244,8 +243,7 @@ internal static class PowerApplicationCardMirrors
 
     public static void NailOnPlay(Nail card, CardOnPlayMirrorContext context)
     {
-        // Arrow placement is live. Earlier shots or dislodges in the prediction cannot change this check.
-        if (!ArrowCmd.CreatureIsImpaledByArrow(context.Target))
+        if (!context.Simulator.CreatureIsImpaledByArrow(context.Target))
         {
             return;
         }
@@ -341,18 +339,6 @@ internal static class PowerApplicationCardMirrors
         var owner = card.Owner.Creature;
         context.LoseOwnerHp();
         context.Simulator.ApplyPower<ExtraTurnPower>(owner, 1m, owner, cardSource: null);
-    }
-
-    public static void UprootOnPlay(Uproot card, CardOnPlayMirrorContext context)
-    {
-        if (!ArrowCmd.CreatureIsImpaledByPlayersArrow(context.Target, card.Owner))
-        {
-            return;
-        }
-
-        // ArrowCmd.DislodgeArrow would mutate arrows/powers and dispatch their lifecycle before this application.
-        context.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
-        context.ApplyPower<VulnerablePower>(context.Target);
     }
 
     private static void ApplyWeakAndVulnerable(

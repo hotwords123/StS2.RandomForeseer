@@ -114,7 +114,6 @@ internal static class CardOnPlayMirrors
         registry.Register<Synchronize>(PowerApplicationCardMirrors.SynchronizeOnPlay);
         registry.Register<TheBomb>(PowerApplicationCardMirrors.TheBombOnPlay);
         registry.Register<TheHangedMan>(PowerApplicationCardMirrors.TheHangedManOnPlay);
-        registry.Register<Uproot>(PowerApplicationCardMirrors.UprootOnPlay);
 
         registry.Register<CalculatedGamble>(CardDrawCardMirrors.CalculatedGambleOnPlay);
         registry.Register<CompileDriver>(CardDrawCardMirrors.CompileDriverOnPlay);
@@ -133,7 +132,6 @@ internal static class CardOnPlayMirrors
         registry.Register<Scrawl>(CardDrawCardMirrors.ScrawlOnPlay);
         registry.Register<SteadyCadence>(CardDrawCardMirrors.SteadyCadenceOnPlay);
         registry.Register<WheelOfFortune>(CardDrawCardMirrors.WheelOfFortuneOnPlay);
-        registry.Register<Wrest>(CardDrawCardMirrors.WrestOnPlay);
 
         registry.Register<FlakCannon>(RandomTargetAttackCardMirrors.FlakCannonOnPlay);
         registry.Register<Ricochet>(GeneralCardMirrors.GeneralAttackOnPlay);
@@ -166,6 +164,7 @@ internal static class CardOnPlayMirrors
         registry.Register<TwinStrike>(GeneralCardMirrors.GeneralAttackOnPlay);
 
         registry.Register<BlossomShot>(ArrowCardMirrors.BlossomShotOnPlay);
+        registry.Register<BowSmack>(ArrowCardMirrors.BowSmackOnPlay);
         registry.Register<DivineShot>(ArrowCardMirrors.GeneralShotOnPlay);
         registry.Register<FoolishShot>(ArrowCardMirrors.GeneralShotOnPlay);
         registry.Register<HeavyShot>(ArrowCardMirrors.GeneralShotOnPlay);
@@ -174,11 +173,14 @@ internal static class CardOnPlayMirrors
         registry.Register<QuickShot>(ArrowCardMirrors.GeneralShotOnPlay);
         registry.Register<Quiver>(ArrowCardMirrors.QuiverOnPlay);
         registry.Register<RainShot>(ArrowCardMirrors.RainShotOnPlay);
+        registry.Register<Recall>(ArrowCardMirrors.RecallOnPlay);
         registry.Register<RepeatShot>(ArrowCardMirrors.RepeatShotOnPlay);
         registry.Register<SkyShot>(ArrowCardMirrors.GeneralShotOnPlay);
         registry.Register<TheShot>(ArrowCardMirrors.GeneralShotOnPlay);
         registry.Register<TrickShot>(ArrowCardMirrors.TrickShotOnPlay);
         registry.Register<TwinShot>(ArrowCardMirrors.TwinShotOnPlay);
+        registry.Register<Uproot>(ArrowCardMirrors.UprootOnPlay);
+        registry.Register<Wrest>(ArrowCardMirrors.WrestOnPlay);
 
         registry.Register<BoneShards>(SpecialAttackCardMirrors.BoneShardsOnPlay);
         registry.Register<Claw>(SpecialAttackCardMirrors.ClawOnPlay);

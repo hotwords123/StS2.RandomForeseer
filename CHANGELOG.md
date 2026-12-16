@@ -4,6 +4,9 @@
 
 ### feat
 
+- 战斗预测现在会跟踪每位玩家的可用箭矢和敌人的扎穿状态，计入射击伤害、抽牌以及箭矢松脱时获得的格挡和能量。<br>
+  Combat previews now track each player's available Arrows and which enemies are Impaled. They account for Shot damage, card draws, and Block and Energy gained when Arrows are Dislodged.
+
 - 战斗预测现在会计入同步提供的集中。<br>
   Combat previews now include Focus from Synchronize.
 

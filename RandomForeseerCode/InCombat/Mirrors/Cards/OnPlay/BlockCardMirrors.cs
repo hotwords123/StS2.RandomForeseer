@@ -1,6 +1,5 @@
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Combat.History.Entries;
-using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Powers;
 using RandomForeseer.InCombat.Simulation;
@@ -11,7 +10,7 @@ internal static class BlockCardMirrors
 {
     public static void ChoFirmOnPlay(ChoFirm card, CardOnPlayMirrorContext context)
     {
-        var blockGains = ArrowCmd.PlayerHasAnyArrows(card.Owner) ? 2 : 1;
+        var blockGains = context.Simulator.PlayerHasAnyArrows(card.Owner) ? 2 : 1;
         GainBlockRepeatedly(context, blockGains);
     }
 

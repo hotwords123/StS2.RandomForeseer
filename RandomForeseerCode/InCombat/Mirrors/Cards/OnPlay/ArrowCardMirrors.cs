@@ -27,6 +27,17 @@ internal static class ArrowCardMirrors
         });
     }
 
+    public static void BowSmackOnPlay(BowSmack card, CardOnPlayMirrorContext context)
+    {
+        var wasImpaled = context.Simulator.CreatureIsImpaledByArrow(context.Target);
+        context.AttackSingle();
+
+        if (wasImpaled)
+        {
+            context.Simulator.GainEnergy(card.Owner, card.DynamicVars.Energy.IntValue);
+        }
+    }
+
     public static void HobblingShotOnPlay(HobblingShot card, CardOnPlayMirrorContext context)
     {
         if (ShootArrowAtTarget(card, context))
@@ -84,6 +95,11 @@ internal static class ArrowCardMirrors
         // ReSharper restore AccessToDisposedClosure
     }
 
+    public static void RecallOnPlay(Recall card, CardOnPlayMirrorContext context)
+    {
+        DislodgePlayersArrows(card, context);
+    }
+
     public static void RepeatShotOnPlay(RepeatShot card, CardOnPlayMirrorContext context)
     {
         var hitCount = context.ResolveEnergyXValue();
@@ -106,6 +122,22 @@ internal static class ArrowCardMirrors
         ShootArrowAtTarget(card, context, card.DynamicVars.HitCount.IntValue);
     }
 
+    public static void UprootOnPlay(Uproot card, CardOnPlayMirrorContext context)
+    {
+        if (DislodgePlayersArrows(card, context))
+        {
+            context.ApplyPower<VulnerablePower>(context.Target);
+        }
+    }
+
+    public static void WrestOnPlay(Wrest card, CardOnPlayMirrorContext context)
+    {
+        if (DislodgePlayersArrows(card, context))
+        {
+            context.Simulator.Draw(card.Owner, card.DynamicVars.Cards.BaseValue);
+        }
+    }
+
     private static AttackCommand CreateArrowAttack(CardModel card, CardOnPlayMirrorContext context, int hitCount = 1)
     {
         return DamageCmd.Attack(card.DynamicVars.Damage.BaseValue)
@@ -119,5 +151,17 @@ internal static class ArrowCardMirrors
     {
         var command = CreateArrowAttack(card, context, hitCount);
         return context.Simulator.ShootArrowAtTarget(context.Target, card.Owner, context.Card, command);
+    }
+
+    private static bool DislodgePlayersArrows(CardModel card, CardOnPlayMirrorContext context)
+    {
+        var dislodged = false;
+        while (context.Simulator.CreatureIsImpaledByPlayersArrow(context.Target, card.Owner))
+        {
+            context.Simulator.DislodgeArrow(context.Target, context.CardPlay.Player, context.Card);
+            dislodged = true;
+        }
+
+        return dislodged;
     }
 }

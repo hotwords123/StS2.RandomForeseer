@@ -89,7 +89,7 @@ internal static class CardDrawCardMirrors
 
     public static void KiHopOnPlay(KiHop card, CardOnPlayMirrorContext context)
     {
-        var wasImpaled = ArrowCmd.CreatureIsImpaledByArrow(context.Target);
+        var wasImpaled = context.Simulator.CreatureIsImpaledByArrow(context.Target);
         context.AttackSingle();
 
         if (wasImpaled)
@@ -194,18 +194,6 @@ internal static class CardDrawCardMirrors
         {
             context.Simulator.Draw(card.Owner, card.DynamicVars.Cards.BaseValue);
         }
-    }
-
-    public static void WrestOnPlay(Wrest card, CardOnPlayMirrorContext context)
-    {
-        if (!ArrowCmd.CreatureIsImpaledByPlayersArrow(context.Target, card.Owner))
-        {
-            return;
-        }
-
-        // ArrowCmd.DislodgeArrow would mutate arrows/powers and dispatch their lifecycle before this draw.
-        context.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
-        context.Simulator.Draw(card.Owner, card.DynamicVars.Cards.BaseValue);
     }
 
     private static int CountCardPlaysFinishedThisTurn(CombatPredictionSimulator simulator, Player player)
