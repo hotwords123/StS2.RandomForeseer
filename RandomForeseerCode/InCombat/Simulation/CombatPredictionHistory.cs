@@ -153,11 +153,13 @@ internal sealed class CombatPredictionHistory(CombatPredictionSimulator simulato
 
     public CombatPredictionCardGeneratedEntry CardGenerated(
         PredictedCard card,
+        Player? creator,
         CardGenerationResultKind resultKind)
     {
         return Record(new CombatPredictionCardGeneratedEntry
         {
             Card = card,
+            Creator = creator,
             ResultKind = resultKind
         });
     }

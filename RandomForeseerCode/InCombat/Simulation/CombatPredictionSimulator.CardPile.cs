@@ -223,7 +223,7 @@ internal sealed partial class CombatPredictionSimulator
 
         foreach (var card in cards)
         {
-            var entry = History.CardGenerated(card, resultKind);
+            var entry = History.CardGenerated(card, creator, resultKind);
             var result = AddToPile(card, newPileType, position);
             results.Add(result);
 

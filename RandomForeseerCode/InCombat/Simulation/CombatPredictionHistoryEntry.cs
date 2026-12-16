@@ -175,10 +175,11 @@ internal sealed class CombatPredictionCardsSelectedEntry : CombatPredictionHisto
     public required IReadOnlyList<CardModel> PreviewCards { get; init; }
 }
 
-/// <summary>Records the gameplay occurrence of generating a card.</summary>
+/// <summary>Mirrors <see cref="CardGeneratedEntry"/>.</summary>
 internal sealed class CombatPredictionCardGeneratedEntry : CombatPredictionHistoryEntry
 {
     public required PredictedCard Card { get; init; }
+    public required Player? Creator { get; init; }
     public required CardGenerationResultKind ResultKind { get; init; }
 }
 
