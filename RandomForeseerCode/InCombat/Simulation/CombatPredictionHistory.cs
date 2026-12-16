@@ -267,12 +267,13 @@ internal sealed class CombatPredictionHistory(CombatPredictionSimulator simulato
         Record(new CombatPredictionOrbChanneledEntry { Orb = orb });
     }
 
-    public void PowerReceived(PowerModel power, decimal amount, Creature? applier)
+    public void PowerReceived(PowerModel power, decimal amount, int resultingAmount, Creature? applier)
     {
         Record(new CombatPredictionPowerReceivedEntry
         {
             Power = power,
             Amount = amount,
+            ResultingAmount = resultingAmount,
             Applier = applier
         });
     }

@@ -108,8 +108,8 @@ internal sealed partial class CombatPredictionSimulator
 
         if (modifiedAmount != 0m)
         {
-            State.AttachPower(power, target, (int)modifiedAmount);
-            History.PowerReceived(power, modifiedAmount, applier);
+            var resultingAmount = State.AttachPower(power, target, (int)modifiedAmount);
+            History.PowerReceived(power, modifiedAmount, resultingAmount, applier);
         }
 
         if (target.Side == CombatSide.Player && State.CurrentSide == CombatSide.Enemy &&
@@ -154,9 +154,9 @@ internal sealed partial class CombatPredictionSimulator
         var modifiedOffset = ResolvePowerAmountChange(
             power, owner, offset, applier, cardSource, out var givenModifiers, out var receivedModifiers);
 
-        History.PowerReceived(power, modifiedOffset, applier);
         var newAmount = State.GetPowerAmount(power) + (int)modifiedOffset;
-        State.SetPowerAmount(power, newAmount);
+        var resultingAmount = State.SetPowerAmount(power, newAmount);
+        History.PowerReceived(power, modifiedOffset, resultingAmount, applier);
 
         AfterModifyingPowerAmount(power, givenModifiers, receivedModifiers);
         if ((int)modifiedOffset != 0)

@@ -17,8 +17,10 @@ Hook coverage is documented in [Power amount hooks](../hooks/power-amount-hooks.
   directly can still see the starting state.
 - **History and duration:** new debuffs applied to player-side creatures during the enemy turn set
   `SkipNextDurationTick` on the prediction-owned instance. The simulator records `PowerReceived` for nonzero
-  new applications and existing stack adjustments, including adjustments modified to zero. Death's Door reads
-  those entries alongside live history.
+  new applications and existing stack adjustments, including adjustments modified to zero. Each entry stores
+  the change and the resulting stack count before follow-up hooks. Death's Door reads those entries alongside
+  live history. The health bar uses the latest Doom total for each target, so an end-turn preview continued
+  after a card or potion includes the action's Doom exactly once.
 - **Lifecycle:** Newly applied enemy Plating stores the run's player count as its turn-start decrement.
   If the owner already holds all three melodies when Lullaby is applied, it marks that completion as paid.
   The card-play listener reads the same prediction-local set. Losing and regaining all three melodies can then

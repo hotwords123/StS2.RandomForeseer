@@ -15,6 +15,9 @@
 
 ### fix
 
+- 修复了预览出牌或使用药水时，血条漏显示回合结束时新增灾厄的问题。<br>
+  Fixed health bars missing Doom gained at the end of the turn when previewing a card or potion.
+
 - 从抽牌堆自动出牌时，提示会逐张显示打出前的卡面。例如，破灭打出暴走时，提示不再提前计入暴走的增伤。<br>
   Previews now show each card just before it auto-plays from the draw pile. For example, Havoc no longer shows Rampage's damage increase one play early.
 

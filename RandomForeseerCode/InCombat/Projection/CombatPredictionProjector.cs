@@ -148,15 +148,15 @@ internal sealed class CombatPredictionProjector
             HandleOrbChanneled,
             settings.CombatOrbGenerationPredictionEnabled);
 
-        Register<CombatPredictionPowerReceivedEntry>(
-            HandlePowerReceived,
-            settings.CombatDamagePredictionEnabled);
-
         RegisterDamageRules(settings);
     }
 
     private void RegisterDamageRules(ModSettings settings)
     {
+        Register<CombatPredictionPowerReceivedEntry>(
+            HandlePowerReceived,
+            settings.CombatDamagePredictionEnabled);
+
         Register<CombatPredictionDamageReceivedEntry>(
             HandleDamageReceived,
             settings.CombatDamagePredictionEnabled);
@@ -348,13 +348,8 @@ internal sealed class CombatPredictionProjector
             return null;
         }
 
-        var owner = doom.Owner;
-        if (!_doomAmounts.TryGetValue(owner, out var amount))
-        {
-            amount = owner.GetPowerAmount<DoomPower>();
-        }
-
-        _doomAmounts[owner] = amount + (int)entry.Amount;
+        // A turn-end continuation starts after the action's Doom changes.
+        _doomAmounts[doom.Owner] = entry.ResultingAmount;
         return entry;
     }
 

@@ -88,7 +88,7 @@ internal sealed partial class CombatPredictionState(CombatPredictionSimulator si
     }
 
     /// <summary>Mirrors <see cref="PowerModel.ApplyInternal"/> for a prediction-owned instance.</summary>
-    public void AttachPower(PowerModel power, Creature owner, int amount)
+    public int AttachPower(PowerModel power, Creature owner, int amount)
     {
         power.Owner = owner;
         if (!_addedPowers.TryGetValue(owner, out var added))
@@ -98,7 +98,7 @@ internal sealed partial class CombatPredictionState(CombatPredictionSimulator si
         }
 
         added.Add(power);
-        SetPowerAmount(power, amount);
+        return SetPowerAmount(power, amount);
     }
 
     /// <summary>Mirrors <see cref="Creature.GetPowerInstances{T}()"/>.</summary>
@@ -129,9 +129,11 @@ internal sealed partial class CombatPredictionState(CombatPredictionSimulator si
     }
 
     /// <summary>Mirrors <see cref="PowerModel.SetAmount(int, bool)"/>.</summary>
-    public void SetPowerAmount(PowerModel power, int amount)
+    public int SetPowerAmount(PowerModel power, int amount)
     {
-        _powerAmounts[power] = Math.Clamp(amount, -Really.bigNumber, Really.bigNumber);
+        amount = Math.Clamp(amount, -Really.bigNumber, Really.bigNumber);
+        _powerAmounts[power] = amount;
+        return amount;
     }
 
     public bool MarkPowerRemoved(PowerModel power)

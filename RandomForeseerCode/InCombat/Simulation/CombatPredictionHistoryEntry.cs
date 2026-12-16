@@ -76,6 +76,7 @@ internal sealed class CombatPredictionPowerReceivedEntry : CombatPredictionHisto
 {
     public required PowerModel Power { get; init; }
     public required decimal Amount { get; init; }
+    public required int ResultingAmount { get; init; }
     public required Creature? Applier { get; init; }
 }
 
