@@ -6,8 +6,10 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using RandomForeseer.Common;
+using RandomForeseer.InCombat.Mirrors.Hooks.Arrow;
 using RandomForeseer.InCombat.Mirrors.Hooks.Attack;
 using RandomForeseer.InCombat.Mirrors.Hooks.Block;
 using RandomForeseer.InCombat.Mirrors.Hooks.Card;
@@ -1458,6 +1460,69 @@ internal static class HookMirrors
         }
 
         return context.TriggerCount;
+    }
+
+    /// <summary>Mirrors <see cref="Hook.AfterArrowShot"/>.</summary>
+    public static void AfterArrowShot(
+        CombatPredictionSimulator simulator,
+        Player player,
+        SimArrowSlot? arrow,
+        PredictedCard? source)
+    {
+        var context = new AfterArrowShotMirrorContext
+        {
+            Simulator = simulator,
+            Player = player,
+            Arrow = arrow,
+            Source = source
+        };
+
+        foreach (var listener in IterateCombatHookListeners(simulator))
+        {
+            AfterArrowShotMirrors.Invoke(listener, context);
+        }
+    }
+
+    /// <summary>Mirrors <see cref="Hook.AfterArrowImpaled"/>.</summary>
+    public static void AfterArrowImpaled(
+        CombatPredictionSimulator simulator,
+        ImpaledPower power,
+        SimArrowSlot arrow,
+        PredictedCard? source)
+    {
+        var context = new ImpaledArrowMirrorContext
+        {
+            Simulator = simulator,
+            Power = power,
+            Arrow = arrow,
+            Source = source
+        };
+
+        foreach (var listener in IterateCombatHookListeners(simulator))
+        {
+            AfterArrowImpaledMirrors.Invoke(listener, context);
+        }
+    }
+
+    /// <summary>Mirrors <see cref="Hook.AfterArrowDislodged"/>.</summary>
+    public static void AfterArrowDislodged(
+        CombatPredictionSimulator simulator,
+        ImpaledPower power,
+        SimArrowSlot arrow,
+        PredictedCard? source)
+    {
+        var context = new ImpaledArrowMirrorContext
+        {
+            Simulator = simulator,
+            Power = power,
+            Arrow = arrow,
+            Source = source
+        };
+
+        foreach (var listener in IterateCombatHookListeners(simulator))
+        {
+            AfterArrowDislodgedMirrors.Invoke(listener, context);
+        }
     }
 
     // Mirrors Hook.AfterOrbChanneled.

@@ -142,6 +142,12 @@ internal sealed class CombatPredictionStarsModifiedEntry : CombatPredictionHisto
     public required int Amount { get; init; }
 }
 
+/// <summary>Mirrors <see cref="ArrowShotEntry"/>.</summary>
+internal sealed class CombatPredictionArrowShotEntry : CombatPredictionHistoryEntry
+{
+    public required SimArrowSlot Slot { get; init; }
+}
+
 /// <summary>Records an orb-channel gameplay event.</summary>
 internal sealed class CombatPredictionOrbChanneledEntry : CombatPredictionHistoryEntry
 {

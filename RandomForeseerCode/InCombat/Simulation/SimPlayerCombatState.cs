@@ -1,5 +1,6 @@
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.FoolArrows;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
@@ -12,11 +13,22 @@ internal sealed class SimPlayerCombatState(PlayerCombatState liveState)
 {
     private int _cardOrPotionEffectDepth;
 
+    private List<SimArrowSlot> ArrowSlots => field ??=
+        [.. liveState.Arrows.Select(arrow => new SimArrowSlot(arrow.owner, arrow))];
+
     public PlayerTurnPhase Phase { get; set; } = liveState.Phase;
 
     public bool IsExecutingCardOrPotionEffect => _cardOrPotionEffectDepth > 0;
 
     public SimOrbQueue OrbQueue => field ??= new SimOrbQueue(liveState.OrbQueue);
+
+    public IReadOnlyList<SimArrowSlot> Arrows => ArrowSlots;
+
+    public void GainArrow() => ArrowSlots.Add(new SimArrowSlot(liveState._player));
+
+    public SimArrowSlot GetArrowSlot(ArrowSlot source) => ArrowSlots.First(arrow => arrow.Source == source);
+
+    public int AvailableArrowCount => ArrowSlots.Count(arrow => arrow.IsAvailable);
 
     public SimCardPile Hand => field ??= new SimCardPile(liveState.Hand);
 

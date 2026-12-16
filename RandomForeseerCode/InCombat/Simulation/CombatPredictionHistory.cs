@@ -81,6 +81,11 @@ internal sealed class CombatPredictionHistory(CombatPredictionSimulator simulato
         Record(new CombatPredictionRiskEntry { Reason = reason });
     }
 
+    public void ArrowShot(SimArrowSlot slot)
+    {
+        Record(new CombatPredictionArrowShotEntry { Slot = slot });
+    }
+
     public void CardAfflicted(PredictedCard card, AfflictionModel affliction)
     {
         Record(new CombatPredictionCardAfflictedEntry
