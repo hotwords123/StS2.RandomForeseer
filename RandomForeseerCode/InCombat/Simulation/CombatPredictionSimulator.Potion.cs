@@ -78,12 +78,15 @@ internal sealed partial class CombatPredictionSimulator
         State.RemoveUsedPotion(potion);
         HookMirrors.BeforePotionUsed(this, potion, target);
 
-        PotionOnUseMirrors.Invoke(this, potion, target);
+        using (State.GetPlayerCombatState(potion.Owner).BeginCardOrPotionEffect())
+        {
+            PotionOnUseMirrors.Invoke(this, potion, target);
+        }
 
         if (State.GetCreature(potion.Owner.Creature).IsAlive)
         {
             HookMirrors.AfterPotionUsed(this, potion, target);
-            // TODO: CheckForEmptyHand
+            CheckForEmptyHand(potion.Owner);
         }
     }
 }

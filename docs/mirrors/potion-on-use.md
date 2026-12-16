@@ -51,4 +51,5 @@ Each call is matched independently. When at least one power application matches,
 
 Prediction omits the Joy/Sadness generation from `CrystallineEuphoria` and its resulting hooks.
 
-The game handles visual effects, waits, combat effect bookkeeping, potion-use and run history, and the post-use empty-hand check.
+The simulator tracks nested potion effects for the [post-use empty-hand check](../hooks/after-hand-emptied.md).
+The game handles visual effects, waits, potion-use history and run history.

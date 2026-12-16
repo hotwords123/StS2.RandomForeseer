@@ -98,6 +98,7 @@
 - `after-card-entered-combat.md`
 - `after-card-exhausted.md`
 - `after-card-generated-for-combat.md`
+- `after-hand-emptied.md`
 - `attack-hooks.md`
 - `should-draw.md`
 - `block-hooks.md`

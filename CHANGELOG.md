@@ -15,6 +15,9 @@
 
 ### fix
 
+- 修复了出牌或用药后手牌为空时，战斗预测漏算不休陀螺抽牌的问题。<br>
+  Fixed combat previews missing Unceasing Top's draw after a card or potion leaves your hand empty.
+
 - 修复了出牌预测漏算部分花星、获星和耗能效果的问题。<br>
   Fixed card previews missing some effects triggered by Star gains and resource spending.
 

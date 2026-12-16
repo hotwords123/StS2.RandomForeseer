@@ -68,7 +68,7 @@ Mirror files:
 | `ObsidianVice` | 黑曜石钳子 | At owner's turn end, deals unpowered damage per card in hand to a random hittable enemy. | Implemented using shadow hand size, cloned `CombatTargets`, and simulator `Damage`. |
 | `RippleBasin` | 波纹水盆 | Owner gains Block if they completed no Attacks this turn. | Implemented. |
 | `HailstormPower` | 冰雹风暴 | If owner has enough Frost orbs, damages all hittable enemies. | Implemented via `Damage`. |
-| `ScreamingFlagon` | 尖叫酒壶 | If owner hand is empty, damages all hittable enemies. | Implemented via `Damage`. |
+| `ScreamingFlagon` | 尖叫酒壶 | If owner hand is empty, damages all hittable enemies. | Checks the predicted hand after [Unceasing Top draws](after-hand-emptied.md) from earlier actions and end-turn auto-plays. |
 | `StoneCalendar` | 历石 | On configured turn, damages all hittable enemies. | Implemented via `Damage`. |
 | `TheBombPower` | 炸弹 | Counts down on the owner's turn end, then damages all hittable enemies. | Decrements above one stack. On the final tick, uses that instance's explosion damage before removing the power. |
 | `DoomPower` | 灾厄 | On a non-player side end, a participating, living owner triggers only when it is first in the side's doomed-creature list; Doom then kills that list. | Simulates the batch kill and records `MethodMirrorIncomplete` before killing because `AfterDiedToDoom` and the full death lifecycle remain unsupported. |

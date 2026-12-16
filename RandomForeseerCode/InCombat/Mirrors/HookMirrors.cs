@@ -609,6 +609,16 @@ internal static class HookMirrors
         }
     }
 
+    /// <summary>Mirrors <see cref="Hook.AfterHandEmptied"/>.</summary>
+    public static void AfterHandEmptied(CombatPredictionSimulator simulator, Player player)
+    {
+        var context = new AfterHandEmptiedMirrorContext { Simulator = simulator, Player = player };
+        foreach (var listener in IterateCombatHookListeners(simulator))
+        {
+            AfterHandEmptiedMirrors.Invoke(listener, context);
+        }
+    }
+
     // Mirrors Hook.ShouldDraw with listener short-circuiting.
     public static bool ShouldDraw(
         CombatPredictionSimulator simulator,

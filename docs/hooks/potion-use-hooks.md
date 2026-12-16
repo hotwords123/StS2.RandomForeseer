@@ -2,7 +2,7 @@
 
 In combat, `PotionModel.OnUseWrapper` removes the used potion from its owner's belt before `Hook.BeforePotionUsed`. It resolves the potion effect and dispatches `Hook.AfterPotionUsed` if the owner is still alive. An automatically triggered `FairyInABottle` follows the same sequence and restores the owner's HP before the post-use callbacks.
 
-The simulator dispatches each phase in run hook listener order, including the combat listeners. Potion listeners and belt checks use prediction-owned slots. A fresh pass sees potions acquired or consumed by earlier effects. The combat simulation records the supported effect and hooks in the potion's action trace. The game owns execution notifications, visual effects, recorded potion-use history and the final empty-hand check.
+The simulator dispatches each phase in run hook listener order, including the combat listeners. Potion listeners and belt checks use prediction-owned slots. A fresh pass sees potions acquired or consumed by earlier effects. The potion's action trace includes the [empty-hand check](after-hand-emptied.md) after `AfterPotionUsed`. The game owns execution notifications, visual effects and recorded potion-use history.
 
 | Hook | Listener | Predicted effect |
 | --- | --- | --- |

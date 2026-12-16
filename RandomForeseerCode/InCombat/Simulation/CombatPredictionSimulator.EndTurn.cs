@@ -55,6 +55,13 @@ internal sealed partial class CombatPredictionSimulator
         // CombatManager.SwitchSides switches the active side and resets existing monsters' SpawnedThisTurn.
         State.CurrentSide = CombatSide.Enemy;
         State.CurrentPhase = CombatPredictionPhase.TurnStart;
+        foreach (var player in State.Players)
+        {
+            if (player.PlayerCombatState is not null)
+            {
+                State.GetPlayerCombatState(player).Phase = PlayerTurnPhase.None;
+            }
+        }
 
         // Creature.BeforeTurnStart snapshots AmountOnTurnStart, which is only used for player turns in vanilla.
 
@@ -106,7 +113,13 @@ internal sealed partial class CombatPredictionSimulator
     {
         foreach (var player in playersEndingTurn)
         {
+            State.GetPlayerCombatState(player).Phase = PlayerTurnPhase.AutoPostPlay;
             HookMirrors.AfterAutoPostPlayPhaseEntered(this, player);
+        }
+
+        foreach (var player in playersEndingTurn)
+        {
+            State.GetPlayerCombatState(player).Phase = PlayerTurnPhase.End;
         }
 
         HookMirrors.BeforeSideTurnEnd(

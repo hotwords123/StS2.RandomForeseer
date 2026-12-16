@@ -293,76 +293,75 @@ internal sealed partial class CombatPredictionSimulator
             return;
         }
 
-        for (var i = 0; i < playCount; i++)
+        using (State.GetPlayerCombatState(originalOwner).BeginCardOrPotionEffect())
         {
-            if (IsOverOrEnding)
+            for (var i = 0; i < playCount; i++)
             {
-                break;
-            }
+                if (IsOverOrEnding)
+                {
+                    break;
+                }
 
-            previewCard.CurrentPlayIndex = i;
+                previewCard.CurrentPlayIndex = i;
+                var cardPlay = new CardPlay
+                {
+                    Card = previewCard,
+                    Player = originalOwner,
+                    Target = target,
+                    ResultPile = resultLocation.pileType,
+                    Resources = resources,
+                    IsAutoPlay = isAutoPlay,
+                    PlayIndex = i,
+                    PlayCount = playCount
+                };
 
-            var cardPlay = new CardPlay
-            {
-                Card = previewCard,
-                Player = originalOwner,
-                Target = target,
-                ResultPile = resultLocation.pileType,
-                Resources = resources,
-                IsAutoPlay = isAutoPlay,
-                PlayIndex = i,
-                PlayCount = playCount
-            };
+                HookMirrors.BeforeCardPlayed(this, card, cardPlay);
+                History.CardPlayStarted(card, cardPlay);
 
-            HookMirrors.BeforeCardPlayed(this, card, cardPlay);
-            History.CardPlayStarted(card, cardPlay);
-
-            CardOnPlayMirrors.Invoke(this, card, cardPlay);
-
-            if (ownerCreature.IsDead)
-            {
-                return;
-            }
-
-            if (previewCard.Enchantment is { } enchantment)
-            {
-                EnchantmentOnPlayMirrors.Invoke(this, card, cardPlay, enchantment);
-
+                CardOnPlayMirrors.Invoke(this, card, cardPlay);
                 if (ownerCreature.IsDead)
                 {
                     return;
                 }
-            }
 
-            if (previewCard.Affliction is { } affliction)
-            {
-                AfflictionOnPlayMirrors.Invoke(this, card, target, affliction);
-
-                if (ownerCreature.IsDead)
+                if (previewCard.Enchantment is { } enchantment)
                 {
-                    return;
+                    EnchantmentOnPlayMirrors.Invoke(this, card, cardPlay, enchantment);
+                    if (ownerCreature.IsDead)
+                    {
+                        return;
+                    }
                 }
-            }
 
-            History.CardPlayFinished(
-                card,
-                cardPlay,
-                card.GetKeywords(this).Contains(CardKeyword.Ethereal));
-            if (IsInProgress)
-            {
-                HookMirrors.AfterCardPlayed(this, card, cardPlay);
-                if (ownerCreature.IsDead)
+                if (previewCard.Affliction is { } affliction)
                 {
-                    return;
+                    AfflictionOnPlayMirrors.Invoke(this, card, target, affliction);
+                    if (ownerCreature.IsDead)
+                    {
+                        return;
+                    }
                 }
-            }
 
-            if (previewCard.TransformIntoAfterPlay != null)
-            {
-                // CardCmd.Transform's card replacement and listener lifecycle are not owned by the
-                // simulator yet. New content using this path must remain explicitly incomplete.
-                History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
-                break;
+                History.CardPlayFinished(
+                    card,
+                    cardPlay,
+                    card.GetKeywords(this).Contains(CardKeyword.Ethereal));
+                if (IsInProgress)
+                {
+                    HookMirrors.AfterCardPlayed(this, card, cardPlay);
+                    if (ownerCreature.IsDead)
+                    {
+                        return;
+                    }
+                }
+
+                if (previewCard.TransformIntoAfterPlay != null)
+                {
+                    // CardCmd.Transform's card replacement and listener lifecycle are not owned by the
+                    // simulator yet. New content using this path must remain explicitly incomplete.
+                    History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+                    break;
+                }
             }
         }
 
@@ -396,7 +395,7 @@ internal sealed partial class CombatPredictionSimulator
             }
         }
 
-        // TODO: Check for empty hand
+        CheckForEmptyHand(originalOwner);
 
         previewCard.EnergyCost.AfterCardPlayedCleanup();
         previewCard._temporaryStarCosts.RemoveAll(cost => cost.ClearsWhenCardIsPlayed);

@@ -1,13 +1,21 @@
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
 using RandomForeseer.Common;
+using RandomForeseer.Utils;
 
 namespace RandomForeseer.InCombat.Simulation;
 
 internal sealed class SimPlayerCombatState(PlayerCombatState liveState)
 {
+    private int _cardOrPotionEffectDepth;
+
+    public PlayerTurnPhase Phase { get; set; } = liveState.Phase;
+
+    public bool IsExecutingCardOrPotionEffect => _cardOrPotionEffectDepth > 0;
+
     public SimOrbQueue OrbQueue => field ??= new SimOrbQueue(liveState.OrbQueue);
 
     public SimCardPile Hand => field ??= new SimCardPile(liveState.Hand);
@@ -27,6 +35,15 @@ internal sealed class SimPlayerCombatState(PlayerCombatState liveState)
     public int Energy { get; private set; } = liveState.Energy;
 
     public int Stars { get; private set; } = liveState.Stars;
+
+    /// <summary>
+    /// Mirrors <see cref="CombatManager.BeginCardOrPotionEffect"/> and <see cref="CombatManager.EndCardOrPotionEffect"/>.
+    /// </summary>
+    public IDisposable BeginCardOrPotionEffect()
+    {
+        _cardOrPotionEffectDepth++;
+        return new DisposableAction(() => _cardOrPotionEffectDepth--);
+    }
 
     public PredictedCard? FindCard(CardModel card)
     {

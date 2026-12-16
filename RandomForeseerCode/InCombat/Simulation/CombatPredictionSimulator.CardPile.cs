@@ -15,6 +15,16 @@ internal sealed partial class CombatPredictionSimulator
 {
     private const int MaxSimulatedDraws = 100;
 
+    /// <summary>Mirrors <see cref="CombatManager.CheckForEmptyHand(CombatId?, PlayerChoiceContext, Player)"/>.</summary>
+    private void CheckForEmptyHand(Player player)
+    {
+        var state = State.GetPlayerCombatState(player);
+        if (IsInProgress && !state.IsExecutingCardOrPotionEffect && state.Hand.IsEmpty)
+        {
+            HookMirrors.AfterHandEmptied(this, player);
+        }
+    }
+
     /// <summary>
     /// See <see cref="Draw(Player, int, bool)"/> for the main overload.
     /// This overload rounds the draw count to an integer.
