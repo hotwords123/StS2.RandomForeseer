@@ -144,6 +144,9 @@ internal static class SettingsUiBindings
     public static IModSettingsValueBinding<bool> AutoPlayFromDrawPilePredictionEnabled { get; } =
         Binding(s => s.AutoPlayFromDrawPilePredictionEnabled, (s, v) => s.AutoPlayFromDrawPilePredictionEnabled = v);
 
+    public static IModSettingsValueBinding<bool> AutoHandEntryPredictionEnabled { get; } =
+        Binding(s => s.AutoHandEntryPredictionEnabled, (s, v) => s.AutoHandEntryPredictionEnabled = v);
+
     // Resolution scope
     public static IModSettingsValueBinding<bool> InferCardOnPlayEffectsEnabled { get; } =
         Binding(s => s.InferCardOnPlayEffectsEnabled, (s, v) => s.InferCardOnPlayEffectsEnabled = v);

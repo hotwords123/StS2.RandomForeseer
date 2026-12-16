@@ -13,8 +13,7 @@ namespace RandomForeseer.InCombat.Projection;
 /// </summary>
 /// <remarks>
 /// Consecutive results are grouped by immutable trace frames and effect kind, so separate card replays remain
-/// distinct and non-consecutive timeline effects are not reordered. The builder receives prediction model snapshots
-/// and creates one localized text tip during projection finalization.
+/// distinct. Only adjacent identical titles are combined within each line to preserve resolution order.
 /// </remarks>
 /// <param name="rootFrame">The projector's root action frame, or <see langword="null"/> for end-turn effects.</param>
 internal sealed class CombatPredictionCausalTipBuilder(PredictionTraceFrame? rootFrame)
@@ -104,13 +103,48 @@ internal sealed class CombatPredictionCausalTipBuilder(PredictionTraceFrame? roo
         return group.ListenerFrame is null && group.SourceFrame.FindOriginatingAction() == rootFrame;
     }
 
-    private string FormatGroup(CausalGroup group)
+    private static string FormatGroup(CausalGroup group)
     {
         var line = ModLocalization.Text($"causal_prediction.{GetEffectKey(group.Effect)}");
         line.Add("Source", group.Source.GetTitle());
         line.Add("Listener", group.Listener?.GetTitle() ?? string.Empty);
-        line.Add("Models", [.. group.Models.Select(static model => model.GetTitle())]);
+        line.Add("Models", FormatModels(group.Models));
         return line.GetFormattedText();
+    }
+
+    private static List<string> FormatModels(List<AbstractModel> models)
+    {
+        List<string> results = [];
+        string? previousTitle = null;
+        var count = 0;
+
+        foreach (var model in models)
+        {
+            var title = model.GetTitle();
+            if (previousTitle != null && previousTitle != title)
+            {
+                results.Add(FormatModel(previousTitle, count));
+                count = 0;
+            }
+
+            previousTitle = title;
+            count++;
+        }
+
+        if (previousTitle != null)
+        {
+            results.Add(FormatModel(previousTitle, count));
+        }
+
+        return results;
+    }
+
+    private static string FormatModel(string title, int count)
+    {
+        var model = ModLocalization.Text("causal_prediction.model");
+        model.Add("Count", count);
+        model.Add("Model", title);
+        return model.GetFormattedText();
     }
 
     private string GetRootTipKey()
@@ -134,6 +168,8 @@ internal sealed class CombatPredictionCausalTipBuilder(PredictionTraceFrame? roo
             CausalEffectKind.GeneratePotion => "generate_potion",
             CausalEffectKind.PlayCard => "play_card",
             CausalEffectKind.SelectCards => "select_cards",
+            CausalEffectKind.PutIntoHand => "put_into_hand",
+            CausalEffectKind.HandFull => "hand_full",
             _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, null)
         };
     }
@@ -143,6 +179,8 @@ internal sealed class CombatPredictionCausalTipBuilder(PredictionTraceFrame? roo
         public CausalCause Cause { get; } = cause;
 
         public CausalEffectKind Effect { get; } = effect;
+
+        public bool IsHandEntry => Effect is CausalEffectKind.PutIntoHand or CausalEffectKind.HandFull;
 
         public List<AbstractModel> Models { get; } = [];
 
@@ -155,12 +193,12 @@ internal sealed class CombatPredictionCausalTipBuilder(PredictionTraceFrame? roo
         public AbstractModel? Listener => Cause.Listener;
 
         /// <summary>
-        /// Determines whether this group can be merged with another group. Two groups are mergeable if they share
-        /// the same source frame, listener model, and effect kind.
+        /// For automatic hand entries the listeners are themselves the cards listed in the result,
+        /// so one trigger can group multiple responding cards.
         /// </summary>
         public bool IsMergeableWith(CausalCause cause, CausalEffectKind effect)
         {
-            return SourceFrame == cause.SourceFrame && Listener == cause.Listener && Effect == effect;
+            return SourceFrame == cause.SourceFrame && Effect == effect && (IsHandEntry || Listener == cause.Listener);
         }
     }
 
@@ -184,5 +222,7 @@ internal enum CausalEffectKind
     GenerateCards,
     GeneratePotion,
     PlayCard,
-    SelectCards
+    SelectCards,
+    PutIntoHand,
+    HandFull
 }

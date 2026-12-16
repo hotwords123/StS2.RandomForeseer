@@ -235,6 +235,19 @@ internal sealed partial class CombatPredictionSimulator
         return results;
     }
 
+    /// <summary>Moves an existing combat card when the move itself is a prediction result.</summary>
+    public void AddToPileAndRecordMove(
+        PredictedCard card,
+        PileType newPileType,
+        CardPilePosition position = CardPilePosition.Bottom)
+    {
+        var result = AddToPile(card, newPileType, position);
+        if (result.Success && IsInProgress && card.GetPile(State) is { } actualPile)
+        {
+            History.CardMoved(result, actualPile.Type);
+        }
+    }
+
     // Convenience overload for AddToPile with a single card.
     public SimCardPileAddResult AddToPile(
         PredictedCard card,

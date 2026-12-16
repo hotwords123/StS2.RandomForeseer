@@ -169,6 +169,15 @@ internal sealed class CombatPredictionCardDrawResolvedEntry : CombatPredictionHi
     public required CardModel PreviewCard { get; init; }
 }
 
+/// <summary>Records an explicit card move, including redirection when the requested pile is full.</summary>
+internal sealed class CombatPredictionCardMovedEntry : CombatPredictionHistoryEntry
+{
+    public required CardModel PreviewCard { get; init; }
+    public required PileType OldPileType { get; init; }
+    public required PileType TargetPileType { get; init; }
+    public required PileType ActualPileType { get; init; }
+}
+
 /// <summary>Stores the final hand presentation after card costs are randomized.</summary>
 internal sealed class CombatPredictionCardCostsRandomizedEntry : CombatPredictionHistoryEntry
 {

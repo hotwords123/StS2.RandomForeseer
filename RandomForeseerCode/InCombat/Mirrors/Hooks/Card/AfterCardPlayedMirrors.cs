@@ -942,7 +942,7 @@ internal static class AfterCardPlayedMirrors
             entry.CardPlay.Card.Type == CardType.Skill && entry.CardPlay.Player == card.Owner);
         if (count % card.DynamicVars.Cards.IntValue == 0)
         {
-            context.Simulator.AddToPile(predictedCard, PileType.Hand);
+            context.Simulator.AddToPileAndRecordMove(predictedCard, PileType.Hand);
         }
     }
 
@@ -953,7 +953,7 @@ internal static class AfterCardPlayedMirrors
             context.State.FindCard(card) is { } predictedCard &&
             predictedCard.GetPile(context.State)?.Type == PileType.Discard)
         {
-            context.Simulator.AddToPile(predictedCard, PileType.Hand);
+            context.Simulator.AddToPileAndRecordMove(predictedCard, PileType.Hand);
         }
     }
 

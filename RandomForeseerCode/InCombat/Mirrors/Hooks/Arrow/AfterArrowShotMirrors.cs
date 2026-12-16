@@ -60,7 +60,7 @@ internal static class AfterArrowShotMirrors
             context.State.FindCard(card) is { } predictedCard &&
             predictedCard.GetPile(context.State)?.Type == PileType.Discard)
         {
-            context.Simulator.AddToPile(predictedCard, PileType.Hand);
+            context.Simulator.AddToPileAndRecordMove(predictedCard, PileType.Hand);
         }
     }
 }

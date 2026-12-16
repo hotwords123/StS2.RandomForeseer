@@ -119,6 +119,17 @@ internal sealed class CombatPredictionHistory(CombatPredictionSimulator simulato
         });
     }
 
+    public void CardMoved(SimCardPileAddResult result, PileType actualPileType)
+    {
+        Record(new CombatPredictionCardMovedEntry
+        {
+            PreviewCard = ModelSnapshotCopier.Copy(result.CardAdded.Preview),
+            OldPileType = result.OldPileType,
+            TargetPileType = result.TargetPileType,
+            ActualPileType = actualPileType
+        });
+    }
+
     public void CardCostsRandomized(IReadOnlyList<PredictedCard> cards)
     {
         Record(new CombatPredictionCardCostsRandomizedEntry { PreviewCards = CreatePreviewCards(cards) });

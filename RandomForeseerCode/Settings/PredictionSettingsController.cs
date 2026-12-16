@@ -29,6 +29,7 @@ internal static class PredictionSettingsController
         SettingsUiBindings.PotionDrawPredictionEnabled,
         SettingsUiBindings.PotionGenerationPredictionEnabled,
         SettingsUiBindings.AutoPlayFromDrawPilePredictionEnabled,
+        SettingsUiBindings.AutoHandEntryPredictionEnabled,
         SettingsUiBindings.ChainedCardEffectPredictionEnabled,
         SettingsUiBindings.RandomTargetPredictionEnabled,
         SettingsUiBindings.CombatDamagePredictionEnabled

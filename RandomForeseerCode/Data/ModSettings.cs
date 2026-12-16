@@ -83,6 +83,7 @@ internal sealed class ModSettings
     // Shared effect prediction
     public bool PotionGenerationPredictionEnabled { get; set; } = true;
     public bool AutoPlayFromDrawPilePredictionEnabled { get; set; } = true;
+    public bool AutoHandEntryPredictionEnabled { get; set; } = true;
 
     // Resolution scope
     public bool InferCardOnPlayEffectsEnabled { get; set; } = true;

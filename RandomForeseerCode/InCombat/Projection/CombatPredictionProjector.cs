@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.HoverTips;
@@ -131,6 +132,10 @@ internal sealed class CombatPredictionProjector
         Register<CombatPredictionAutoPlayFromDrawPileEntry>(
             HandleDrawPileAutoPlay,
             settings.AutoPlayFromDrawPilePredictionEnabled);
+
+        Register<CombatPredictionCardMovedEntry>(
+            HandleCardMoved,
+            settings.AutoHandEntryPredictionEnabled);
 
         Register<CombatPredictionCardDrawnEntry>(
             HandleCardDrawn,
@@ -297,6 +302,24 @@ internal sealed class CombatPredictionProjector
 
         AddHoverTip(PredictionHoverTipFactory.Card(entry.PreviewCard, source: entry.Trace?.Source));
         AddCausalEffect(entry, CausalEffectKind.PlayCard, [entry.PreviewCard]);
+        return entry;
+    }
+
+    private CombatPredictionHistoryEntry? HandleCardMoved(CombatPredictionCardMovedEntry entry)
+    {
+        if (entry.TargetPileType != PileType.Hand || !MatchesPlayer(entry.PreviewCard.Owner))
+        {
+            return null;
+        }
+
+        var effect = entry.ActualPileType == PileType.Discard
+            ? CausalEffectKind.HandFull
+            : CausalEffectKind.PutIntoHand;
+
+        // The listener is the moved card itself. Show the effect that triggered it as the source.
+        var source = entry.Trace?.FindOriginatingEffect()?.Source;
+        AddHoverTip(PredictionHoverTipFactory.Card(entry.PreviewCard, source: source));
+        AddCausalEffect(entry, effect, [entry.PreviewCard]);
         return entry;
     }
 

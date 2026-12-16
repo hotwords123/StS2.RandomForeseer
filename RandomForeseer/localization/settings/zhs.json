@@ -142,6 +142,8 @@
   "toggle.potion_generation_prediction_enabled.description": "预测[gold]混沌药水[/gold]和[gold]炼制药水[/gold]将生成的随机药水。",
   "toggle.auto_play_from_draw_pile_prediction_enabled.label": "预测抽牌堆自动出牌",
   "toggle.auto_play_from_draw_pile_prediction_enabled.description": "预测[gold]破灭[/gold]、[gold]倾泻[/gold]和[gold]精炼混沌[/gold]将从抽牌堆打出的牌。",
+  "toggle.auto_hand_entry_prediction_enabled.label": "预测卡牌自动入手",
+  "toggle.auto_hand_entry_prediction_enabled.description": "提示[gold]如此甚好[/gold]、[gold]得力助手[/gold]和[gold]呼哨箭矢[/gold]将自动进入手牌，或因手牌已满而进入弃牌堆。",
 
   "section.resolution_scope.title": "结算范围",
   "section.resolution_scope.description": "设置战斗预测会纳入哪些结算效果。",

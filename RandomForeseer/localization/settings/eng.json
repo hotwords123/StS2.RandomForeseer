@@ -142,6 +142,8 @@
   "toggle.potion_generation_prediction_enabled.description": "Shows which random potions [gold]Entropic Brew[/gold] and [gold]Alchemize[/gold] will generate.",
   "toggle.auto_play_from_draw_pile_prediction_enabled.label": "Predict cards played from the Draw Pile",
   "toggle.auto_play_from_draw_pile_prediction_enabled.description": "Shows which cards [gold]Havoc[/gold], [gold]Cascade[/gold], and [gold]Distilled Chaos[/gold] will play from the Draw Pile.",
+  "toggle.auto_hand_entry_prediction_enabled.label": "Predict cards added automatically to your Hand",
+  "toggle.auto_hand_entry_prediction_enabled.description": "Shows when [gold]Make It So[/gold], [gold]Right Hand Hand[/gold], or [gold]Whistling Arrows[/gold] will enter your Hand automatically or go to the Discard Pile if your Hand is full.",
 
   "section.resolution_scope.title": "Resolution scope",
   "section.resolution_scope.description": "Choose which effects combat predictions include.",

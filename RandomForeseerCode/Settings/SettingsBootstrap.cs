@@ -186,7 +186,8 @@ internal static class SettingsBootstrap
                     SettingsUiBindings.PotionPredictionEnabled.Read() ||
                     SettingsUiBindings.EndTurnPredictionEnabled.Read())
                 .AddToggle("potion_generation_prediction_enabled", SettingsUiBindings.PotionGenerationPredictionEnabled)
-                .AddToggle("auto_play_from_draw_pile_prediction_enabled", SettingsUiBindings.AutoPlayFromDrawPilePredictionEnabled))
+                .AddToggle("auto_play_from_draw_pile_prediction_enabled", SettingsUiBindings.AutoPlayFromDrawPilePredictionEnabled)
+                .AddToggle("auto_hand_entry_prediction_enabled", SettingsUiBindings.AutoHandEntryPredictionEnabled))
             .AddSection("resolution_scope", section => section
                 .WithTitle(T("section.resolution_scope.title"))
                 .WithDescription(T("section.resolution_scope.description"))
