@@ -203,10 +203,10 @@ internal sealed class CombatPredictionCardAfflictedEntry : CombatPredictionHisto
     public required AfflictionModel Affliction { get; init; }
 }
 
-/// <summary>Records an auto-play gameplay event.</summary>
+/// <summary>Stores the card face just before each draw-pile auto-play attempt.</summary>
 internal sealed class CombatPredictionAutoPlayFromDrawPileEntry : CombatPredictionHistoryEntry
 {
-    public required PredictedCard Card { get; init; }
+    public required CardModel PreviewCard { get; init; }
 }
 
 /// <summary>Stores a generated potion for presentation.</summary>

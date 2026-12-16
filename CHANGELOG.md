@@ -15,6 +15,9 @@
 
 ### fix
 
+- 从抽牌堆自动出牌时，提示会逐张显示打出前的卡面。例如，破灭打出暴走时，提示不再提前计入暴走的增伤。<br>
+  Previews now show each card just before it auto-plays from the draw pile. For example, Havoc no longer shows Rampage's damage increase one play early.
+
 - 多人战斗中，打出肉盾后，伤害预测现在会将队友受到的攻击伤害减半。<br>
   Multiplayer damage previews now account for Tank halving the attack damage teammates take.
 

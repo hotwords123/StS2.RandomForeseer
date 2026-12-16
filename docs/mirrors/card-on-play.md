@@ -201,6 +201,10 @@ the general inference/unsupported boundary rather than claiming complete or choi
 selection operations; actual pile shuffling continues to use `Shuffle`. Each auto-play iteration observes pile
 changes and nested effects from the preceding play.
 
+`AutoPlayFromDrawPile` moves the whole batch into Play first. It snapshots each card for the hover tip
+immediately before its own auto-play attempt. The snapshot includes upgrades from The Devil and changes
+from earlier cards in the batch. Rampage's own damage increase affects only subsequent plays.
+
 ## Orb cards that apply powers
 
 | Card | Order of effects |

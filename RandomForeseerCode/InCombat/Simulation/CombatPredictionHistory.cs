@@ -180,7 +180,10 @@ internal sealed class CombatPredictionHistory(CombatPredictionSimulator simulato
 
     public void AutoPlayFromDrawPile(PredictedCard card)
     {
-        Record(new CombatPredictionAutoPlayFromDrawPileEntry { Card = card });
+        Record(new CombatPredictionAutoPlayFromDrawPileEntry
+        {
+            PreviewCard = ModelSnapshotCopier.Copy(card.Preview)
+        });
     }
 
     public void PotionGenerated(PotionModel potion)

@@ -74,6 +74,8 @@ internal sealed partial class CombatPredictionSimulator
             }
 
             card.MutablePreview.ExhaustOnNextPlay = forceExhaust;
+            // Earlier plays can still modify cards waiting in the play pile.
+            History.AutoPlayFromDrawPile(card);
             AutoPlay(card);
         }
     }
@@ -108,7 +110,6 @@ internal sealed partial class CombatPredictionSimulator
             cardModification?.Invoke(card);
             cards.Add(card);
             AddToPile(card, playerCombatState.PlayPile);
-            History.AutoPlayFromDrawPile(card);
         }
 
         return cards;

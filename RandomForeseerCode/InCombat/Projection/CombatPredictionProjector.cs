@@ -290,13 +290,13 @@ internal sealed class CombatPredictionProjector
 
     private CombatPredictionHistoryEntry? HandleDrawPileAutoPlay(CombatPredictionAutoPlayFromDrawPileEntry entry)
     {
-        if (!MatchesPlayer(entry.Card.Preview.Owner))
+        if (!MatchesPlayer(entry.PreviewCard.Owner))
         {
             return null;
         }
 
-        AddHoverTip(PredictionHoverTipFactory.Card(entry.Card.Preview, source: entry.Trace?.Source));
-        AddCausalEffect(entry, CausalEffectKind.PlayCard, [entry.Card.Preview]);
+        AddHoverTip(PredictionHoverTipFactory.Card(entry.PreviewCard, source: entry.Trace?.Source));
+        AddCausalEffect(entry, CausalEffectKind.PlayCard, [entry.PreviewCard]);
         return entry;
     }
 
