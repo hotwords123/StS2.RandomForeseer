@@ -19,6 +19,9 @@
 - 伤害预测指示器现在先用大字显示未被格挡的伤害，再用小字显示总伤害。两者相同时只显示一个数字。<br>
   Damage indicators now show unblocked damage first in larger type, followed by total damage in smaller type. Equal values are shown only once.
 
+- 按住“查看状态”键可以暂时隐藏所有悬浮提示，松开后恢复。默认按键为键鼠空格、纯键盘 S、手柄左摇杆按下。选牌等已使用该键的界面保留原有操作。<br>
+  Hold Peek to hide all tooltips and release to show them again. The default controls are Space with a mouse and keyboard, S in keyboard-only mode, and pressing the left stick on a controller. Screens that already use Peek, such as card selection, keep their usual controls.
+
 ### fix
 
 - 修复了榨取、欺凌、恶魔护盾等卡牌的伤害或格挡预测不准确的问题。<br>

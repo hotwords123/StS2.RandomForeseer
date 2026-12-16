@@ -3,6 +3,7 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Modding;
 using RandomForeseer.Data;
+using RandomForeseer.HoverTips;
 using RandomForeseer.InCombat.UI;
 using RandomForeseer.Integrations.LemonSpire;
 using RandomForeseer.Localization;
@@ -54,6 +55,7 @@ public partial class Entry
         SettingsBootstrap.Register();
         ModSettingsLoggingController.Register();
         PredictionSettingsController.Register();
+        RitsuLibFramework.SubscribeLifecycle<GameReadyEvent>(evt => NHoverTipPeek.Attach(evt.Game));
         RitsuLibFramework.RegisterHealthBarForecast<DamagePredictionHealthBarForecastSource>(ModId);
 
         var harmony = new Harmony($"{ModId}.Harmony");
