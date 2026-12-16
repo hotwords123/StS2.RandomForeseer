@@ -42,6 +42,12 @@ power's stacks flow through [the amount-change hook](../hooks/power-amount-hooks
 [Orb value calculation](../hooks/orb-hooks.md#modifyorbvalue-listeners) uses the Focus stacks present when the
 orb effect resolves.
 
+## Covered and Intercept
+
+`CoveredPower.AfterApplied` finds or applies Intercept on the applier and adds the protected ally to
+`InterceptPredictionState.CoveredCreatures`. Each ally counts once, even with multiple Covered instances
+from the same applier. [Damage modifiers](../hooks/damage-modifier-hooks.md) and removal callbacks use the same set.
+
 ## AfterRemoved
 
 | Removed power | Prediction effect |

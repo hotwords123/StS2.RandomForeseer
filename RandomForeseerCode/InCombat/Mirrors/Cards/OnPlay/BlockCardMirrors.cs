@@ -53,6 +53,20 @@ internal static class BlockCardMirrors
         GainBlockRepeatedly(context, (int)context.CalculateMelodyAmount());
     }
 
+    public static void InterceptOnPlay(Intercept card, CardOnPlayMirrorContext context)
+    {
+        context.GainBlock(card.Owner.Creature);
+        context.ApplyPower<CoveredPower>(context.Target, 1m);
+    }
+
+    public static void MimicOnPlay(Mimic card, CardOnPlayMirrorContext context)
+    {
+        var vars = card.DynamicVars;
+        var targetBlock = context.State.GetCreature(context.Target).Block;
+        var block = vars.CalculationBase.BaseValue + vars.CalculationExtra.BaseValue * targetBlock;
+        context.GainBlock(card.Owner.Creature, block, vars.CalculatedBlock.Props);
+    }
+
     private static void GainBlockRepeatedly(CardOnPlayMirrorContext context, int count)
     {
         var owner = context.PreviewCard.Owner.Creature;

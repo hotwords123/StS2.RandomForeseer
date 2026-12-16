@@ -273,6 +273,8 @@ played, and the mirror continues with the next card.
 | `ChoLimbs` / 啾 四肢 | Gains Block twice. The separate [energy cost mirror](../hooks/card-play-hooks.md#trymodifyenergycostincombat-listeners) handles the Wah or Ki Melody discount. |
 | `ChoFirm` / 啾 坚定 | Gains Block once, plus a second gain if the owner has an available Arrow in the live combat state. |
 | `HarmonicShield` / 和声之盾 | Gains Block once plus once per held Melody. Each gain runs the Block hooks. |
+| `Intercept` / 拦截 | The owner gains Block, then applies [Covered](power-apply.md#covered-and-intercept) to the selected ally. |
+| `Mimic` / 拟态 | Uses the selected ally's current predicted Block to calculate the owner's Block gain. The ally keeps their Block. |
 | `RhythmStrike` / 节奏打击 | Attacks once plus once per held Melody. The simulator applies hit-count hooks to the resulting attack. |
 | `SculptingStrike` / 雕琢打击 | After the attack, gives Ethereal to every eligible shadow hand card when all fit the selection count. An upgraded card selects up to two. More candidates leave an unresolved player choice. |
 | `EvilEye` / 邪眼 | Gains Block once, plus a second gain if the owner exhausted a card this turn. Reads live history and exhausts recorded by the simulation. |

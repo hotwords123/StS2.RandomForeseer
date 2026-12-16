@@ -15,6 +15,9 @@
 
 ### fix
 
+- 修复了多人战斗中拟态和拦截的格挡被算给队友的问题。伤害预测也会计入拦截对队友的掩护和自己承受的额外攻击伤害。<br>
+  Multiplayer previews now give Block from Mimic and Intercept to the player who played the card. Damage previews also account for Intercept protecting the selected ally and increasing the damage the player takes from attacks.
+
 - 修复了基础格挡为零时（如弃牌堆为空时打出堆栈），伤害预测漏算敏捷加成、高估掉血的问题。<br>
   Damage previews now account for Dexterity when a card grants zero base Block, such as Stack with an empty discard pile.
 

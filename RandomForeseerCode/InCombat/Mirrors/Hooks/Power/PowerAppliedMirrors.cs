@@ -47,12 +47,31 @@ internal static class PowerAppliedMirrors
     private static Registry CreateAfterRegistry()
     {
         var registry = new Registry(AfterApplied);
+        registry.Register<CoveredPower>(HandleCoveredPower);
         registry.Register<FeralPower>(HandleFeralPower);
         registry.Register<JugglingPower>(HandleJugglingPower);
         registry.Register<LullabyPower>(HandleLullabyPower);
         registry.RegisterIgnored<PhantomBladesPower>();
         registry.Register<PlatingPower>(HandlePlatingPower);
         return registry;
+    }
+
+    private static void HandleCoveredPower(CoveredPower power, PowerAppliedMirrorContext context)
+    {
+        if (power.Applier is not { } applier)
+        {
+            return;
+        }
+
+        var intercept = context.State.GetPower<InterceptPower>(applier) ??
+            context.Simulator.ApplyPower<InterceptPower>(applier, 1m, power.Owner, cardSource: null);
+        if (intercept is null)
+        {
+            return;
+        }
+
+        var state = context.StateStore.Get(intercept, () => new InterceptPredictionState(intercept));
+        state.CoveredCreatures.Add(power.Owner);
     }
 
     private static void HandleFeralPower(FeralPower power, PowerAppliedMirrorContext context)

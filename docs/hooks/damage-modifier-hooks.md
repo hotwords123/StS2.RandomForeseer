@@ -114,7 +114,7 @@ without applying bonuses again.
 | `GuardedPower` | 护卫 | Powered attacks against owner are halved. | Uses the original multiplier until predicted removal on applier death. |
 | `HangPower` | 吊杀 | `Hang` damage against owner is multiplied by amount. | Uses the predicted stack count as the multiplier. |
 | `HoningPower` | 磨砺 | Owner's powered arrow attacks gain percentage damage. | Uses the predicted stack count as the bonus percentage. |
-| `InterceptPower` | 拦截 | Powered attacks against owner are multiplied by one plus the covered-creature count. | Uses the power's covered-creature list with predicted Covered removals applied. |
+| `InterceptPower` | 拦截 | Powered attacks against owner are multiplied by one plus the covered-creature count. | Counts distinct allies protected by the owner after [predicted Covered applications and removals](../mirrors/power-apply.md#covered-and-intercept). |
 | `KnockdownPower` | 击倒 | Powered attacks against owner are multiplied unless dealt by applier. | Uses the predicted stack count as the multiplier. |
 | `LethalityPower` | 致死性 | Owner's first Attack card this turn deals bonus powered damage. | Exact multiplier combines live current-turn and predicted started-card history, filtered by player and Attack type. Excludes the current Play-pile card from that count only for a non-null CardPlay; replay exclusion still uses its shadow pile and preview play index. |
 | `PenNib` | 钢笔尖 | Owner's every tenth Attack card is doubled. | Prediction-aware multiplier uses the shadow counter and original card identity shared with the before/after card hooks, matching vanilla's card-identity selection. |

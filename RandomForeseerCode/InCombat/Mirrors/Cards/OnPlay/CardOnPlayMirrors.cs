@@ -84,6 +84,8 @@ internal static class CardOnPlayMirrors
         registry.Register<DeathsDoor>(BlockCardMirrors.DeathsDoorOnPlay);
         registry.Register<EvilEye>(BlockCardMirrors.EvilEyeOnPlay);
         registry.Register<HarmonicShield>(BlockCardMirrors.HarmonicShieldOnPlay);
+        registry.Register<Intercept>(BlockCardMirrors.InterceptOnPlay);
+        registry.Register<Mimic>(BlockCardMirrors.MimicOnPlay);
 
         registry.Register<BlightStrike>(PowerApplicationCardMirrors.BlightStrikeOnPlay);
         registry.Register<BouncingFlask>(PowerApplicationCardMirrors.BouncingFlaskOnPlay);
