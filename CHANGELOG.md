@@ -4,6 +4,9 @@
 
 ### feat
 
+- 战斗预测现在会计入同步提供的集中。<br>
+  Combat previews now include Focus from Synchronize.
+
 - 战斗预测现在会计入说笑、翻找等牌生成悲伤时万事无忧提供的格挡，也会逐张计算刀刃之舞等牌触发的创世之柱格挡。<br>
   Combat previews now include Block from All Is Well when cards such as Jest and Rummage create Sadness, and Block from Pillar of Creation for each card created by effects such as Blade Dance.
 
@@ -14,6 +17,9 @@
   Damage indicators now show unblocked damage first in larger type, followed by total damage in smaller type. Equal values are shown only once.
 
 ### fix
+
+- 修复了榨取、欺凌、恶魔护盾等卡牌的伤害或格挡预测不准确的问题。<br>
+  Fixed inaccurate damage or Block previews for Squeeze, Bully, Demonic Shield and other cards.
 
 - 修复了出牌或用药后手牌为空时，战斗预测漏算不休陀螺抽牌的问题。<br>
   Fixed combat previews missing Unceasing Top's draw after a card or potion leaves your hand empty.

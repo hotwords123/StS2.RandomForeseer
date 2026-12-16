@@ -1,4 +1,3 @@
-using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Hooks;
@@ -59,19 +58,6 @@ internal static class SpecialAttackCardMirrors
 
             hitCount += results.Count(result => result.WasTargetKilled);
         }
-    }
-
-    public static void GoldAxeOnPlay(GoldAxe card, CardOnPlayMirrorContext context)
-    {
-        var finishedPlays = CombatManager.Instance.History.CardPlaysFinished.Count();
-        finishedPlays += context.History.OfType<CombatPredictionCardPlayFinishedEntry>().Count();
-        var damage = card.DynamicVars.CalculationBase.BaseValue +
-                     card.DynamicVars.ExtraDamage.BaseValue * finishedPlays;
-
-        DamageCmd.Attack(damage)
-            .FromCard(card, context.CardPlay)
-            .Targeting(context.Target)
-            .Simulate(context.Simulator);
     }
 
     public static void MementoMoriOnPlay(MementoMori card, CardOnPlayMirrorContext context)
@@ -209,18 +195,6 @@ internal static class SpecialAttackCardMirrors
         var hitsTwice = MelodyMirrors.HasMelody(context.Simulator, card.Owner, CardTag.Cho) ||
                         MelodyMirrors.HasMelody(context.Simulator, card.Owner, CardTag.Ki);
         context.AttackAllOpponents(hitsTwice ? 2 : 1);
-    }
-
-    public static void WahSymphonyOnPlay(WahSymphony card, CardOnPlayMirrorContext context)
-    {
-        var melodyCards = context.OwnerState.AllCards.Count(candidate =>
-            candidate.Preview.Tags.Contains(CardTag.Cho) || candidate.Preview.Tags.Contains(CardTag.Ki));
-        var amount = card.DynamicVars.CalculationBase.BaseValue + card.DynamicVars.ExtraDamage.BaseValue * melodyCards;
-
-        DamageCmd.Attack(amount)
-            .FromCard(card, context.CardPlay)
-            .TargetingAllOpponents(context.CombatState)
-            .Simulate(context.Simulator);
     }
 
     public static void WhistleOnPlay(Whistle card, CardOnPlayMirrorContext context)

@@ -50,7 +50,8 @@ internal static class BlockCardMirrors
 
     public static void HarmonicShieldOnPlay(HarmonicShield card, CardOnPlayMirrorContext context)
     {
-        GainBlockRepeatedly(context, (int)context.CalculateMelodyAmount());
+        var count = (int)context.Calculate(card.DynamicVars[HarmonicShield._calculatedBlockGainsKey]);
+        GainBlockRepeatedly(context, count);
     }
 
     public static void InterceptOnPlay(Intercept card, CardOnPlayMirrorContext context)
@@ -61,10 +62,8 @@ internal static class BlockCardMirrors
 
     public static void MimicOnPlay(Mimic card, CardOnPlayMirrorContext context)
     {
-        var vars = card.DynamicVars;
-        var targetBlock = context.State.GetCreature(context.Target).Block;
-        var block = vars.CalculationBase.BaseValue + vars.CalculationExtra.BaseValue * targetBlock;
-        context.GainBlock(card.Owner.Creature, block, vars.CalculatedBlock.Props);
+        var blockVar = card.DynamicVars.CalculatedBlock;
+        context.GainBlock(card.Owner.Creature, context.Calculate(blockVar), blockVar.Props);
     }
 
     private static void GainBlockRepeatedly(CardOnPlayMirrorContext context, int count)

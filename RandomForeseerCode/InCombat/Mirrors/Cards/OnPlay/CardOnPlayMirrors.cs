@@ -111,6 +111,7 @@ internal static class CardOnPlayMirrors
         registry.Register<Resonance>(PowerApplicationCardMirrors.ResonanceOnPlay);
         registry.Register<Shockwave>(PowerApplicationCardMirrors.ShockwaveOnPlay);
         registry.Register<ShowOff>(PowerApplicationCardMirrors.ShowOffOnPlay);
+        registry.Register<Synchronize>(PowerApplicationCardMirrors.SynchronizeOnPlay);
         registry.Register<TheBomb>(PowerApplicationCardMirrors.TheBombOnPlay);
         registry.Register<TheHangedMan>(PowerApplicationCardMirrors.TheHangedManOnPlay);
         registry.Register<Uproot>(PowerApplicationCardMirrors.UprootOnPlay);
@@ -143,29 +144,29 @@ internal static class CardOnPlayMirrors
         registry.Register<Volley>(RandomTargetAttackCardMirrors.VolleyOnPlay);
 
         registry.Register<AstralPulse>(GeneralCardMirrors.GeneralAttackOnPlay);
-        registry.Register<Barrage>(MultiHitAttackCardMirrors.BarrageOnPlay);
+        registry.Register<Barrage>(GeneralCardMirrors.GeneralAttackOnPlay);
         registry.Register<DaggerSpray>(GeneralCardMirrors.GeneralAttackOnPlay);
         registry.Register<Dismantle>(MultiHitAttackCardMirrors.DismantleOnPlay);
         registry.Register<FiendFire>(MultiHitAttackCardMirrors.FiendFireOnPlay);
-        registry.Register<Finisher>(MultiHitAttackCardMirrors.FinisherOnPlay);
-        registry.Register<Flechettes>(MultiHitAttackCardMirrors.FlechettesOnPlay);
+        registry.Register<Finisher>(GeneralCardMirrors.GeneralAttackOnPlay);
+        registry.Register<Flechettes>(GeneralCardMirrors.GeneralAttackOnPlay);
         registry.Register<GunkUp>(MultiHitAttackCardMirrors.GunkUpOnPlay);
         registry.Register<HeavenlyDrill>(MultiHitAttackCardMirrors.HeavenlyDrillOnPlay);
-        registry.Register<HelixDrill>(MultiHitAttackCardMirrors.HelixDrillOnPlay);
-        registry.Register<LunarBlast>(MultiHitAttackCardMirrors.LunarBlastOnPlay);
+        registry.Register<HelixDrill>(GeneralCardMirrors.GeneralAttackOnPlay);
+        registry.Register<LunarBlast>(GeneralCardMirrors.GeneralAttackOnPlay);
         registry.Register<Maul>(MultiHitAttackCardMirrors.MaulOnPlay);
-        registry.Register<PullFromBelow>(MultiHitAttackCardMirrors.PullFromBelowOnPlay);
-        registry.Register<Radiate>(MultiHitAttackCardMirrors.RadiateOnPlay);
-        registry.Register<Rattle>(MultiHitAttackCardMirrors.RattleOnPlay);
-        registry.Register<RhythmStrike>(MultiHitAttackCardMirrors.RhythmStrikeOnPlay);
+        registry.Register<PullFromBelow>(GeneralCardMirrors.GeneralAttackOnPlay);
+        registry.Register<Radiate>(GeneralCardMirrors.GeneralAttackOnPlay);
+        registry.Register<Rattle>(GeneralCardMirrors.GeneralAttackOnPlay);
+        registry.Register<RhythmStrike>(GeneralCardMirrors.GeneralAttackOnPlay);
         registry.Register<SovereignBlade>(MultiHitAttackCardMirrors.SovereignBladeOnPlay);
         registry.Register<Spite>(MultiHitAttackCardMirrors.SpiteOnPlay);
-        registry.Register<TearAsunder>(MultiHitAttackCardMirrors.TearAsunderOnPlay);
+        registry.Register<TearAsunder>(GeneralCardMirrors.GeneralAttackOnPlay);
         registry.Register<TwinStrike>(GeneralCardMirrors.GeneralAttackOnPlay);
 
         registry.Register<BoneShards>(SpecialAttackCardMirrors.BoneShardsOnPlay);
         registry.Register<Claw>(SpecialAttackCardMirrors.ClawOnPlay);
-        registry.Register<GoldAxe>(SpecialAttackCardMirrors.GoldAxeOnPlay);
+        registry.Register<GoldAxe>(GeneralCardMirrors.GeneralAttackOnPlay);
         registry.Register<EchoingSlash>(SpecialAttackCardMirrors.EchoingSlashOnPlay);
         registry.Register<MementoMori>(SpecialAttackCardMirrors.MementoMoriOnPlay);
         registry.Register<Omnislice>(SpecialAttackCardMirrors.OmnisliceOnPlay);
@@ -177,7 +178,7 @@ internal static class CardOnPlayMirrors
         registry.Register<Timber>(SpecialAttackCardMirrors.TimberOnPlay);
         registry.Register<WahBlast>(SpecialAttackCardMirrors.WahBlastOnPlay);
         registry.Register<WahHammer>(GeneralCardMirrors.GeneralAttackOnPlay);
-        registry.Register<WahSymphony>(SpecialAttackCardMirrors.WahSymphonyOnPlay);
+        registry.Register<WahSymphony>(GeneralCardMirrors.GeneralAttackOnPlay);
         registry.Register<Whistle>(SpecialAttackCardMirrors.WhistleOnPlay);
 
         registry.Register<BallLightning>(OrbCardMirrors.BallLightningOnPlay);

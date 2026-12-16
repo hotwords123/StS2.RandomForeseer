@@ -1,6 +1,5 @@
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Combat.History.Entries;
-using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Powers;
@@ -13,11 +12,6 @@ internal static class MultiHitAttackCardMirrors
     public static void MadScienceViolenceOnPlay(MadScience card, CardOnPlayMirrorContext context)
     {
         context.AttackSingle(card.DynamicVars[MadScience.violenceHitsKey].IntValue);
-    }
-
-    public static void BarrageOnPlay(Barrage card, CardOnPlayMirrorContext context)
-    {
-        context.AttackSingle(context.OwnerState.OrbQueue.Orbs.Count);
     }
 
     public static void DismantleOnPlay(Dismantle card, CardOnPlayMirrorContext context)
@@ -37,25 +31,6 @@ internal static class MultiHitAttackCardMirrors
         }
 
         context.AttackSingle(cardsToExhaust.Length);
-    }
-
-    public static void FinisherOnPlay(Finisher card, CardOnPlayMirrorContext context)
-    {
-        var hitCount = CombatManager.Instance.History.CardPlaysFinished.Count(entry =>
-            entry.HappenedThisTurn(context.CombatState) &&
-            entry.CardPlay.Card.Type == CardType.Attack &&
-            entry.CardPlay.Player == card.Owner);
-        hitCount += context.History.OfType<CombatPredictionCardPlayFinishedEntry>().Count(entry =>
-            entry.CardPlay.Card.Type == CardType.Attack &&
-            entry.CardPlay.Player == card.Owner);
-
-        context.AttackSingle(hitCount);
-    }
-
-    public static void FlechettesOnPlay(Flechettes card, CardOnPlayMirrorContext context)
-    {
-        var hitCount = context.OwnerState.Hand.Cards.Count(predicted => predicted.Preview.Type == CardType.Skill);
-        context.AttackSingle(hitCount);
     }
 
     public static void GunkUpOnPlay(GunkUp card, CardOnPlayMirrorContext context)
@@ -79,34 +54,6 @@ internal static class MultiHitAttackCardMirrors
         context.AttackSingle(hitCount);
     }
 
-    public static void HelixDrillOnPlay(HelixDrill card, CardOnPlayMirrorContext context)
-    {
-        var hitCount = CombatManager.Instance.History.Entries
-            .OfType<EnergySpentEntry>()
-            .Where(entry => entry.HappenedThisTurn(context.CombatState) && entry.Actor.Player == card.Owner)
-            .Sum(entry => entry.Amount);
-        hitCount += context.History.OfType<CombatPredictionEnergySpentEntry>()
-            .Where(entry => entry.Player == card.Owner)
-            .Sum(entry => entry.Amount);
-        // OnPlay runs after this occurrence starts and before it finishes, so exclude its actual spending.
-        hitCount -= context.CardPlay.Resources.EnergySpent;
-
-        context.AttackSingle(Math.Max(0, hitCount));
-    }
-
-    public static void LunarBlastOnPlay(LunarBlast card, CardOnPlayMirrorContext context)
-    {
-        var hitCount = CombatManager.Instance.History.CardPlaysFinished.Count(entry =>
-            entry.HappenedThisTurn(context.CombatState) &&
-            entry.CardPlay.Card.Type == CardType.Skill &&
-            entry.CardPlay.Player == card.Owner);
-        hitCount += context.History.OfType<CombatPredictionCardPlayFinishedEntry>().Count(entry =>
-            entry.CardPlay.Card.Type == CardType.Skill &&
-            entry.CardPlay.Player == card.Owner);
-
-        context.AttackSingle(hitCount);
-    }
-
     public static void MaulOnPlay(Maul card, CardOnPlayMirrorContext context)
     {
         context.AttackSingle(card.DynamicVars.HitCount.IntValue);
@@ -117,57 +64,6 @@ internal static class MultiHitAttackCardMirrors
             var preview = (Maul)maul.MutablePreview;
             preview.BuffFromMaulPlay(increase);
         }
-    }
-
-    public static void PullFromBelowOnPlay(PullFromBelow card, CardOnPlayMirrorContext context)
-    {
-        var hitCount = CombatManager.Instance.History.CardPlaysFinished.Count(entry =>
-            entry.CardPlay.Player == card.Owner && entry.WasEthereal);
-        hitCount += context.History.OfType<CombatPredictionCardPlayFinishedEntry>().Count(entry =>
-            entry.CardPlay.Player == card.Owner && entry.WasEthereal);
-
-        context.AttackSingle(hitCount);
-    }
-
-    public static void RadiateOnPlay(Radiate card, CardOnPlayMirrorContext context)
-    {
-        var hitCount = CombatManager.Instance.History.Entries
-            .OfType<StarsModifiedEntry>()
-            .Where(entry =>
-                entry.HappenedThisTurn(context.CombatState) &&
-                entry.Amount > 0 &&
-                entry.Actor == card.Owner.Creature)
-            .Sum(entry => entry.Amount);
-        hitCount += context.History.OfType<CombatPredictionStarsModifiedEntry>()
-            .Where(entry => entry.Player == card.Owner && entry.Amount > 0)
-            .Sum(entry => entry.Amount);
-
-        context.AttackAllOpponents(hitCount);
-    }
-
-    public static void RattleOnPlay(Rattle card, CardOnPlayMirrorContext context)
-    {
-        if (card.Owner.Osty is not { } osty || context.State.GetCreature(osty).IsDead)
-        {
-            return;
-        }
-
-        var hitCount = 1 + CombatManager.Instance.History.Entries
-            .OfType<CreatureAttackedEntry>()
-            .Count(entry => entry.HappenedThisTurn(context.CombatState) && entry.Actor == osty);
-        hitCount += context.History.OfType<CombatPredictionCreatureAttackedEntry>()
-            .Count(entry => entry.Attacker == osty);
-
-        DamageCmd.Attack(card.DynamicVars.OstyDamage.BaseValue)
-            .FromOsty(osty, card, context.CardPlay)
-            .WithHitCount(hitCount)
-            .Targeting(context.Target)
-            .Simulate(context.Simulator);
-    }
-
-    public static void RhythmStrikeOnPlay(RhythmStrike card, CardOnPlayMirrorContext context)
-    {
-        context.AttackSingle((int)context.CalculateMelodyAmount());
     }
 
     public static void SovereignBladeOnPlay(SovereignBlade card, CardOnPlayMirrorContext context)
@@ -182,10 +78,10 @@ internal static class MultiHitAttackCardMirrors
             context.AttackSingle(hitCount);
         }
 
-        var parryAmount = context.State.GetPowerAmount<ParryPower>(card.Owner.Creature);
-        if (parryAmount > 0)
+        if (context.State.GetPowerAmount<ParryPower>(card.Owner.Creature) > 0)
         {
-            context.GainBlock(card.Owner.Creature, parryAmount, card.DynamicVars.CalculatedBlock.Props);
+            var block = card.DynamicVars.CalculatedBlock;
+            context.GainBlock(card.Owner.Creature, context.Calculate(block), block.Props);
         }
     }
 
@@ -204,21 +100,5 @@ internal static class MultiHitAttackCardMirrors
                 entry.Result.UnblockedDamage > 0);
 
         context.AttackSingle(lostHpThisTurn ? card.DynamicVars.HitCount.IntValue : 1);
-    }
-
-    public static void TearAsunderOnPlay(TearAsunder card, CardOnPlayMirrorContext context)
-    {
-        var hitCount = 1 + CombatManager.Instance.History.Entries
-            .OfType<DamageReceivedEntry>()
-            .Count(entry =>
-                entry.Receiver == card.Owner.Creature &&
-                entry.Result.UnblockedDamage > 0);
-        hitCount += context.History
-            .OfType<CombatPredictionDamageReceivedEntry>()
-            .Count(entry =>
-                entry.Receiver == card.Owner.Creature &&
-                entry.Result.UnblockedDamage > 0);
-
-        context.AttackSingle(hitCount);
     }
 }

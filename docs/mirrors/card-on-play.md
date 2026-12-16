@@ -23,6 +23,32 @@ session or simulator. Nested Mod card plays still run their shadow lifecycle. Th
 before reading IL, so an unregistered nested Mod override remains unsupported. Both settings invalidate cached
 resolutions when changed so subsequent plays follow the updated policy.
 
+## Calculated variables
+
+`CalculatedVarMirrors` selects a multiplier by the evaluated card's runtime type and variable name.
+It registers 46 formulas in v0.115.0. `FiendFire`, `KnifeTrap` and `Normality` use their calculated variables
+only for display. `FlakCannon` uses the size of its pre-exhaust Status card snapshot directly in `OnPlay`.
+A formula takes effect in prediction when the corresponding command is simulated.
+
+The base and increment come from the preview, including upgrades made during prediction.
+Attack commands evaluate damage on each hit. When `Thrash` reads another card's damage, that card supplies
+the formula and the target is null.
+
+| Input | Evaluation rules |
+| --- | --- |
+| Piles | `PreciseCut` and `Squeeze` exclude the evaluated card by its prediction identity. |
+| Creatures | `DemonicShield` reads the owner's Block after HP loss and grants it to the selected ally. `Mimic` reads the ally's Block and grants it to the owner. `Unleash` uses Osty's current HP, while `Protector` and `Sacrifice` use his max HP. |
+| Powers | `Mirage` sums Poison on living enemies. `Rend` checks each power's type at its predicted amount and excludes temporary powers. `Bully` and `TimesUp` use zero stacks without a target. |
+| History | Live and simulated events are combined. Turn-scoped queries filter by the current side. Draws retain the original actor even after a transfer. `Anguish` and `Supermassive` count cards by creator, regardless of recipient. |
+| Orbs and Melodies | `Barrage` counts orbs. `CompileDriver` and `Synchronize` count distinct orb IDs. Melody counts read the current turn's play starts and resets. |
+| Run state | `TheTower` uses the current floor. `MyShinies` uses live Gold because Gold changes are outside the simulation. |
+
+Unregistered multipliers receive the original card so callbacks can resolve its pile and combat state.
+For RitsuLib computed variables, the simulator calls the original card's same-named computed variable
+when available. Both fallbacks record incomplete prediction risk. They can miss simulated changes, and
+cards generated during prediction have no live pile. If the callback throws, a failed multiplier leaves the
+base value intact. A failed RitsuLib whole-value calculation returns zero.
+
 ## General inference
 
 The inferrer inspects original IL through RitsuLib's `GetOriginalIl()`. Async `OnPlay` methods resolve to their generated `MoveNext` body, and the returned ordered direct call targets form a Type-level classification that the registry caches with its handler. Instance values such as upgrade state, dynamic vars and selected target are resolved only when the cached handler runs.
@@ -237,10 +263,13 @@ earlier play.
 
 ## Exact multi-hit attack mirrors
 
-`AstralPulse`, `DaggerSpray`, `TwinStrike`, `Ricochet`, `RipAndTear` and `SwordBoomerang` retain exact registrations
-but share `GeneralAttackOnPlay`, which recognizes `HitCount` before the older count shapes. These reviewed cards
-remain supported with inference disabled and do not gain inference-only risk. The handler reads the local count
-rather than `PreviewValue`; the shared attack pipeline applies hit-count hooks once.
+Explicit registrations can share `GeneralAttackOnPlay` even with inference disabled. They carry no inference-only
+risk. The handler resolves the count once before attacking, then the attack pipeline applies hit-count hooks.
+
+- Fixed counts include `AstralPulse`, `DaggerSpray`, `TwinStrike`, `Ricochet`, `RipAndTear` and `SwordBoomerang`.
+- Calculated counts include `Barrage`, `Finisher`, `Flechettes`, `HelixDrill`, `LunarBlast`, `PullFromBelow`,
+  `Radiate`, `Rattle`, `RhythmStrike` and `TearAsunder`.
+- `GoldAxe` and `WahSymphony` use the same handler with damage recalculated on each hit.
 
 Multi-hit attacks whose count or follow-up effects cannot be reconstructed by the general attack template use the
 central `MultiHitAttackCardMirrors` registration group:
@@ -248,15 +277,11 @@ central `MultiHitAttackCardMirrors` registration group:
 | Shape | Exact cards | Prediction behavior |
 | --- | --- | --- |
 | Conditional count | `Dismantle`, `HeavenlyDrill`, `Spite` | Reconstructs target Vulnerable, the doubled energy-X threshold, and the current-turn HP-loss condition. |
-| Shadow card/orb count | `Barrage`, `Flechettes` | Counts the owner's shadow orb queue or shadow hand rather than querying the detached preview's live collections. |
-| Live plus shadow history count | `Finisher`, `HelixDrill`, `LunarBlast`, `PullFromBelow`, `Radiate`, `Rattle`, `TearAsunder` | Combines matching vanilla history with prediction-local card-play, energy, star, attack, or damage entries. Current-turn queries use the simulator combat state instead of the detached card's null `CombatState`. |
 | Multi-step lifecycle | `FiendFire`, `GunkUp`, `Maul`, `SovereignBlade` | Exhausts a snapshot of the shadow hand before attacking, generates the fixed `Slimed`, grows all shadow `Maul` copies, or resolves Seeking Edge targeting and Parry block. |
 
 `Dismantle`, `GunkUp`, `Maul`, `SovereignBlade` and `Spite` read `DynamicVars.HitCount` in their dedicated logic;
 the selection handlers for `Thrash` and `Uproar`, and the orb handler for `Refract`, do the same. Refract's separate
-orb-channel count still uses `Repeat`. `CalculatedHitCountVar`
-inherits `CalculatedVar`, but its multiplier can still depend on live piles or combat history, so the relevant
-handlers retain prediction-aware hit-count calculations.
+orb-channel count still uses `Repeat`.
 
 Helix Drill subtracts the current unfinished play's actual `Resources.EnergySpent` from the combined energy history.
 It does not subtract the energy value used for X or free-play resolution. Fiend Fire still snapshots and exhausts
@@ -276,6 +301,7 @@ played, and the mirror continues with the next card.
 | --- | --- |
 | `ChoLimbs` / 啾 四肢 | Gains Block twice. The separate [energy cost mirror](../hooks/card-play-hooks.md#trymodifyenergycostincombat-listeners) handles the Wah or Ki Melody discount. |
 | `ChoFirm` / 啾 坚定 | Gains Block once, plus a second gain if the owner has an available Arrow in the live combat state. |
+| `Synchronize` / 同步 | Applies temporary Focus using the current orb types and the preview's upgrade value. |
 | `HarmonicShield` / 和声之盾 | Gains Block once plus once per held Melody. Each gain runs the Block hooks. |
 | `Intercept` / 拦截 | The owner gains Block, then applies [Covered](power-apply.md#covered-and-intercept) to the selected ally. |
 | `Mimic` / 拟态 | Uses the selected ally's current predicted Block to calculate the owner's Block gain. The ally keeps their Block. |
@@ -321,11 +347,11 @@ semantics. The spread excludes the original selected target, matching vanilla ev
 - Direct attack and block calls may still be conditional. Their inferred actions can run in a state where vanilla would skip them. Draw and power applications use the exactly-once check described above.
 - General attack, block and owner-draw parameter resolution is intentionally limited to standard dynamic-var, count and target templates. Calculated special values, dependent command results and nonstandard targeting require exact mirrors.
 - Direct `Cards.IntValue` recipes reuse `Cards.BaseValue` when the cached action executes. Vanilla card-count vars are integral, but a Mod card with a fractional value could differ because the simulator applies draw-count ceiling instead of first truncating to `IntValue`.
-- `WahChoKi` / 哇 啾 叽 uses the inferred attack, block and draw actions in order. `MyShinies` / 我的小钱钱 and `TheTower` / 高塔 use their original dynamic vars through the inferred attack path.
+- `WahChoKi` / 哇 啾 叽 uses the inferred attack, block and draw actions in order.
 - Fixed generation skips hand-space calculations, clones and transformations. These require separate handling to preserve timing and card state.
 - Power application dispatches amount modifiers and lifecycle hooks. Unregistered gameplay callbacks record prediction risk.
-- Arrow conditions use the current live state. Melody queries combine this turn's live and predicted play starts and melody resets for the player. A reset clears all held tags. A hook associated with a particular play uses the history through its start, so nested plays cannot change whether that play gained a Melody. The
-  transformations used by `Florescence` / 怒放, `Growth` / 生长, `MourningBlow` / 悲痛一击 and `PunchOfJoy` /
+- Melody queries combine this turn's live and predicted play starts and melody resets for the player. A reset clears all held tags. A hook associated with a particular play uses the history through its start, so nested plays cannot change whether that play gained a Melody.
+- The transformations used by `Florescence` / 怒放, `Growth` / 生长, `MourningBlow` / 悲痛一击 and `PunchOfJoy` /
   喜悦之拳 need shadow card replacement and listener updates before their resulting hand can be predicted.
 - A recognized attack or block whose runtime card lacks a supported damage/block var or target shape skips that general action and records incomplete risk; its Type-level classification remains cached.
 

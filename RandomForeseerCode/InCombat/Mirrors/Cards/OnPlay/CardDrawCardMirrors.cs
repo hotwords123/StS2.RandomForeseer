@@ -14,7 +14,7 @@ internal static class CardDrawCardMirrors
     public static void CompileDriverOnPlay(CompileDriver card, CardOnPlayMirrorContext context)
     {
         context.AttackSingle();
-        var drawCount = context.OwnerState.OrbQueue.Orbs.Select(orb => orb.Id).Distinct().Count();
+        var drawCount = context.Calculate(card.DynamicVars[CompileDriver._calculatedCardsKey]);
         context.Simulator.Draw(card.Owner, drawCount);
     }
 
@@ -178,7 +178,8 @@ internal static class CardDrawCardMirrors
 
     public static void SteadyCadenceOnPlay(SteadyCadence card, CardOnPlayMirrorContext context)
     {
-        context.Simulator.Draw(card.Owner, context.CalculateMelodyAmount());
+        var drawCount = context.Calculate(card.DynamicVars[SteadyCadence._calculatedCardsKey]);
+        context.Simulator.Draw(card.Owner, drawCount);
         MelodyMirrors.LoseAll(context.Simulator, card.Owner);
     }
 

@@ -2,6 +2,7 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using RandomForeseer.Common;
+using RandomForeseer.InCombat.Mirrors.Cards;
 using RandomForeseer.Telemetry;
 using STS2RitsuLib.Cards.DynamicVars;
 
@@ -39,31 +40,12 @@ internal static class CombatPredictionDynamicVarExtensions
         PredictedCard card,
         Creature? target)
     {
-        var multiplierCalc = calculatedVar._multiplierCalc
-            ?? throw new InvalidOperationException("CalculatedVar simulation requires a multiplier calculation function.");
-
         using var _ = simulator.PushActionSource(card.Original, PredictionActionKind.DynamicVariableCalculation);
-        simulator.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
 
-        try
-        {
-            // This may not be accurate since the combat state is not fully simulated, but it is the best
-            // we can do without simulating the entire combat state.
-            var num = multiplierCalc(card.Preview, target);
-            var baseVar = GetBaseVar(calculatedVar);
-            var extraVar = GetExtraVar(calculatedVar);
-            return baseVar.BaseValue + extraVar.BaseValue * num;
-        }
-        catch (Exception ex)
-        {
-            Entry.Logger.Warn($"CalculatedVar simulation failed: {ex}");
-            ModTelemetry.CaptureException(
-                ex,
-                "combat_dynamic_var_prediction",
-                "calculate",
-                GetTelemetryContext(card, calculatedVar, target));
-            return 0m;
-        }
+        var baseVar = GetBaseVar(calculatedVar);
+        var extraVar = GetExtraVar(calculatedVar);
+        var multiplier = CalculateMultiplier(simulator, card, calculatedVar, target);
+        return baseVar.BaseValue + extraVar.BaseValue * multiplier;
     }
 
     public static decimal InvokeCalculate(
@@ -77,16 +59,57 @@ internal static class CombatPredictionDynamicVarExtensions
 
         try
         {
+            var name = ((DynamicVar)computedDynamicVar).Name;
+            if (card.Original.DynamicVars.TryGetValue(name, out var original) &&
+                original is IComputedDynamicVar originalVar)
+            {
+                return originalVar.Calculate(target);
+            }
+
             return computedDynamicVar.Calculate(target);
         }
         catch (Exception ex)
         {
-            Entry.Logger.Warn($"IComputedDynamicVar simulation failed: {ex}");
+            Entry.Logger.Warn($"IComputedDynamicVar calculation failed: {ex}");
             ModTelemetry.CaptureException(
                 ex,
                 "combat_dynamic_var_prediction",
                 "calculate",
                 GetTelemetryContext(card, (DynamicVar)computedDynamicVar, target));
+            return 0m;
+        }
+    }
+
+    private static decimal CalculateMultiplier(
+        CombatPredictionSimulator simulator,
+        PredictedCard card,
+        CalculatedVar calculatedVar,
+        Creature? target)
+    {
+        if (CalculatedVarMirrors.TryCalculateMultiplier(
+                simulator,
+                card,
+                calculatedVar.Name,
+                target,
+                out var multiplier))
+        {
+            return multiplier;
+        }
+
+        simulator.History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+        try
+        {
+            // Detached previews lack the pile identity and CombatState expected by live callbacks.
+            return calculatedVar._multiplierCalc!(card.Original, target);
+        }
+        catch (Exception ex)
+        {
+            Entry.Logger.Warn($"CalculatedVar multiplier calculation failed: {ex}");
+            ModTelemetry.CaptureException(
+                ex,
+                "combat_dynamic_var_prediction",
+                "calculate_multiplier",
+                GetTelemetryContext(card, calculatedVar, target));
             return 0m;
         }
     }

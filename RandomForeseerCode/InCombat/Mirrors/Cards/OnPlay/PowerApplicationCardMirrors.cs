@@ -267,10 +267,7 @@ internal static class PowerApplicationCardMirrors
 
     public static void NoEscapeOnPlay(NoEscape card, CardOnPlayMirrorContext context)
     {
-        var vars = card.DynamicVars;
-        var doom = context.State.GetPowerAmount<DoomPower>(context.Target);
-        var multiplier = Math.Floor(doom / vars["DoomThreshold"].BaseValue);
-        var amount = vars.CalculationBase.BaseValue + vars.CalculationExtra.BaseValue * multiplier;
+        var amount = context.Calculate(card.DynamicVars[NoEscape._calculatedDoomKey]);
         context.ApplyPower<DoomPower>(context.Target, amount);
     }
 
@@ -318,6 +315,12 @@ internal static class PowerApplicationCardMirrors
         {
             power.ShowOffInstance = card;
         }
+    }
+
+    public static void SynchronizeOnPlay(Synchronize card, CardOnPlayMirrorContext context)
+    {
+        var amount = context.Calculate(card.DynamicVars[Synchronize._calculatedFocusKey]);
+        context.ApplyPower<SynchronizePower>(card.Owner.Creature, amount);
     }
 
     public static void TheBombOnPlay(TheBomb card, CardOnPlayMirrorContext context)

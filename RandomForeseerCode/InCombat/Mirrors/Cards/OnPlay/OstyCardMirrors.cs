@@ -61,10 +61,10 @@ internal static class OstyCardMirrors
             return;
         }
 
-        var vars = card.DynamicVars;
-        var block = vars.CalculationBase.BaseValue + vars.CalculationExtra.BaseValue * (3m * osty.MaxHp);
+        var blockVar = card.DynamicVars.CalculatedBlock;
+        var amount = context.Calculate(blockVar);
         context.Simulator.Kill(osty.Creature, cardSource: context.Card);
-        context.GainBlock(card.Owner.Creature, block, vars.CalculatedBlock.Props);
+        context.GainBlock(card.Owner.Creature, amount, blockVar.Props);
     }
 
     public static void SpurOnPlay(Spur card, CardOnPlayMirrorContext context)

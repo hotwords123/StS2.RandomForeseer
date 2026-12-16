@@ -1,9 +1,6 @@
-using MegaCrit.Sts2.Core.Combat;
-using MegaCrit.Sts2.Core.Combat.History.Entries;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Orbs;
 using MegaCrit.Sts2.Core.Models.Powers;
-using RandomForeseer.InCombat.Simulation;
 
 namespace RandomForeseer.InCombat.Mirrors.Cards.OnPlay;
 
@@ -198,14 +195,7 @@ internal static class OrbCardMirrors
 
     public static void VoltaicOnPlay(Voltaic card, CardOnPlayMirrorContext context)
     {
-        var count = CombatManager.Instance.History.Entries
-            .OfType<OrbChanneledEntry>()
-            .Count(entry => entry.Actor.Player == card.Owner && entry.Orb is LightningOrb);
-
-        count += context.Simulator.History
-            .OfType<CombatPredictionOrbChanneledEntry>()
-            .Count(entry => entry.Orb.Owner == card.Owner && entry.Orb is LightningOrb);
-
+        var count = (int)context.Calculate(card.DynamicVars[Voltaic._calculatedChannelsKey]);
         context.Simulator.OrbChannel<LightningOrb>(card.Owner, count);
     }
 
