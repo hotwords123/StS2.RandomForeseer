@@ -343,15 +343,12 @@ internal sealed partial class CombatPredictionSimulator
 
             var index = position switch
             {
-                CardPilePosition.Bottom => targetPile.Cards.Count,
+                CardPilePosition.Bottom => -1,
                 CardPilePosition.Top => 0,
                 CardPilePosition.Random => Rng.Shuffle.NextInt(targetPile.Cards.Count + 1),
                 _ => throw new ArgumentOutOfRangeException(nameof(position), position, null)
             };
-            targetPile.Insert(index, card);
-
-            // Vanilla CardPile.AddInternal updates CombatManager.StateTracker and raises pile UI events.
-            // Prediction piles are plain model mirrors, and those UI-facing side effects are ignored.
+            AddToPileInternal(targetPile, card, index);
 
             if (result.OldPileType == PileType.None && !isChangingOwners)
             {
@@ -418,6 +415,27 @@ internal sealed partial class CombatPredictionSimulator
         oldPile.Remove(card);
         card.MutablePreview.GiveToAnotherPlayer(newOwner);
         AddToPile(card, pileType, position, isChangingOwners: true);
+    }
+
+    /// <summary>Mirrors <see cref="CardPile.AddInternal"/> for combat piles during combat.</summary>
+    private void AddToPileInternal(SimCardPile pile, PredictedCard card, int index = -1)
+    {
+        if (index >= 0)
+        {
+            pile.Insert(index, card);
+        }
+        else
+        {
+            pile.Add(card);
+        }
+
+        var owner = card.Preview.Owner;
+        if (card.Preview.Tags.Contains(CardTag.Shoot) &&
+            owner.Character.BaseArrowSlotCount == 0 &&
+            State.GetPlayerCombatState(owner).Arrows.Count == 0)
+        {
+            GainArrowSlot(owner);
+        }
     }
 }
 

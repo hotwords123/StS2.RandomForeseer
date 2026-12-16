@@ -1,6 +1,7 @@
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
@@ -33,6 +34,38 @@ internal static class CardOnPlayMirrorContextExtensions
             .WithHitCount(hitCount)
             .Targeting(context.Target)
             .Simulate(context.Simulator);
+    }
+
+    /// <summary>
+    /// Mirrors the follow-up hit of Omnislice and Rain Shot. Only the first damage result determines
+    /// the splash amount, even when part of the damage was redirected.
+    /// </summary>
+    public static void AddSplashHit(
+        this CardOnPlayMirrorContext context,
+        SimAttackContext attackContext,
+        IReadOnlyList<DamageResult> initialResults)
+    {
+        if (initialResults is not [var firstResult, ..])
+        {
+            return;
+        }
+
+        var targets = context.State.GetTeammatesOf(firstResult.Receiver)
+            .Where(creature => creature != context.Target && context.State.GetCreature(creature).IsHittable)
+            .ToArray();
+        if (targets.Length == 0)
+        {
+            return;
+        }
+
+        attackContext.AddHit(context.Simulator.Damage(
+            targets,
+            firstResult.TotalDamage + firstResult.OverkillDamage,
+            ValueProp.Move,
+            context.PreviewCard.Owner.Creature,
+            context.Card,
+            context.CardPlay,
+            ModifyDamageHookType.Cap));
     }
 
     // Convenience extension method to simulate an attack command targeting all opponents.

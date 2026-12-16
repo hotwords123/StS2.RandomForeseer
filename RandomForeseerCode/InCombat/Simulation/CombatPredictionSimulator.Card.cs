@@ -25,7 +25,7 @@ internal sealed partial class CombatPredictionSimulator
         }
 
         card.GetPile(State)?.Remove(card);
-        State.GetPlayerCombatState(card.Preview.Owner).PlayPile.Add(card);
+        AddToPileInternal(State.GetPlayerCombatState(card.Preview.Owner).PlayPile, card);
 
         // Vanilla dispatches Hook.AfterCardChangedPiles after visuals finish. This is intentionally
         // skipped currently, for the same reasons as in AddToPile.

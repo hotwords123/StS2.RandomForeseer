@@ -165,6 +165,21 @@ internal static class CardOnPlayMirrors
         registry.Register<TearAsunder>(GeneralCardMirrors.GeneralAttackOnPlay);
         registry.Register<TwinStrike>(GeneralCardMirrors.GeneralAttackOnPlay);
 
+        registry.Register<BlossomShot>(ArrowCardMirrors.BlossomShotOnPlay);
+        registry.Register<DivineShot>(ArrowCardMirrors.GeneralShotOnPlay);
+        registry.Register<FoolishShot>(ArrowCardMirrors.GeneralShotOnPlay);
+        registry.Register<HeavyShot>(ArrowCardMirrors.GeneralShotOnPlay);
+        registry.Register<HobblingShot>(ArrowCardMirrors.HobblingShotOnPlay);
+        registry.Register<MelodicShot>(ArrowCardMirrors.MelodicShotOnPlay);
+        registry.Register<QuickShot>(ArrowCardMirrors.GeneralShotOnPlay);
+        registry.Register<Quiver>(ArrowCardMirrors.QuiverOnPlay);
+        registry.Register<RainShot>(ArrowCardMirrors.RainShotOnPlay);
+        registry.Register<RepeatShot>(ArrowCardMirrors.RepeatShotOnPlay);
+        registry.Register<SkyShot>(ArrowCardMirrors.GeneralShotOnPlay);
+        registry.Register<TheShot>(ArrowCardMirrors.GeneralShotOnPlay);
+        registry.Register<TrickShot>(ArrowCardMirrors.TrickShotOnPlay);
+        registry.Register<TwinShot>(ArrowCardMirrors.TwinShotOnPlay);
+
         registry.Register<BoneShards>(SpecialAttackCardMirrors.BoneShardsOnPlay);
         registry.Register<Claw>(SpecialAttackCardMirrors.ClawOnPlay);
         registry.Register<GoldAxe>(GeneralCardMirrors.GeneralAttackOnPlay);

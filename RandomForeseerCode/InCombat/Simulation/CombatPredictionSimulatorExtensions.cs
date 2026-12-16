@@ -7,9 +7,10 @@ namespace RandomForeseer.InCombat.Simulation;
 internal static class CombatPredictionSimulatorExtensions
 {
     // Convenience extension method to simulate an attack command.
-    public static void Simulate(this AttackCommand attackCommand, CombatPredictionSimulator simulator)
+    public static AttackCommand Simulate(this AttackCommand attackCommand, CombatPredictionSimulator simulator)
     {
         simulator.ExecuteAttack(attackCommand);
+        return attackCommand;
     }
 
     // Exhausts the player's hand.

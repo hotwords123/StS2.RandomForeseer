@@ -1,6 +1,5 @@
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
-using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.ValueProps;
 using RandomForeseer.Common;
@@ -86,29 +85,7 @@ internal static class SpecialAttackCardMirrors
             context.Card,
             context.CardPlay);
         attackContext.AddHit(initialResults);
-
-        if (initialResults is not [var firstResult, ..])
-        {
-            return;
-        }
-
-        var targets = context.State.GetTeammatesOf(firstResult.Receiver)
-            .Where(creature => creature != context.Target && context.State.GetCreature(creature).IsHittable)
-            .ToArray();
-
-        if (targets.Length == 0)
-        {
-            return;
-        }
-
-        attackContext.AddHit(context.Simulator.Damage(
-            targets,
-            firstResult.TotalDamage + firstResult.OverkillDamage,
-            ValueProp.Move,
-            card.Owner.Creature,
-            context.Card,
-            context.CardPlay,
-            ModifyDamageHookType.Cap));
+        context.AddSplashHit(attackContext, initialResults);
     }
 
     public static void PactsEndOnPlay(PactsEnd card, CardOnPlayMirrorContext context)
