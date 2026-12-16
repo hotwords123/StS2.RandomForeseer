@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Cards;
 using STS2RitsuLib.Utils.HarmonyIl;
 using RandomForeseer.Utils;
 
@@ -17,7 +18,46 @@ internal sealed partial class CardOnPlayInferrer
         typeof(CardOnPlayInferrer).GetMethod(nameof(Generate), ReflectionFlags.NonPublicStatic)!;
 
     private static readonly MethodInfo ListAdd = typeof(List<CardModel>).GetMethod(nameof(List<>.Add))!;
-    private static readonly MethodInfo DecimalLessThan = typeof(decimal).GetMethod("op_LessThan")!;
+
+    private void AddGeneration(int index, PlayStep generate)
+    {
+        if (Flow.ExecutesOnce(index))
+        {
+            AddStep(index, generate);
+        }
+        else if (TryMatchCountedLoop(index, out var iterations))
+        {
+            AddStep(index, (card, context) =>
+            {
+                // Generation hooks run between insertions. This template assumes they cannot change the loop bound.
+                var count = iterations(card);
+                for (var i = 0; i < count; i++)
+                {
+                    generate(card, context);
+                }
+            });
+        }
+    }
+
+    private bool MatchesOwnerShiv(int index)
+    {
+        var code = Body.Instructions;
+        var cursor = index - 1;
+        // Shiv.CreateInHand(Owner, CombatState, creator: null) creates one card.
+        return cursor >= 0 && code[cursor--].opcode == OpCodes.Ldnull &&
+               TryReadCall(code, ref cursor, CardCombatStateGetter) &&
+               TryReadReceiver(ref cursor) &&
+               TryReadOwnerPlayer(ref cursor) &&
+               IsStraightLine(code, cursor + 1, index);
+    }
+
+    private static void GenerateShiv(CardModel _, CardOnPlayMirrorContext context)
+    {
+        if (!context.Simulator.IsOverOrEnding)
+        {
+            Generate<Shiv>(context, PileType.Hand, CardPilePosition.Bottom, 1);
+        }
+    }
 
     private static void Generate<T>(
         CardOnPlayMirrorContext context,
@@ -64,7 +104,7 @@ internal sealed partial class CardOnPlayInferrer
         Func<CardModel, int>? count = static _ => 1;
         if (batch)
         {
-            if (!TryReadGenerationLoop(cursor, index, out type, out count))
+            if (!TryReadGenerationBatch(cursor, index, out type, out count))
             {
                 return false;
             }
@@ -113,7 +153,7 @@ internal sealed partial class CardOnPlayInferrer
         return true;
     }
 
-    private bool TryReadGenerationLoop(
+    private bool TryReadGenerationBatch(
         int load,
         int call,
         [NotNullWhen(true)] out Type? type,
@@ -122,79 +162,32 @@ internal sealed partial class CardOnPlayInferrer
         type = null;
         count = null;
         var code = Body.Instructions;
-        var backEdge = load - 1;
-        var cursor = backEdge - 1;
-        // The loop compares (decimal)i with a BaseValue, then passes the same list to the command.
-        if (load < 2 || !HarmonyIl.TryGetLocalLoadIndex(code[load], out var list) ||
-            (code[backEdge].opcode != OpCodes.Brtrue_S && code[backEdge].opcode != OpCodes.Brtrue) ||
-            !TryReadCall(code, ref cursor, DecimalLessThan) ||
-            !TryReadGenerationCount(ref cursor, out count) ||
-            !TryReadCall(code, ref cursor, DecimalFromInt) ||
-            cursor < 5 ||
-            !HarmonyIl.TryGetLocalLoadIndex(code[cursor], out var counter) || counter == list)
+        if (!HarmonyIl.TryGetLocalLoadIndex(code[load], out var list) ||
+            !IsStraightLine(code, load, call))
         {
             return false;
         }
 
-        var condition = cursor;
-        // list.Add(CombatState.CreateCard<T>(Owner)); i++;
-        cursor = condition - 5;
-        if (!HarmonyIl.TryGetLocalStoreIndex(code[condition - 1], out var increment) || increment != counter ||
-            code[condition - 2].opcode != OpCodes.Add ||
-            !HarmonyIl.LoadsInt32(code[condition - 3], 1) ||
-            !HarmonyIl.TryGetLocalLoadIndex(code[condition - 4], out var previous) || previous != counter ||
-            !TryReadCall(code, ref cursor, ListAdd) ||
-            !TryReadCreatedCard(ref cursor, out type) ||
-            cursor < 5 ||
-            !HarmonyIl.TryGetLocalLoadIndex(code[cursor], out var receiver) || receiver != list)
+        // Follow the command's list back to list.Add(CombatState.CreateCard<T>(Owner)).
+        // A later store can reuse the same local for a different batch. We assume the matched loop
+        // supplies the whole batch. Other mutations of the same list can change its contents.
+        for (var i = load - 1; i > 0; i--)
         {
-            return false;
+            if (HarmonyIl.TryGetLocalStoreIndex(code[i], out var store) && store == list)
+            {
+                break;
+            }
+
+            var cursor = i - 1;
+            if (Calls(code, i, ListAdd) &&
+                TryReadCreatedCard(ref cursor, out type) &&
+                cursor >= 0 &&
+                HarmonyIl.TryGetLocalLoadIndex(code[cursor], out var receiver) && receiver == list)
+            {
+                return TryMatchCountedLoop(i, out count);
+            }
         }
 
-        var body = cursor;
-        var start = body - 5;
-        // new List<CardModel>(); i = 0; branch to the comparison before the first iteration.
-        return code[start].opcode == OpCodes.Newobj &&
-               code[start].operand is ConstructorInfo ctor && ctor.DeclaringType == typeof(List<CardModel>) &&
-               ctor.GetParameters().Length == 0 &&
-               HarmonyIl.TryGetLocalStoreIndex(code[start + 1], out var target) && target == list &&
-               HarmonyIl.LoadsInt32(code[start + 2], 0) &&
-               HarmonyIl.TryGetLocalStoreIndex(code[start + 3], out var initial) && initial == counter &&
-               (code[body - 1].opcode == OpCodes.Br_S || code[body - 1].opcode == OpCodes.Br) &&
-               BranchesTo(code, body - 1, condition) &&
-               BranchesTo(code, backEdge, body) &&
-               IsStraightLine(code, start, body - 2) &&
-               IsStraightLine(code, body, condition - 1) &&
-               IsStraightLine(code, condition, backEdge - 1) &&
-               IsStraightLine(code, load, call) &&
-               Flow.ExecutesOnce(start);
-    }
-
-    private bool TryReadGenerationCount(ref int cursor, [NotNullWhen(true)] out Func<CardModel, int>? count)
-    {
-        count = null;
-        var code = Body.Instructions;
-        if (!TryReadDynamicVarGetter(code, ref cursor, typeof(decimal), out var getter))
-        {
-            return false;
-        }
-
-        // The integer counter starts at zero and runs while it is strictly below the decimal bound.
-        if (getter == CardsGetter)
-        {
-            count = static card => (int)decimal.Ceiling(card.DynamicVars.Cards.BaseValue);
-        }
-        else if (getter.Name == "get_Item" && cursor >= 0 &&
-                 code[cursor].opcode == OpCodes.Ldstr && code[cursor].operand is string key)
-        {
-            cursor--;
-            count = card => (int)decimal.Ceiling(card.DynamicVars[key].BaseValue);
-        }
-        else
-        {
-            return false;
-        }
-
-        return TryReadDynamicVars(ref cursor);
+        return false;
     }
 }

@@ -2,6 +2,7 @@ using System.Reflection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Cards;
 using RandomForeseer.Common;
 using RandomForeseer.InCombat.Mirrors.Inference;
 using RandomForeseer.Telemetry;
@@ -99,8 +100,14 @@ internal sealed partial class CardOnPlayInferrer(HarmonyIlMethodBody body) : Eff
 
             case nameof(CardPileCmd.AddGeneratedCardToCombat) or nameof(CardPileCmd.AddGeneratedCardsToCombat)
                 when method.DeclaringType == typeof(CardPileCmd) &&
-                     Flow.ExecutesOnce(index) && TryMatchCardGeneration(index, method, out var generate):
-                AddStep(index, generate);
+                     TryMatchCardGeneration(index, method, out var generate):
+                AddGeneration(index, generate);
+                break;
+
+            case nameof(Shiv.CreateInHand)
+                when method.DeclaringType == typeof(Shiv) &&
+                     method.GetParameters().Length == 3 && MatchesOwnerShiv(index):
+                AddGeneration(index, GenerateShiv);
                 break;
 
             case nameof(PowerCmd.Apply)
