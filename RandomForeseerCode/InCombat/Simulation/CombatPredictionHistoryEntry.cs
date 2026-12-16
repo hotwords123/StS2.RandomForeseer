@@ -148,9 +148,10 @@ internal sealed class CombatPredictionOrbChanneledEntry : CombatPredictionHistor
     public required OrbModel Orb { get; init; }
 }
 
-/// <summary>Records the gameplay occurrence of drawing a card.</summary>
+/// <summary>Mirrors <see cref="CardDrawnEntry"/>.</summary>
 internal sealed class CombatPredictionCardDrawnEntry : CombatPredictionHistoryEntry
 {
+    public required Creature Actor { get; init; }
     public required PredictedCard Card { get; init; }
     public required bool FromHandDraw { get; init; }
 }

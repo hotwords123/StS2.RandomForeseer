@@ -99,6 +99,7 @@ internal sealed class CombatPredictionHistory(CombatPredictionSimulator simulato
     {
         return Record(new CombatPredictionCardDrawnEntry
         {
+            Actor = card.Preview.Owner.Creature,
             Card = card,
             FromHandDraw = fromHandDraw
         });
