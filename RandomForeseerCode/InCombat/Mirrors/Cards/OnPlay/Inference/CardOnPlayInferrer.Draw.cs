@@ -9,8 +9,6 @@ using STS2RitsuLib.Utils.HarmonyIl;
 
 namespace RandomForeseer.InCombat.Mirrors.Cards.OnPlay.Inference;
 
-using CardOnPlayAction = Action<CardModel, CardOnPlayMirrorContext>;
-
 internal sealed partial class CardOnPlayInferrer
 {
     private static readonly MethodInfo CardOwnerGetter =
@@ -18,10 +16,10 @@ internal sealed partial class CardOnPlayInferrer
     private static readonly MethodInfo CardsGetter =
         AccessTools.PropertyGetter(typeof(DynamicVarSet), nameof(DynamicVarSet.Cards));
 
-    internal bool TryMatchOwnerDraw(
+    private bool TryMatchOwnerDraw(
         int callIndex,
         MethodInfo method,
-        [NotNullWhen(true)] out CardOnPlayAction? action)
+        [NotNullWhen(true)] out PlayStep? action)
     {
         var instructions = Body.Instructions;
         action = null;

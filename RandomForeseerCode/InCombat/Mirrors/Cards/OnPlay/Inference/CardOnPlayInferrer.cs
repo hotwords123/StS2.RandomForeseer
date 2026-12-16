@@ -16,9 +16,11 @@ using CardOnPlayAction = Action<CardModel, CardOnPlayMirrorContext>;
 /// </summary>
 internal sealed partial class CardOnPlayInferrer(HarmonyIlMethodBody body) : EffectInferenceIl(body, typeof(CardModel))
 {
-    private delegate void PlayStep(CardModel card, CardOnPlayMirrorContext context, decimal[] captures);
+    private delegate void PlayStep(CardModel card, CardOnPlayMirrorContext context);
 
-    private readonly List<(int Index, PlayStep Run)> _steps = [];
+    private delegate void PlayStepWithCaptures(CardModel card, CardOnPlayMirrorContext context, decimal[] captures);
+
+    private readonly List<(int Index, PlayStepWithCaptures Run)> _steps = [];
     private readonly Dictionary<int, int> _captureSlots = [];
 
     public static CardOnPlayAction? Infer(Type runtimeType, MethodInfo overrideMethod)
@@ -116,7 +118,7 @@ internal sealed partial class CardOnPlayInferrer(HarmonyIlMethodBody body) : Eff
         }
     }
 
-    private void AddStep(int index, CardOnPlayAction action) =>
+    private void AddStep(int index, PlayStep action) =>
         _steps.Add((index, (card, context, _) => action(card, context)));
 
     private void AddPower(int index, PowerApplicationRecipe power)
