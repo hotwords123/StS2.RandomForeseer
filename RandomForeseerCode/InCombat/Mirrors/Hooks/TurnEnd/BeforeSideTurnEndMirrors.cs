@@ -84,6 +84,7 @@ internal static class BeforeSideTurnEndMirrors
         registry.Register<HailstormPower>(HandleHailstormPower);
         registry.Register<ScreamingFlagon>(HandleScreamingFlagon);
         registry.Register<StoneCalendar>(HandleStoneCalendar);
+        registry.Register<Storyteller>(HandleStoryteller);
         registry.Register<TheBombPower>(HandleTheBombPower);
         registry.Register<DoomPower>(DoomPowerMirrors.BeforeSideTurnEnd);
         registry.Register<Regret>(HandleRegret);
@@ -198,6 +199,16 @@ internal static class BeforeSideTurnEndMirrors
             relic.Owner.PlayerCombatState?.TurnNumber == relic.DynamicVars[StoneCalendar._damageTurnKey].IntValue)
         {
             context.Simulator.Damage(context.State.HittableEnemies, relic.DynamicVars.Damage, relic.Owner.Creature);
+        }
+    }
+
+    private static void HandleStoryteller(Storyteller relic, SideTurnEndMirrorContext context)
+    {
+        var owner = relic.Owner.Creature;
+        if (context.Participants.Contains(owner))
+        {
+            var amount = relic.DynamicVars[Storyteller.EndOfTurnAimKey].BaseValue;
+            context.Simulator.ApplyPower<AimPower>(owner, amount, owner, null);
         }
     }
 

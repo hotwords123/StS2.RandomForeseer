@@ -66,6 +66,7 @@ internal static class AfterSideTurnEndMirrors
         registry.Register<NoDrawPower>(RemovePowerIfParticipant);
         registry.Register<OneTwoPunchPower>(RemovePowerIfParticipant);
         registry.Register<PanachePower>(HandlePanachePower);
+        registry.Register<QuietusPower>(RemovePowerIfParticipant);
         registry.Register<ReboundPower>(RemovePowerIfParticipant);
         registry.Register<RingingPower>(RemovePowerIfParticipant);
         registry.Register<ShrinkPower>(HandleShrinkPower);

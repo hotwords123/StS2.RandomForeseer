@@ -32,6 +32,7 @@ internal static class AfterShuffleMirrors
         registry.Register<BiiigHug>(HandleBiiigHug);
         registry.Register<StratagemPower>(HandleStratagemPower);
         registry.Register<TheAbacus>(HandleTheAbacus);
+        registry.Register<WhittlingKnife>(HandleWhittlingKnife);
 
         return registry;
     }
@@ -64,6 +65,15 @@ internal static class AfterShuffleMirrors
         if (relic.Owner == context.Player)
         {
             context.Simulator.GainBlock(relic.Owner.Creature, relic.DynamicVars.Block);
+        }
+    }
+
+    private static void HandleWhittlingKnife(WhittlingKnife relic, AfterShuffleMirrorContext context)
+    {
+        if (relic.Owner == context.Player)
+        {
+            var owner = relic.Owner.Creature;
+            context.Simulator.ApplyPower<AimPower>(owner, relic.DynamicVars["AimPower"].BaseValue, owner, null);
         }
     }
 }

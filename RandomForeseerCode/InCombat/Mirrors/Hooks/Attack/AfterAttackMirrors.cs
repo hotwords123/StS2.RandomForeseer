@@ -32,11 +32,13 @@ internal static class AfterAttackMirrors
     {
         var registry = new Registry(AfterAttack);
 
+        registry.Register<AimPower>(AimPowerMirrors.AfterAttack);
         registry.Register<BoneFlute>(HandleBoneFlute);
         registry.Register<DislikeYouPower>(DislikeYouPowerMirrors.AfterAttack);
         registry.Register<Flatten>(HandleFlatten);
         registry.Register<GigantificationPower>(GigantificationPowerMirrors.AfterAttack);
         registry.Register<PainfulStabsPower>(HandlePainfulStabsPower);
+        registry.Register<QuietusPower>(QuietusPowerMirrors.AfterAttack);
         registry.Register<ShowOffPower>(ShowOffPowerMirrors.AfterAttack);
         registry.Register<SkittishPower>(HandleSkittishPower);
         registry.Register<SuckPower>(HandleSuckPower);

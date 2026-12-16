@@ -26,9 +26,11 @@ internal static class BeforeAttackMirrors
     {
         var registry = new Registry(BeforeAttack);
 
+        registry.Register<AimPower>(AimPowerMirrors.BeforeAttack);
         registry.Register<DislikeYouPower>(DislikeYouPowerMirrors.BeforeAttack);
         registry.Register<GigantificationPower>(GigantificationPowerMirrors.BeforeAttack);
         registry.RegisterIgnored<HellraiserPower>();
+        registry.Register<QuietusPower>(QuietusPowerMirrors.BeforeAttack);
         registry.Register<ShowOffPower>(ShowOffPowerMirrors.BeforeAttack);
         registry.Register<VigorPower>(VigorPowerMirrors.BeforeAttack);
 
