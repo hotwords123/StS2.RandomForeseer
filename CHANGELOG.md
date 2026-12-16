@@ -15,6 +15,9 @@
 
 ### fix
 
+- 修复了基础格挡为零时（如弃牌堆为空时打出堆栈），伤害预测漏算敏捷加成、高估掉血的问题。<br>
+  Damage previews now account for Dexterity when a card grants zero base Block, such as Stack with an empty discard pile.
+
 - 关闭随机充能球预测后，伤害预测不再透露混沌、化废为宝和魔术师将生成的充能球种类。<br>
   With Predict random Orbs turned off, damage previews for Chaos, Trash to Treasure and The Magician no longer reveal which Orbs will be Channeled.
 

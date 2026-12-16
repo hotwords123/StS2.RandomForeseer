@@ -68,7 +68,7 @@ internal sealed partial class CombatPredictionSimulator
         PredictedCard? cardSource,
         CardPlay? cardPlay)
     {
-        if (IsOverOrEnding || State.GetCreature(creature).IsDead || amount <= 0m)
+        if (IsOverOrEnding || State.GetCreature(creature).IsDead)
         {
             return 0m;
         }
@@ -85,14 +85,12 @@ internal sealed partial class CombatPredictionSimulator
             out var modifiers);
         HookMirrors.AfterModifyingBlockAmount(this, modifiedBlock, cardSource, cardPlay, modifiers);
 
-        if (modifiedBlock <= 0m)
+        if (modifiedBlock > 0m)
         {
-            return 0m;
+            State.GetCreature(creature).GainBlock(modifiedBlock);
+            History.BlockGained(creature, (int)modifiedBlock, cardPlay, props);
         }
 
-        State.GetCreature(creature).GainBlock(modifiedBlock);
-
-        History.BlockGained(creature, (int)modifiedBlock, cardPlay, props);
         HookMirrors.AfterBlockGained(this, creature, modifiedBlock, props, cardSource);
         return modifiedBlock;
     }

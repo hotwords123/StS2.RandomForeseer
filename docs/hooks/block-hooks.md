@@ -65,9 +65,6 @@ Mirror files:
 
 ## Parity notes
 
-- Successful positive modified block gains are recorded after the shadow block write and before `AfterBlockGained`,
-  matching vanilla history timing. These semantic records leave live history unchanged and add no new presentation.
-
 - StS2 v0.109.0 added `PlayerChoiceContext` and the nullable block-breaking creature to
   `AfterBlockBroken`. The simulator forwards the damage dealer as `breaker`.
 - Explicit block loss also dispatches `AfterBlockBroken` when positive shadow block reaches zero, forwarding the
@@ -76,8 +73,6 @@ Mirror files:
   directly instead of using the normal combat-ending guard, so a block-breaking killing hit still
   dispatches the hook. The mirror uses the same unguarded listener path and runs before
   `AfterCurrentHpChanged` and post-damage hooks.
-- `CombatPredictionSimulator.GainBlock` follows v0.109.0 by returning before block hooks when the
-  target is already dead in shadow state.
 - Card-sourced block gains forward the simulated source and `CardPlay` to the prediction-aware block modifier path,
   matching vanilla modifiers that inspect the current card play.
 - Block modifiers run in vanilla enchantment/additive/multiplicative order. The selected modifiers share the same
