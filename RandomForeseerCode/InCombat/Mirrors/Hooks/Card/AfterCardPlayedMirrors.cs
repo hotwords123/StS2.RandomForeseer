@@ -92,6 +92,7 @@ internal static class AfterCardPlayedMirrors
         registry.Register<SerpentFormPower>(HandleSerpentFormPower);
         registry.Register<SlowPower>(HandleSlowPower);
         registry.Register<SongPathPower>(HandleSongPathPower);
+        // Removal requires the source card captured by AfterArrowShot, which the simulator skips.
         registry.RegisterIgnored<ShowOffPower>();
         registry.Register<SmoggyPower>(HandleSmoggyPower);
         registry.Register<SneakyPower>(HandleSneakyPower);
@@ -886,10 +887,12 @@ internal static class AfterCardPlayedMirrors
     {
         if (context.Card.References(enchantment.Card) && context.MutablePreviewCard.Enchantment is Goopy preview)
         {
+            // Vanilla also increments DeckVersion.Enchantment.Amount, which would persist beyond combat.
             preview._amount++;
         }
     }
 
+    // Write _status directly in these handlers to bypass the setter's StatusChanged notifications.
     private static void HandleGlam(Glam enchantment, AfterCardPlayedMirrorContext context)
     {
         if (context.Card.References(enchantment.Card) && context.MutablePreviewCard.Enchantment is Glam preview)

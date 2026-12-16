@@ -12,7 +12,8 @@ using OrbPassiveRegistry = MethodMirrorRegistry<OrbModel, OrbPassiveMirrorContex
 using OrbEvokeRegistry = MethodMirrorRegistry<OrbModel, OrbMirrorContext, IReadOnlyList<Creature>>;
 using OrbTriggerRegistry = MethodMirrorRegistry<OrbModel, OrbMirrorContext>;
 
-// Simulation-facing facade and central registration index for mirrored OrbModel behavior.
+// Dispatch follows the Passive or Evoke override. A subclass overriding only a value getter
+// still uses the vanilla formula wherever the inherited mirror calls ModifyOrbValue directly.
 internal static class OrbMirrors
 {
     private static readonly MirrorMethodSpec Passive = new(

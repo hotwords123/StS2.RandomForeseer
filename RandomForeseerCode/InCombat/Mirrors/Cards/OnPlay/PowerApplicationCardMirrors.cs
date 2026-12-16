@@ -244,6 +244,7 @@ internal static class PowerApplicationCardMirrors
 
     public static void NailOnPlay(Nail card, CardOnPlayMirrorContext context)
     {
+        // Arrow placement is live. Earlier shots or dislodges in the prediction cannot change this check.
         if (!ArrowCmd.CreatureIsImpaledByArrow(context.Target))
         {
             return;

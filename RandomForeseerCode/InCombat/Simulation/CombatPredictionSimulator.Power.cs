@@ -146,6 +146,7 @@ internal sealed partial class CombatPredictionSimulator
         }
 
         var owner = power.Owner;
+        // Shadow removal leaves the live CombatState intact. Membership models the default detach behavior.
         if (!State.Creatures.Contains(owner))
         {
             return 0;
@@ -192,6 +193,7 @@ internal sealed partial class CombatPredictionSimulator
             return;
         }
 
+        // AfterRemoved can still read the last predicted amount even though stacking lookups skip this instance.
         AfterPowerRemovedMirrors.Invoke(this, power, power.Owner);
     }
 

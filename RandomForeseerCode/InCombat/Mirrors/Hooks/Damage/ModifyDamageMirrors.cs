@@ -86,6 +86,8 @@ internal static class ModifyDamageMirrors
     {
         var registry = new Registry(ModifyDamageAdditive);
 
+        // AimPower still reads the live command and amount. Predicted hits and dislodges
+        // do not update arrow slots.
         registry.Register<AccuracyPower>(HandleAccuracyPower);
         registry.Register<CalcifyPower>(HandleCalcifyPower);
         registry.Register<LeadershipPower>(HandleLeadershipPower);

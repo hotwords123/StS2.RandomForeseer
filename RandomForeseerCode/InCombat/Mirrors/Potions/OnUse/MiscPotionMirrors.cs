@@ -36,6 +36,7 @@ internal static class MiscPotionMirrors
         for (var generated = 0; generated < capacity; generated++)
         {
             var hasOpenSlot = context.State.HasOpenPotionSlots(target);
+            // Extra results show what freeing slots before use would yield. Keep those rolls out of later effects.
             var generationRng = hasOpenSlot ? rng : (fullBeltRng ??= rng.Clone());
             var potion = PotionFactory.CreateRandomPotionOutOfCombat(target, generationRng).ToMutable();
             if (!context.Simulator.TryProcurePotion(potion, target) && hasOpenSlot)

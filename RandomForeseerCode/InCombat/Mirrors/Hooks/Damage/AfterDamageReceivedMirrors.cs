@@ -57,8 +57,9 @@ internal static class AfterDamageReceivedMirrors
     {
         var registry = new Registry(AfterDamageReceived);
 
-        // Combat predictions are scoped to outcomes that can still affect the current player turn.
-        // Models that only mutate later-turn or room-end state are ignored here.
+        // Sleep transitions are incomplete. AsleepPower and SlumberPower can change the next move
+        // on HP loss, and waking from AsleepPower also removes Plating. End-turn previews retain
+        // the existing intent and powers. EmotionChip and LavaLamp affect later turns or rewards.
         registry.RegisterIgnored<AsleepPower>();
         registry.Register<BeatingRemnant>(HandleBeatingRemnant);
         registry.Register<CentennialPuzzle>(HandleCentennialPuzzle);

@@ -20,8 +20,6 @@ using Registry = MethodMirrorRegistry<AbstractModel, SideTurnEndMirrorContext>;
 /// </summary>
 internal static class AfterSideTurnEndMirrors
 {
-    // Full power removal/duration mirrors are not available yet. Unregistered side-end callbacks
-    // intentionally add no risk; uncommon chained effects may differ (see docs/hooks/turn-end-hooks.md).
     private static readonly MirrorMethodSpec AfterSideTurnEnd = MirrorMethodSpec.Hook(
         nameof(AbstractModel.AfterSideTurnEnd),
         [typeof(PlayerChoiceContext), typeof(CombatSide), typeof(IEnumerable<Creature>)]);
@@ -33,6 +31,9 @@ internal static class AfterSideTurnEndMirrors
     private static readonly Registry Registry = CreateRegistry();
     private static readonly Registry LateRegistry = CreateLateRegistry();
 
+    // Both passes silently skip unregistered callbacks, many of which only prepare a later turn.
+    // Deferred draws can trigger autoplay here. Model relevant expirations in listener order
+    // or a later play can still see an expired power.
     public static void Invoke(AbstractModel listener, SideTurnEndMirrorContext context)
     {
         Registry.TryInvokeRegistered(listener, context, out _);

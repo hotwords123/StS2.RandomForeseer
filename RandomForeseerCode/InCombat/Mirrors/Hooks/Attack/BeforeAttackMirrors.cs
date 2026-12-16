@@ -28,6 +28,8 @@ internal static class BeforeAttackMirrors
         registry.Register<DislikeYouPower>(DislikeYouPowerMirrors.BeforeAttack);
         registry.Register<GigantificationPower>(GigantificationPowerMirrors.BeforeAttack);
         registry.RegisterIgnored<HellraiserPower>();
+        // ShowOffPower links the shot to a card in AfterArrowShot, which prediction skips.
+        // Its attack, death and card-play callbacks stay inactive, so a kill cannot increase the card's Aim.
         registry.RegisterIgnored<ShowOffPower>();
         registry.Register<VigorPower>(VigorPowerMirrors.BeforeAttack);
 

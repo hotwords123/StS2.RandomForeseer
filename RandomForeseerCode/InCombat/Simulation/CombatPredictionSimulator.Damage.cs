@@ -66,7 +66,9 @@ internal sealed partial class CombatPredictionSimulator
         return Damage(targets, damageVar.BaseValue, damageVar.Props, dealer, cardSource, cardPlay);
     }
 
-    // Mirrors CreatureCmd.Damage without mutating real Creature state.
+    /// <summary>
+    /// Mirrors <see cref="CreatureCmd.Damage(PlayerChoiceContext, IEnumerable{Creature}, decimal, ValueProp, Creature, CardModel, CardPlay, ModifyDamageHookType)"/>.
+    /// </summary>
     public IReadOnlyList<DamageResult> Damage(
         IReadOnlyList<Creature> targets,
         decimal amount,
@@ -426,7 +428,8 @@ internal sealed partial class CombatPredictionSimulator
             HookMirrors.AfterDeath(this, creature, wasRemovalPrevented: true, source: cardSource);
             HookMirrors.AfterPreventingDeath(this, preventer, creature);
 
-            // Vanilla recursively calls KillWithoutCheckingWinCondition here, which is not mirrored.
+            // Vanilla retries the kill if the preventer left the creature dead. The simulated
+            // preventers are expected to restore HP, so no further death pass runs here.
         }
     }
 

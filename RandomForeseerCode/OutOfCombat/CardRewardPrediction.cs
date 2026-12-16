@@ -78,8 +78,6 @@ internal static class CardRewardPrediction
     }
 
     // Mirrors Hook.TryModifyCardRewardOptions plus known CardReward.AfterGenerated handlers.
-    // It currently does not mirror Hook.AfterModifyingCardRewardOptions yet; one-shot/usage state
-    // such as Silken Tress and Silver Crucible needs a fuller prediction context.
     private static void ApplyRewardModifiers(
         RunPredictionContext context,
         List<CardCreationResult> results,
@@ -93,7 +91,8 @@ internal static class CardRewardPrediction
             options,
             out _,
             extraResultModifiers);
-        // TODO: Run Hook.AfterModifyingCardRewardOptions
+        // AfterModifyingCardRewardOptions would spend live relic charges. Until the prediction tracks
+        // those uses, chained rewards can reuse Silken Tress or the last Silver Crucible charge.
         ApplyKnownAfterGeneratedModifiers(afterGenerated, results);
     }
 

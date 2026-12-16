@@ -191,6 +191,7 @@ internal static class CalculatedVarMirrors
         return count;
     }
 
+    // Gold changes during combat are outside the simulation, so this uses the starting balance.
     private static decimal HandleMyShinies(CalculatedVarMirrorContext context) =>
         context.Owner.Gold / context.PreviewCard.DynamicVars.Gold.BaseValue;
 

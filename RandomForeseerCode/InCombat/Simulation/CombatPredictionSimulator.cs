@@ -65,10 +65,8 @@ internal sealed partial class CombatPredictionSimulator
     /// Mirrors the prediction-relevant boundary of <see cref="CombatManager.CheckWinCondition()"/>.
     /// </summary>
     /// <remarks>
-    /// This only evaluates the shadow pending-loss/victory state and commits the simulator's
-    /// <see cref="IsInProgress"/> flag when the combat has reached a safe point.
-    /// It does not simulate the vanilla combat teardown after <c>EndCombatInternal</c>, including
-    /// after-combat hooks, rewards, room progression, save operations, music/UI cleanup, or run-loss handling.
+    /// At a safe point, end the simulation by clearing <see cref="IsInProgress"/>.
+    /// Vanilla combat teardown and post-combat effects are outside the forecast.
     /// </remarks>
     public bool CheckWinCondition()
     {

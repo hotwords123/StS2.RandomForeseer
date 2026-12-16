@@ -83,6 +83,8 @@ internal static class AfterDamageGivenMirrors
     {
         if (context.Dealer == power.Owner && context.Result.WasFullyBlocked)
         {
+            // BowlbugRock normally sets IsOffBalance and stuns itself after Headbutt.
+            // The intent simulation skips the move body, so record the next-move stun here.
             context.Simulator.Stun(power.Owner);
         }
     }

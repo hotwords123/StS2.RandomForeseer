@@ -4,7 +4,6 @@ using MegaCrit.Sts2.Core.Models.Monsters;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.ValueProps;
-using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
 using Models = MegaCrit.Sts2.Core.Models;
 
@@ -33,6 +32,8 @@ internal static class AfterCurrentHpChangedMirrors
         registry.RegisterIgnored<Rocket>();
         registry.Register<RedSkull>(HandleRedSkull);
         registry.Register<NecroMasteryPower>(HandleNecroMasteryPower);
+        // MeatOnTheBone's status feeds room-end healing. Wuppy persists HP on the relic,
+        // while subsequent damage redirects already read the pet's simulated HP.
         registry.RegisterIgnored<MeatOnTheBone>();
         registry.RegisterIgnored<Models.Relics.Wuppy>();
 

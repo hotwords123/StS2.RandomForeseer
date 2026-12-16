@@ -26,6 +26,7 @@ internal static class ShouldDrawMirrors
     {
         var registry = new Registry(ShouldDraw);
 
+        // NoDrawPower flashes on denial. Fiddle reads the current side, which can change during prediction.
         registry.Register<NoDrawPower>(HandleNoDrawPower);
         registry.Register<Fiddle>(HandleFiddle);
 

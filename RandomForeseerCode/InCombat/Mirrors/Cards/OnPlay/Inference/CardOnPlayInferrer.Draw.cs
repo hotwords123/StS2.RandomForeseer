@@ -28,7 +28,7 @@ internal sealed partial class CardOnPlayInferrer
         //   ... load card
         //   callvirt CardModel.get_Owner  // callIndex - 1
         //   call CardPileCmd.Draw         // callIndex
-        // The overload itself fixes the count at one, so only the player-producing call needs a positional check.
+        // Both overloads assume the Owner getter belongs to the played card without tracing its receiver.
         if (parameters.Length == 2 &&
             parameters[0].ParameterType == typeof(PlayerChoiceContext) &&
             Calls(instructions, callIndex - 1, CardOwnerGetter))
@@ -64,6 +64,8 @@ internal sealed partial class CardOnPlayInferrer
         if (LoadsCardsValue(instructions, callIndex - 4) ||
             LoadsStoredCardsValue(instructions, callIndex - 4))
         {
+            // Both forms read the current Cards value. A fractional modded value can round up on draw
+            // even when the original IntValue conversion would have truncated it.
             action = GeneralCardMirrors.GeneralOwnerDrawOnPlay;
             return true;
         }

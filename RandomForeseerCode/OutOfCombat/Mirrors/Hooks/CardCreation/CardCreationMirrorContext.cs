@@ -16,6 +16,7 @@ internal abstract class CardCreationMirrorContext : IMethodMirrorContext<Abstrac
 
     public Player Player => RunContext.Player;
 
+    // Reward and restock previews currently have no projection for this local risk flag.
     public bool HasRisk { get; private set; }
 
     IDisposable IMethodMirrorContext<AbstractModel>.PushDispatchSource(

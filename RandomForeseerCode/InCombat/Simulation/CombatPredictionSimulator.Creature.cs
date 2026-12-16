@@ -36,6 +36,10 @@ internal sealed partial class CombatPredictionSimulator
     }
 
     /// <summary>Mirrors <see cref="OstyCmd.Summon"/> for an existing Osty.</summary>
+    /// <remarks>
+    /// Reviving the same creature reactivates damage redirection via its retained DieForYouPower.
+    /// Creating a new pet and adding its listeners is unsupported and records incomplete prediction risk.
+    /// </remarks>
     public void SummonOsty(Player summoner, decimal amount)
     {
         // ModifySummonAmount and AfterSummon have no base-game overrides.
@@ -99,6 +103,8 @@ internal sealed partial class CombatPredictionSimulator
         ArgumentOutOfRangeException.ThrowIfNegative(amount);
         var state = State.GetCreature(creature);
         var newMaxHp = state.MaxHp - amount;
+        // Damage modifiers can prevent some of the excess loss. SetMaxHp then clamps the remainder
+        // and records that loss separately so it still appears in the damage preview.
         if (state.CurrentHp > newMaxHp)
         {
             Damage(

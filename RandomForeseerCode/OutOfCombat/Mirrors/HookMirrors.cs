@@ -127,6 +127,7 @@ internal static class HookMirrors
     /// <summary>
     /// Mirrors <see cref="Hook.ModifyMerchantCardCreationResults"/>.
     /// </summary>
+    /// <remarks>Vanilla listeners can register clones in the live run. Apply changes to detached results only.</remarks>
     public static void ModifyMerchantCardCreationResults(
         RunPredictionContext runContext,
         List<CardCreationResult> results)

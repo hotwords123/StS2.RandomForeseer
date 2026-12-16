@@ -103,6 +103,8 @@ internal sealed partial class CombatPredictionSimulator
                 break;
             }
 
+            // The reviewed vanilla _afterAttackerAnim and _beforeDamage callbacks only affect presentation.
+            // Recheck that assumption when adding commands with custom callbacks.
             var results = Damage(
                 singleTarget != null ? [singleTarget] : validTargets,
                 GetAttackDamageAmount(attackCommand, cardSource, singleTarget),

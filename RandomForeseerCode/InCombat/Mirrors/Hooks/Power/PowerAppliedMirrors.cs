@@ -49,9 +49,12 @@ internal static class PowerAppliedMirrors
         var registry = new Registry(AfterApplied);
         registry.Register<CoveredPower>(HandleCoveredPower);
         registry.Register<FeralPower>(HandleFeralPower);
+        // Guarded only sets the applier's display name.
         registry.RegisterIgnored<GuardedPower>();
         registry.Register<JugglingPower>(HandleJugglingPower);
         registry.Register<LullabyPower>(HandleLullabyPower);
+        // AfterApplied only notifies existing Shivs. TryModifyKeywordsInCombat grants Retain
+        // while the power is present, including for Shivs generated later.
         registry.RegisterIgnored<PhantomBladesPower>();
         registry.Register<PlatingPower>(HandlePlatingPower);
         registry.Register<TankPower>(HandleTankPower);

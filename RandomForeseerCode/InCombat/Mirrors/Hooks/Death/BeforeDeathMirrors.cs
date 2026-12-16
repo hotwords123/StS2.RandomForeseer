@@ -28,6 +28,7 @@ internal static class BeforeDeathMirrors
 
         registry.RegisterIgnored<Crusher>();
         registry.RegisterIgnored<Rocket>();
+        // Stolen gold and cards return as post-combat rewards, outside the simulated combat.
         registry.RegisterIgnored<HeistPower>();
         registry.RegisterIgnored<SwipePower>();
 

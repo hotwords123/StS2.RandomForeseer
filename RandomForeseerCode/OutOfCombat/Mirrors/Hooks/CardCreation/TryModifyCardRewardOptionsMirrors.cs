@@ -174,6 +174,7 @@ internal static class TryModifyCardRewardOptionsMirrors
 
     private static bool HandleLavaLamp(LavaLamp relic, TryModifyCardRewardOptionsMirrorContext context)
     {
+        // This assumes the reward starts from actual combat damage. Simulated damage leaves the flag unchanged.
         if (relic.Owner != context.Player ||
             context.Player.RunState.CurrentRoom is not CombatRoom ||
             relic.TookDamageThisCombat)

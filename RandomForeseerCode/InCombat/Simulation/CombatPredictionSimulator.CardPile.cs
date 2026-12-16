@@ -61,6 +61,7 @@ internal sealed partial class CombatPredictionSimulator
                 break;
             }
 
+            // A single budget bounds recursion through draw hooks and nested auto-plays.
             if (History.Count<CombatPredictionCardDrawnEntry>() >= MaxSimulatedDraws)
             {
                 History.RecordRisk(PredictionRiskReason.CardDrawLimitExceeded);

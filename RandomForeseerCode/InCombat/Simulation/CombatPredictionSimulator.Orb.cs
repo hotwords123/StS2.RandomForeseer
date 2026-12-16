@@ -24,7 +24,8 @@ internal sealed partial class CombatPredictionSimulator
         orbQueue.AddCapacity(Math.Min(10 - orbQueue.Capacity, amount));
     }
 
-    // Mirrors OrbModel.TriggerPassive without VFX/SFX, waits, or real model-stack updates.
+    /// <summary>Mirrors <see cref="OrbModel.TriggerPassive"/>.</summary>
+    /// <remarks>Callers own the combat-end check. Turn-end triggers use this lower-level entry directly.</remarks>
     internal void TriggerOrbPassive(OrbModel orb, Creature? target)
     {
         var triggerCount = HookMirrors.ModifyOrbPassiveTriggerCount(this, orb, 1, out _);
@@ -146,6 +147,8 @@ internal sealed partial class CombatPredictionSimulator
             return;
         }
 
+        // Dequeue excludes the orb from new listener snapshots. Older snapshots check its removal
+        // flag, which vanilla sets only after AfterOrbEvoked finishes.
         var removed = dequeue && orbQueue.Remove(evokedOrb);
         var targets = OrbMirrors.InvokeEvoke(this, evokedOrb);
 
@@ -159,7 +162,7 @@ internal sealed partial class CombatPredictionSimulator
         }
     }
 
-    // Mirrors OrbCmd.Passive without VFX/SFX, choice-context model stack updates, or real orb mutation.
+    /// <summary>Mirrors <see cref="OrbCmd.Passive"/> with countAffectedByHooks disabled.</summary>
     public void OrbPassive(OrbModel orb, Creature? target = null)
     {
         if (IsOverOrEnding)

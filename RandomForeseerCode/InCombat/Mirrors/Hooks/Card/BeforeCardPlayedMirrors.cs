@@ -182,6 +182,8 @@ internal static class BeforeCardPlayedMirrors
         ImitationLearningPower power,
         BeforeCardPlayedMirrorContext context)
     {
+        // The power can receive hooks before ImitationLearning.OnPlay assigns PlayerTarget.
+        // Its getter throws during that window. The nullable field lets us skip the pending listener.
         if (context.PreviewCard.Owner != power._playerTarget ||
             context.PreviewCard.Type != CardType.Power ||
             !context.CardPlay.IsFirstInSeries ||

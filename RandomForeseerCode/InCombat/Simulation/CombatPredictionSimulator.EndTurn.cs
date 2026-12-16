@@ -202,8 +202,9 @@ internal sealed partial class CombatPredictionSimulator
         }
 
         HookMirrors.AfterFlush(this, player, cardsToFlush, cardsToRetain);
+
         // Skip EndOfTurnCleanup to avoid cloning every combat card on each prediction refresh.
-        // Rare deferred-draw chains can retain turn-local costs/flags; see docs/hooks/turn-end-hooks.md.
+        // A deferred draw that triggers autoplay can still see turn-local costs, flags and ExtraReplayThisTurn.
     }
 
     /// <summary>
@@ -258,7 +259,6 @@ internal sealed partial class CombatPredictionSimulator
             AddToPile(card, PileType.Play);
             CardOnTurnEndInHandMirrors.Invoke(this, card);
 
-            // Vanilla does not check Hook.ShouldEtherealTrigger here, so we keep the same behavior.
             if (card.GetKeywords(this).Contains(CardKeyword.Ethereal))
             {
                 Exhaust(card, causedByEthereal: true);

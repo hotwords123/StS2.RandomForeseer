@@ -1061,6 +1061,10 @@ internal static class HookMirrors
             CardSource = cardSource,
             CardPlay = cardPlay
         };
+
+        // Vanilla can run these modifiers repeatedly during card previews, even once per target.
+        // We bypass the compatibility filter here because side effects would likely surface
+        // during ordinary Mod playtesting.
         if (modifyDamageHookType.HasFlag(ModifyDamageHookType.Additive))
         {
             foreach (var listener in IterateRunHookListeners(simulator, applyCompatibilityFilter: false))

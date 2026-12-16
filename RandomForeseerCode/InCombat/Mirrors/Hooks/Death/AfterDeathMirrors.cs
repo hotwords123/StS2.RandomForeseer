@@ -38,6 +38,9 @@ internal static class AfterDeathMirrors
     {
         var registry = new Registry(AfterDeath);
 
+        // These monster callbacks omit encounter presentation and progression. Revivals such as
+        // AdaptablePower and spawns such as InfestedPower still report risk via unregistered powers.
+        // They need coordinated updates to hittability, listener membership and combat-end checks.
         registry.RegisterIgnored<Aeonglass>();
         registry.RegisterIgnored<DecimillipedeSegment>();
         registry.RegisterIgnored<KinPriest>();

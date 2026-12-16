@@ -55,6 +55,7 @@ internal static class BeforeSideTurnEndMirrors
 
         registry.Register<Orichalcum>(OrichalcumMirrors.BeforeSideTurnEndVeryEarly);
         registry.Register<FakeOrichalcum>(OrichalcumMirrors.BeforeSideTurnEndVeryEarly);
+        // Asleep removes Plating at the end of the monster's turn, beyond the last predicted move.
         registry.RegisterIgnored<AsleepPower>();
 
         return registry;
@@ -88,7 +89,9 @@ internal static class BeforeSideTurnEndMirrors
         registry.Register<Regret>(HandleRegret);
         registry.Register<ChainsOfBindingPower>(HandleChainsOfBindingPower);
 
+        // Pael's Tears only records whether the owner has energy left for a bonus next turn.
         registry.RegisterIgnored<PaelsTears>();
+        // This Sandpit callback only repositions creatures at enemy turn end.
         registry.RegisterIgnored<SandpitPower>();
 
         return registry;
