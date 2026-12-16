@@ -15,6 +15,9 @@
 
 ### fix
 
+- 修复了出牌预测漏算部分花星、获星和耗能效果的问题。<br>
+  Fixed card previews missing some effects triggered by Star gains and resource spending.
+
 - 修复了预览出牌或使用药水时，血条漏显示回合结束时新增灾厄的问题。<br>
   Fixed health bars missing Doom gained at the end of the turn when previewing a card or potion.
 

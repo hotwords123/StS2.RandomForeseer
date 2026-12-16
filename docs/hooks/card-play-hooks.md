@@ -106,7 +106,7 @@ The labels remain useful for architecture, while each row now records its implem
 | `StranglePower` | 紧勒 | Snapshots amount for each applier card; the after hook deals unblockable damage to the power owner. | **Local feasible.** Pair state plus simulator `Damage`. |
 | `SubroutinePower` | 子程序 | Snapshots amount when owner plays a Power; the after hook grants that much energy. | **Local feasible.** Pair state plus simulator `GainEnergy`. |
 | `SurroundedPower` | 遭到包围 | Before the owner's targeted card resolves, turns the owner toward the target's side. | Updates the same simulated facing used by potion use, enemy death and back-attack damage. |
-| `TheSealedThronePower` | 封印王座 | Grants owner stars before every owner card effect. | **Implemented.** Uses simulator `GainStars`; `AfterStarsGained` remains outside current mirror coverage. |
+| `TheSealedThronePower` | 封印王座 | Grants owner stars before every owner card effect. | **Implemented.** Uses simulator `GainStars`, including [Black Hole's immediate hit](energy-hooks.md#spending-and-star-gain-listeners). |
 | `VeilpiercerPower` | 刺破帷幕 | Consumes one stack when owner plays an Ethereal card from hand/play. | **Implemented cross-hook.** Consuming the last stack removes the power from subsequent cost checks. |
 | `ChemicalX` | 化学物X | Flashes when owner plays an energy-X or star-X card. | **Ignorable.** The actual X increase is the separate read-only `ModifyXValue` hook. |
 | `IntimidatingHelmet` | 骇人头盔 | If owner spends at least the configured energy, grants block before the card effect. | **Local feasible.** `CardPlay.Resources` and simulator `GainBlock` are sufficient. |
@@ -153,7 +153,7 @@ The labels remain useful for architecture, while each row now records its implem
 | Model | 中文名 | Original effect | Prediction status |
 | --- | --- | --- | --- |
 | `AfterimagePower` | 余像 | Consumes the paired snapshot and grants owner block. | **Local feasible.** Complete the before/after pair with simulator `GainBlock`. |
-| `BlackHolePower` | 黑洞 | On the last play in a series, a card that spent stars damages all enemies. | **Local feasible.** `CardPlay.Resources`, series metadata, and simulator `Damage` are available. |
+| `BlackHolePower` | 黑洞 | On the last play in a series, a card that spent stars damages all enemies. | **Implemented.** Checks actual stars spent and shares the damage calculation with [the star gain trigger](energy-hooks.md#spending-and-star-gain-listeners). |
 | `CalamityPower` | 劫难 | Consumes the paired snapshot and generates random Attack cards into hand. | **Local feasible.** Existing safe `GetForCombat` prediction helpers reproduce the pool and cloned RNG without adding cards to live state. |
 | `CurlUpPower` | 蜷身 | After the damaging card finishes, grants block, marks the louse curled, and removes this power. | Tracks the exact damaging card, grants predicted block, and removes the power. The curled flag controls the uncurl animation and sound on the next attack. |
 | `DevourLifePower` | 吞噬生命 | Summons when the power owner plays a Soul. | **Implemented.** Each matching play summons for the card owner using the predicted stack count. |

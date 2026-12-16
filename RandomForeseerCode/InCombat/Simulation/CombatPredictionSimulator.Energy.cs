@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Players;
 using RandomForeseer.InCombat.Mirrors;
 
@@ -36,8 +37,7 @@ internal sealed partial class CombatPredictionSimulator
         State.GetPlayerCombatState(player).LoseEnergy(amount);
     }
 
-    // Mirrors PlayerCmd.GainStars's ending guard, read-only predicate, and state mutation.
-    // AfterStarsGained remains outside the current hook-mirror coverage.
+    /// <summary>Mirrors <see cref="PlayerCmd.GainStars"/>.</summary>
     public void GainStars(Player player, decimal amount)
     {
         if (IsOverOrEnding || !HookMirrors.ShouldGainStars(this, amount, player))
@@ -52,5 +52,7 @@ internal sealed partial class CombatPredictionSimulator
         {
             History.StarsModified(player, state.Stars - previousStars);
         }
+
+        HookMirrors.AfterStarsGained(this, (int)amount, player);
     }
 }

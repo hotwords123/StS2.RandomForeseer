@@ -47,8 +47,7 @@ internal sealed partial class CombatPredictionSimulator
         }
 
         // TODO: Dispatch Hook.BeforeCardAutoPlayed
-        var resources = SpendResources(card, isAutoPlay: true, skipXCapture);
-        OnPlayWrapper(card, target, isAutoPlay: true, resources, out _);
+        OnPlayWrapper(card, target, isAutoPlay: true, skipXCapture, out _);
     }
 
     /// <summary>

@@ -13,6 +13,7 @@ using RandomForeseer.InCombat.Mirrors.Hooks.Block;
 using RandomForeseer.InCombat.Mirrors.Hooks.Card;
 using RandomForeseer.InCombat.Mirrors.Hooks.Damage;
 using RandomForeseer.InCombat.Mirrors.Hooks.Death;
+using RandomForeseer.InCombat.Mirrors.Hooks.Energy;
 using RandomForeseer.InCombat.Mirrors.Hooks.Orb;
 using RandomForeseer.InCombat.Mirrors.Hooks.Potion;
 using RandomForeseer.InCombat.Mirrors.Hooks.Power;
@@ -295,6 +296,36 @@ internal static class HookMirrors
 
         modifiers = modifierList;
         return amount;
+    }
+
+    /// <summary>Mirrors <see cref="Hook.AfterEnergySpent"/>.</summary>
+    public static void AfterEnergySpent(CombatPredictionSimulator simulator, PredictedCard card, int amount)
+    {
+        var context = new AfterEnergySpentMirrorContext { Simulator = simulator, Card = card, Amount = amount };
+        foreach (var listener in IterateCombatHookListeners(simulator))
+        {
+            AfterEnergySpentMirrors.Invoke(listener, context);
+        }
+    }
+
+    /// <summary>Mirrors <see cref="Hook.AfterStarsSpent"/>.</summary>
+    public static void AfterStarsSpent(CombatPredictionSimulator simulator, int amount, Player spender)
+    {
+        var context = new AfterStarsSpentMirrorContext { Simulator = simulator, Spender = spender, Amount = amount };
+        foreach (var listener in IterateCombatHookListeners(simulator))
+        {
+            AfterStarsSpentMirrors.Invoke(listener, context);
+        }
+    }
+
+    /// <summary>Mirrors <see cref="Hook.AfterStarsGained"/>.</summary>
+    public static void AfterStarsGained(CombatPredictionSimulator simulator, int amount, Player gainer)
+    {
+        var context = new AfterStarsGainedMirrorContext { Simulator = simulator, Gainer = gainer, Amount = amount };
+        foreach (var listener in IterateCombatHookListeners(simulator))
+        {
+            AfterStarsGainedMirrors.Invoke(listener, context);
+        }
     }
 
     /// <summary>

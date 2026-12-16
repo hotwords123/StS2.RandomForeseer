@@ -127,8 +127,7 @@ internal sealed partial class CombatPredictionSimulator
     /// </remarks>
     public void ManualPlay(PredictedCard card, Creature? target, out PredictionTraceFrame frame)
     {
-        var resources = SpendResources(card, isAutoPlay: false);
-        OnPlayWrapper(card, target, isAutoPlay: false, resources, out frame);
+        OnPlayWrapper(card, target, isAutoPlay: false, skipXCapture: false, out frame);
     }
 
     /// <summary>
@@ -178,7 +177,7 @@ internal sealed partial class CombatPredictionSimulator
     // Mirrors CardModel.SpendResources, but returns ResourceInfo instead of (int, int) for convenience.
     // Also implements the auto-play logic for capturing X values and star costs, which is handled in CardCmd.AutoPlay
     // in vanilla.
-    private ResourceInfo SpendResources(PredictedCard card, bool isAutoPlay, bool skipXCapture = false)
+    private ResourceInfo SpendResources(PredictedCard card, bool isAutoPlay, bool skipXCapture)
     {
         var playerCombatState = State.GetPlayerCombatState(card.Preview.Owner);
         var energyValue = card.GetEnergyAmountToSpend(this);
@@ -191,17 +190,18 @@ internal sealed partial class CombatPredictionSimulator
             energyValue = playerCombatState.Energy;
         }
 
-        if (!skipXCapture)
+        if (!skipXCapture && card.Preview.EnergyCost.CostsX)
         {
-            if (card.Preview.EnergyCost.CostsX)
-            {
-                card.MutablePreview.EnergyCost.CapturedXValue = energyValue;
-            }
-            card.MutablePreview.LastStarsSpent = starValue;
+            card.MutablePreview.EnergyCost.CapturedXValue = energyValue;
         }
 
         if (isAutoPlay)
         {
+            if (!skipXCapture)
+            {
+                card.MutablePreview.LastStarsSpent = starValue;
+            }
+
             return new ResourceInfo
             {
                 EnergySpent = 0,
@@ -217,7 +217,8 @@ internal sealed partial class CombatPredictionSimulator
             History.EnergySpent(card.Preview.Owner, energyValue);
             playerCombatState.LoseEnergy(energyValue);
         }
-        // TODO: Dispatch Hook.AfterEnergySpent.
+
+        HookMirrors.AfterEnergySpent(this, card, energyValue);
 
         card.MutablePreview.LastStarsSpent = starValue;
         if (starValue > 0)
@@ -228,7 +229,8 @@ internal sealed partial class CombatPredictionSimulator
             {
                 History.StarsModified(card.Preview.Owner, playerCombatState.Stars - previousStars);
             }
-            // TODO: Dispatch Hook.AfterStarsSpent.
+
+            HookMirrors.AfterStarsSpent(this, starValue, card.Preview.Owner);
         }
 
         return new ResourceInfo
@@ -247,12 +249,14 @@ internal sealed partial class CombatPredictionSimulator
         PredictedCard card,
         Creature? target,
         bool isAutoPlay,
-        ResourceInfo resources,
+        bool skipXCapture,
         out PredictionTraceFrame frame)
     {
         using var _ = PushActionSource(card.Original, PredictionActionKind.CardPlay);
         frame = CurrentFrame ?? throw new UnreachableException("No current frame after pushing action source.");
 
+        // Payment can trigger effects such as Juggernaut damage before the card enters play.
+        var resources = SpendResources(card, isAutoPlay, skipXCapture);
         var previewCard = card.MutablePreview;
         previewCard._transformIntoAfterPlay = null;
         var originalOwner = previewCard.Owner;

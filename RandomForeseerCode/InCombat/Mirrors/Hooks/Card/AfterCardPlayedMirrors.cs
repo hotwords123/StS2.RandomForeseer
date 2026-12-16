@@ -66,7 +66,7 @@ internal static class AfterCardPlayedMirrors
         registry.Register<Vigorous>(HandleVigorous);
 
         registry.Register<AfterimagePower>(HandleAfterimagePower);
-        registry.Register<BlackHolePower>(HandleBlackHolePower);
+        registry.Register<BlackHolePower>(BlackHolePowerMirrors.AfterCardPlayed);
         registry.Register<CalamityPower>(HandleCalamityPower);
         registry.Register<CurlUpPower>(HandleCurlUpPower);
         registry.Register<DevourLifePower>(HandleDevourLifePower);
@@ -546,20 +546,6 @@ internal static class AfterCardPlayedMirrors
         if (TryTakeCardPlayAmount(power, context, out var amount) && amount > 0)
         {
             context.Simulator.GainBlock(power.Owner, amount, ValueProp.Unpowered);
-        }
-    }
-
-    private static void HandleBlackHolePower(BlackHolePower power, AfterCardPlayedMirrorContext context)
-    {
-        if (context.CardPlay.Resources.StarsSpent > 0 &&
-            context.PreviewCard.Owner == power.Owner.Player &&
-            context.CardPlay.IsLastInSeries)
-        {
-            context.Simulator.Damage(
-                context.State.HittableEnemies,
-                context.State.GetPowerAmount(power),
-                ValueProp.Unpowered,
-                power.Owner);
         }
     }
 
