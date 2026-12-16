@@ -2,6 +2,7 @@ using Godot;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Merchant;
 using MegaCrit.Sts2.Core.Factories;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Runs;
@@ -83,9 +84,8 @@ internal static class MerchantRestockPrediction
             ?? throw new InvalidOperationException("Could not predict a merchant restock card.");
         var result = new CardCreationResult(CardPreviewUtils.CreateCard(canonicalCard, player));
 
-        // Mirrors CardFactory.CreateForMerchant. Vanilla always consumes this Shops roll even though its
-        // -999999999 base chance normally prevents a merchant card from being upgraded by this roll.
-        CardRewardPrediction.RollForUpgrade(player, result.Card, -999999999m, context.Rng.Shops);
+        // CardFactory.CreateForMerchant consumes this Shops roll even with a negative base upgrade chance.
+        CardRewardPrediction.RollForUpgrade(player, result.Card, -Really.bigNumber, context.Rng.Shops);
         HookMirrors.ModifyMerchantCardCreationResults(context, [result]);
 
         var cost = MerchantCardEntry.GetCost(result.Card);

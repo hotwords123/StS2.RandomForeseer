@@ -2,6 +2,7 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Powers;
@@ -113,9 +114,8 @@ internal static class PowerApplicationCardMirrors
     {
         context.AttackSingle();
 
-        const int maxAmount = 999_999_999;
         var currentAmount = context.State.GetPowerAmount<HangPower>(context.Target);
-        var increment = Math.Clamp(maxAmount - currentAmount, 0, Math.Max(2, currentAmount));
+        var increment = Math.Clamp(Really.bigNumber - currentAmount, 0, Math.Max(2, currentAmount));
         context.ApplyPower<HangPower>(context.Target, increment);
     }
 

@@ -1,6 +1,7 @@
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Monsters;
 using RandomForeseer.Common;
@@ -130,7 +131,7 @@ internal sealed partial class CombatPredictionState(CombatPredictionSimulator si
     /// <summary>Mirrors <see cref="PowerModel.SetAmount(int, bool)"/>.</summary>
     public void SetPowerAmount(PowerModel power, int amount)
     {
-        _powerAmounts[power] = Math.Clamp(amount, -999_999_999, 999_999_999);
+        _powerAmounts[power] = Math.Clamp(amount, -Really.bigNumber, Really.bigNumber);
     }
 
     public bool MarkPowerRemoved(PowerModel power)

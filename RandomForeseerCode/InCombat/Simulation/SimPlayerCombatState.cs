@@ -1,5 +1,6 @@
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
 using RandomForeseer.Common;
 
@@ -50,25 +51,25 @@ internal sealed class SimPlayerCombatState(PlayerCombatState liveState)
     // Mirrors PlayerCombatState.GainEnergy.
     public void GainEnergy(decimal amount)
     {
-        Energy = (int)Math.Clamp(Energy + amount, 0m, 999999999m);
+        Energy = (int)Math.Clamp(Energy + amount, 0m, Really.bigNumber);
     }
 
     // Mirrors PlayerCombatState.LoseEnergy.
     public void LoseEnergy(decimal amount)
     {
-        Energy = (int)Math.Clamp(Energy - amount, 0m, 999999999m);
+        Energy = (int)Math.Clamp(Energy - amount, 0m, Really.bigNumber);
     }
 
     // Mirrors PlayerCombatState.GainStars.
     public void GainStars(decimal amount)
     {
-        Stars = (int)Math.Clamp(Stars + amount, 0m, 999999999m);
+        Stars = (int)Math.Clamp(Stars + amount, 0m, Really.bigNumber);
     }
 
     // Mirrors PlayerCombatState.LoseStars.
     public void LoseStars(decimal amount)
     {
-        Stars = (int)Math.Clamp(Stars - amount, 0m, 999999999m);
+        Stars = (int)Math.Clamp(Stars - amount, 0m, Really.bigNumber);
     }
 
     /// <summary>

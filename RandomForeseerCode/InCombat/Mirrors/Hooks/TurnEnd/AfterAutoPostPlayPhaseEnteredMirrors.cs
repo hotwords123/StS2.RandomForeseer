@@ -1,6 +1,7 @@
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Powers;
@@ -100,7 +101,7 @@ internal static class AfterAutoPostPlayPhaseEnteredMirrors
             var cheapest = hand.Cards
                 .Where(card => !card.GetKeywords(context.Simulator).Contains(CardKeyword.Unplayable))
                 .GroupBy(card => card.Preview.EnergyCost.CostsX
-                    ? 999999999
+                    ? Really.bigNumber
                     : Math.Max(0, card.GetEnergyCostWithModifiers(context.Simulator)))
                 .OrderBy(group => group.Key)
                 .FirstOrDefault();

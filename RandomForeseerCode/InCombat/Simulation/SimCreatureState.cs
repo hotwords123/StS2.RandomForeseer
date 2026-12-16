@@ -1,4 +1,5 @@
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.ValueProps;
 using RandomForeseer.InCombat.Mirrors;
 
@@ -52,7 +53,7 @@ internal sealed class SimCreatureState(CombatPredictionSimulator simulator, Crea
     {
         var previousHp = CurrentHp;
         var wasTargetKilled = previousHp > 0 && amount >= previousHp;
-        var damage = (int)Math.Clamp(amount, 0m, 999999999m);
+        var damage = (int)Math.Clamp(amount, 0m, Really.bigNumber);
         var remainingHp = Math.Max(previousHp - damage, 0);
         if (!dryRun)
         {
@@ -78,14 +79,14 @@ internal sealed class SimCreatureState(CombatPredictionSimulator simulator, Crea
     public void GainBlock(decimal amount)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(amount);
-        Block = (int)Math.Min(Block + amount, 999999999m);
+        Block = (int)Math.Min(Block + amount, Really.bigNumber);
     }
 
     /// <summary>Mirrors <see cref="Creature.SetMaxHpInternal"/>.</summary>
     public void SetMaxHp(decimal amount)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(amount);
-        MaxHp = (int)Math.Min(amount, 999999999m);
+        MaxHp = (int)Math.Min(amount, Really.bigNumber);
         CurrentHp = Math.Min(CurrentHp, MaxHp);
     }
 
