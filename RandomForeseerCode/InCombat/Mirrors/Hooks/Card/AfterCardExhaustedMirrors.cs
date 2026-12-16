@@ -88,7 +88,8 @@ internal static class AfterCardExhaustedMirrors
             var playCount = context.Card.GeneratePlayCount(context.Simulator, target: null);
             for (var i = 0; i < playCount; i++)
             {
-                context.Simulator.GainEnergy(card.Owner, card.DynamicVars.Energy.BaseValue);
+                // The listener keeps the original card. Predicted upgrades only affect the preview.
+                context.Simulator.GainEnergy(card.Owner, context.PreviewCard.DynamicVars.Energy.BaseValue);
             }
         }
     }

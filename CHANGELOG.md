@@ -15,6 +15,9 @@
 
 ### fix
 
+- 修复了战鼓被剃刀牙升级后再消耗时，预测少算 1 点能量的问题。<br>
+  Fixed previews missing 1 Energy when Razor Tooth upgrades Drum of Battle before it is Exhausted.
+
 - 修复了多人战斗中拟态和拦截的格挡被算给队友的问题。伤害预测也会计入拦截对队友的掩护和自己承受的额外攻击伤害。<br>
   Multiplayer previews now give Block from Mimic and Intercept to the player who played the card. Damage previews also account for Intercept protecting the selected ally and increasing the damage the player takes from attacks.
 
