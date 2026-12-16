@@ -49,10 +49,12 @@ internal static class PowerAppliedMirrors
         var registry = new Registry(AfterApplied);
         registry.Register<CoveredPower>(HandleCoveredPower);
         registry.Register<FeralPower>(HandleFeralPower);
+        registry.RegisterIgnored<GuardedPower>();
         registry.Register<JugglingPower>(HandleJugglingPower);
         registry.Register<LullabyPower>(HandleLullabyPower);
         registry.RegisterIgnored<PhantomBladesPower>();
         registry.Register<PlatingPower>(HandlePlatingPower);
+        registry.Register<TankPower>(HandleTankPower);
         return registry;
     }
 
@@ -104,6 +106,22 @@ internal static class PowerAppliedMirrors
         if (power.Owner.Side == CombatSide.Enemy)
         {
             power.DynamicVars["Decrement"].BaseValue = context.RunState.Players.Count;
+        }
+    }
+
+    private static void HandleTankPower(TankPower power, PowerAppliedMirrorContext context)
+    {
+        var owner = power.Owner;
+        foreach (var teammate in context.State.GetTeammatesOf(owner))
+        {
+            if (teammate != owner && teammate.IsPlayer && context.State.GetCreature(teammate).IsAlive)
+            {
+                context.Simulator.ApplyPower<GuardedPower>(
+                    teammate,
+                    context.State.GetPowerAmount(power),
+                    owner,
+                    cardSource: null);
+            }
         }
     }
 

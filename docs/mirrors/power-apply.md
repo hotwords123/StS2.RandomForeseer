@@ -48,6 +48,12 @@ orb effect resolves.
 `InterceptPredictionState.CoveredCreatures`. Each ally counts once, even with multiple Covered instances
 from the same applier. [Damage modifiers](../hooks/damage-modifier-hooks.md) and removal callbacks use the same set.
 
+## Tank and Guarded
+
+`TankPower.AfterApplied` applies Guarded to every other living player on the same side, using Tank's
+predicted amount. Each Guarded instance records the Tank owner as its applier, so removing Tank or losing
+that player clears only their protection. `GuardedPower.AfterApplied` only sets a display name and is skipped.
+
 ## AfterRemoved
 
 | Removed power | Prediction effect |

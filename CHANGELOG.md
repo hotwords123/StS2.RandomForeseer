@@ -15,6 +15,9 @@
 
 ### fix
 
+- 多人战斗中，打出肉盾后，伤害预测现在会将队友受到的攻击伤害减半。<br>
+  Multiplayer damage previews now account for Tank halving the attack damage teammates take.
+
 - 修复了战鼓被剃刀牙升级后再消耗时，预测少算 1 点能量的问题。<br>
   Fixed previews missing 1 Energy when Razor Tooth upgrades Drum of Battle before it is Exhausted.
 

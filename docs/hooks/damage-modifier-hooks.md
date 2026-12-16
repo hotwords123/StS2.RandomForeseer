@@ -111,7 +111,7 @@ without applying bonuses again.
 | `FlankingPower` | 夹击 | Powered attacks against owner are multiplied unless dealt by applier. | Uses the predicted stack count as the multiplier. |
 | `FlutterPower` | 振翅 | Powered attacks against owner are reduced by configured percentage. | Uses the original multiplier until an unblocked powered hit consumes the last stack. |
 | `GigantificationPower` | 超巨化 | Owner's powered attack card is tripled, usually scoped by `BeforeAttack`/`AfterAttack`. | The multiplier uses the attack selected by the prediction's attack hooks. |
-| `GuardedPower` | 护卫 | Powered attacks against owner are halved. | Uses the original multiplier until predicted removal on applier death. |
+| `GuardedPower` | 护卫 | Powered attacks against owner are halved. | Uses the original multiplier for each active instance, including [Guarded granted by Tank](../mirrors/power-apply.md#tank-and-guarded). |
 | `HangPower` | 吊杀 | `Hang` damage against owner is multiplied by amount. | Uses the predicted stack count as the multiplier. |
 | `HoningPower` | 磨砺 | Owner's powered arrow attacks gain percentage damage. | Uses the predicted stack count as the bonus percentage. |
 | `InterceptPower` | 拦截 | Powered attacks against owner are multiplied by one plus the covered-creature count. | Counts distinct allies protected by the owner after [predicted Covered applications and removals](../mirrors/power-apply.md#covered-and-intercept). |
