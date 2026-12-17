@@ -4,6 +4,9 @@
 
 ### fix
 
+- 修复了箭矢刚扎穿敌人或最后一支箭矢正在松脱时，战斗预测可能报错的问题。<br>
+  Fixed an error that could occur in combat previews while the first Arrow was being added to an enemy or the last Arrow was being Dislodged.
+
 - 修复了无法获取角色动画范围时，友方伤害预测指示器可能无法正常显示的问题。<br>
   Fixed damage indicators for allies sometimes failing to display when character animation bounds were unavailable.
 

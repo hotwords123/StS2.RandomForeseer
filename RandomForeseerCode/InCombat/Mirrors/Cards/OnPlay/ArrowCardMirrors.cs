@@ -97,7 +97,7 @@ internal static class ArrowCardMirrors
 
     public static void RecallOnPlay(Recall card, CardOnPlayMirrorContext context)
     {
-        DislodgePlayersArrows(card, context);
+        DislodgePlayersArrows(context);
     }
 
     public static void RepeatShotOnPlay(RepeatShot card, CardOnPlayMirrorContext context)
@@ -124,7 +124,7 @@ internal static class ArrowCardMirrors
 
     public static void UprootOnPlay(Uproot card, CardOnPlayMirrorContext context)
     {
-        if (DislodgePlayersArrows(card, context))
+        if (DislodgePlayersArrows(context))
         {
             context.ApplyPower<VulnerablePower>(context.Target);
         }
@@ -132,7 +132,7 @@ internal static class ArrowCardMirrors
 
     public static void WrestOnPlay(Wrest card, CardOnPlayMirrorContext context)
     {
-        if (DislodgePlayersArrows(card, context))
+        if (DislodgePlayersArrows(context))
         {
             context.Simulator.Draw(card.Owner, card.DynamicVars.Cards.BaseValue);
         }
@@ -153,12 +153,11 @@ internal static class ArrowCardMirrors
         return context.Simulator.ShootArrowAtTarget(context.Target, card.Owner, context.Card, command);
     }
 
-    private static bool DislodgePlayersArrows(CardModel card, CardOnPlayMirrorContext context)
+    private static bool DislodgePlayersArrows(CardOnPlayMirrorContext context)
     {
         var dislodged = false;
-        while (context.Simulator.CreatureIsImpaledByPlayersArrow(context.Target, card.Owner))
+        while (context.Simulator.TryDislodgeArrow(context.Target, context.CardPlay.Player, context.Card))
         {
-            context.Simulator.DislodgeArrow(context.Target, context.CardPlay.Player, context.Card);
             dislodged = true;
         }
 

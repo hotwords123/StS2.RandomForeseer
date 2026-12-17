@@ -75,16 +75,18 @@ internal sealed partial class CombatPredictionSimulator
     }
 
     /// <summary>Mirrors <see cref="ArrowCmd.DislodgeArrow(Creature, Player, PlayerChoiceContext, CardModel?)"/>.</summary>
-    public void DislodgeArrow(Creature target, Player player, PredictedCard? source)
+    public bool TryDislodgeArrow(Creature target, Player player, PredictedCard? source)
     {
-        if (!CreatureIsImpaledByArrow(target))
+        var power = State.GetPowerInstances<ImpaledPower>(target)
+            .FirstOrDefault(p => p.Applier == player.Creature);
+        if (power is null || !ImpaledPowerMirrors.HasArrows(power, this))
         {
-            throw new InvalidOperationException("This creature has no arrow to dislodge");
+            return false;
         }
 
-        var power = State.GetPowerInstances<ImpaledPower>(target).First(p => p.Applier == player.Creature);
         DislodgeArrow(power, source);
         ImpaledPowerMirrors.RemoveIfNoArrows(power, this);
+        return true;
     }
 
     /// <summary>Mirrors <see cref="ArrowCmd.DislodgeArrow(MegaCrit.Sts2.Core.Combat.ICombatState, ImpaledPower, PlayerChoiceContext, CardModel?)"/>.</summary>

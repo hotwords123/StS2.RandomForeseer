@@ -14,6 +14,10 @@ internal static class ImpaledPowerMirrors
     public static IReadOnlyList<SimArrowSlot> GetArrows(ImpaledPower power, CombatPredictionSimulator simulator) =>
         GetState(power, simulator).Arrows;
 
+    // Vanilla can yield with the power attached before adding the first arrow or after taking the last one.
+    public static bool HasArrows(ImpaledPower power, CombatPredictionSimulator simulator) =>
+        GetState(power, simulator).Arrows.Count > 0;
+
     /// <summary>Mirrors <see cref="ImpaledPower.AddArrow"/>.</summary>
     public static void AddArrow(ImpaledPower power, CombatPredictionSimulator simulator, SimArrowSlot arrow)
     {
@@ -37,7 +41,7 @@ internal static class ImpaledPowerMirrors
     /// <summary>Mirrors <see cref="ImpaledPower.RemoveIfNoArrows"/>.</summary>
     public static void RemoveIfNoArrows(ImpaledPower power, CombatPredictionSimulator simulator)
     {
-        if (GetArrows(power, simulator).Count == 0 && simulator.State.GetPowers(power.Owner).Contains(power))
+        if (!HasArrows(power, simulator) && simulator.State.GetPowers(power.Owner).Contains(power))
         {
             simulator.RemovePower(power);
         }
@@ -56,6 +60,11 @@ internal static class ImpaledPowerMirrors
         }
 
         var state = GetState(power, context.Simulator);
+        if (state.Arrows.Count == 0)
+        {
+            return;
+        }
+
         state.HitCounter--;
         if (state.HitCounter <= 0)
         {
