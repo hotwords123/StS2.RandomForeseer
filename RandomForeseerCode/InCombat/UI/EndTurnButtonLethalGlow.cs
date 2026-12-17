@@ -11,8 +11,10 @@ internal static class EndTurnButtonLethalGlow
 
     public static void SetVisible(bool visible)
     {
-        var button = NCombatRoom.Instance?.Ui.EndTurnButton;
-        if (button?._glow is not TextureRect glow || button._glowVfx is not TextureRect pulse)
+        if (NCombatRoom.Instance is not
+            {
+                Ui.EndTurnButton: { _glow: TextureRect glow, _glowVfx: TextureRect pulse }
+            })
         {
             return;
         }

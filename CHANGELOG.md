@@ -7,6 +7,9 @@
 - 修复了无法获取角色动画范围时，友方伤害预测指示器可能无法正常显示的问题。<br>
   Fixed damage indicators for allies sometimes failing to display when character animation bounds were unavailable.
 
+- 修复了战斗界面尚未就绪时，刷新结束回合按钮的红光警告可能报错的问题。<br>
+  Fixed an error that could occur when updating the End Turn button's red warning glow before the combat UI was ready.
+
 ## v0.20.0
 
 ### feat
