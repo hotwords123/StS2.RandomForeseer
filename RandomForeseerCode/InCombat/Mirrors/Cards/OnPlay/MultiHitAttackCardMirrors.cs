@@ -1,4 +1,3 @@
-using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Combat.History.Entries;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Models.Cards;
@@ -87,17 +86,10 @@ internal static class MultiHitAttackCardMirrors
 
     public static void SpiteOnPlay(Spite card, CardOnPlayMirrorContext context)
     {
-        var lostHpThisTurn = CombatManager.Instance.History.Entries
-            .OfType<DamageReceivedEntry>()
-            .Any(entry =>
-                entry.HappenedThisTurn(context.CombatState) &&
-                entry.Receiver == card.Owner.Creature &&
-                entry.Result.UnblockedDamage > 0);
-        lostHpThisTurn = lostHpThisTurn || context.History
-            .OfType<CombatPredictionDamageReceivedEntry>()
-            .Any(entry =>
-                entry.Receiver == card.Owner.Creature &&
-                entry.Result.UnblockedDamage > 0);
+        var lostHpThisTurn = context.History.LiveEntriesThisTurn<DamageReceivedEntry>()
+            .Any(entry => entry.Receiver == card.Owner.Creature && entry.Result.UnblockedDamage > 0);
+        lostHpThisTurn = lostHpThisTurn || context.History.EntriesThisTurn<CombatPredictionDamageReceivedEntry>()
+            .Any(entry => entry.Receiver == card.Owner.Creature && entry.Result.UnblockedDamage > 0);
 
         context.AttackSingle(lostHpThisTurn ? card.DynamicVars.HitCount.IntValue : 1);
     }
