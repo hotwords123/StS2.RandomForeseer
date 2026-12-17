@@ -4,6 +4,9 @@
 
 ### fix
 
+- 修复了本场战斗中失去过生命值后，扯碎仍被预测为只命中一次的问题。<br>
+  Fixed Tear Asunder's preview showing only one hit after you had lost HP in combat.
+
 - 修复了箭矢刚扎穿敌人或最后一支箭矢正在松脱时，战斗预测可能报错的问题。<br>
   Fixed an error that could occur in combat previews while the first Arrow was being added to an enemy or the last Arrow was being Dislodged.
 

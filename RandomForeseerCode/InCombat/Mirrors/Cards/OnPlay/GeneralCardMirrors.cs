@@ -74,7 +74,9 @@ internal static class GeneralCardMirrors
             command.FromCard(card, context.CardPlay);
         }
 
-        if (TryGetDynamicVar(card, ["HitCount", "Repeat", "CalculatedHits"], out var hitCount))
+        // TearAsunder defines both Repeat and CalculatedHits but uses CalculatedHits for its attack.
+        // Keep Repeat as a fallback for modded cards.
+        if (TryGetDynamicVar(card, ["CalculatedHits", "HitCount", "Repeat"], out var hitCount))
         {
             command.WithHitCount((int)context.Calculate(hitCount));
         }
