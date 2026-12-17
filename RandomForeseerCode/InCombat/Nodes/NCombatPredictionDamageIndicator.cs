@@ -340,18 +340,24 @@ internal sealed partial class NCombatPredictionDamageIndicator : MarginContainer
 
     private float GetCreatureTop()
     {
-        var visuals = _creatureNode.Visuals;
-        if (!visuals.IsUsingPhobiaModeBody && visuals.SpineBody is { } spineBody)
+        var bounds = GetGlobalSkeletonBounds(_creatureNode.Visuals) ?? _creatureNode.Hitbox.GetGlobalRect();
+        return bounds.Position.Y;
+    }
+
+    private static Rect2? GetGlobalSkeletonBounds(NCreatureVisuals visuals)
+    {
+        // A Spine binding can exist without a valid Godot object. Do not dispose the sprite's shared skeleton.
+        if (visuals.IsUsingPhobiaModeBody ||
+            visuals.SpineBody is not { } spineBody || !IsInstanceValid(spineBody.BoundObject) ||
+            spineBody.GetSkeleton() is not { } skeleton || !IsInstanceValid(skeleton.BoundObject))
         {
-            // SpineSprite owns this skeleton. Disposing its binding also disposes the shared GodotObject wrapper.
-            var skeleton = spineBody.GetSkeleton();
-            if (skeleton?.GetBounds() is { } bounds && bounds.HasArea() && bounds.IsFinite())
-            {
-                return (visuals.GetCurrentBody().GlobalTransform * bounds).Position.Y;
-            }
+            return null;
         }
 
-        return _creatureNode.Hitbox.GetGlobalRect().Position.Y;
+        var bounds = skeleton.GetBounds();
+        return bounds.HasArea() && bounds.IsFinite()
+            ? visuals.Body.GlobalTransform * bounds
+            : null;
     }
 
     private IEnumerable<Rect2> GetObstacles(Rect2 intentRect)

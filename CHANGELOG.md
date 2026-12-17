@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### fix
+
+- 修复了无法获取角色动画范围时，友方伤害预测指示器可能无法正常显示的问题。<br>
+  Fixed damage indicators for allies sometimes failing to display when character animation bounds were unavailable.
+
 ## v0.20.0
 
 ### feat
