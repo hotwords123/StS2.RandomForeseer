@@ -1,14 +1,14 @@
 using MegaCrit.Sts2.Core.Entities.Rngs;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Runs;
-using RandomForeseer.InCombat.ObjectGraph;
-using RandomForeseer.Tests.Infrastructure;
 using RandomForeseer.ObjectGraph;
+using RandomForeseer.Runtime;
+using RandomForeseer.Tests.Infrastructure;
 using RandomForeseer.Tests.ObjectGraph.Infrastructure;
 
 namespace RandomForeseer.Tests.ObjectGraph.Combat;
 
-/// <summary>Verifies RNG state, sequence and identity isolation through <see cref="CombatGraphPolicy"/>.</summary>
+/// <summary>Verifies RNG state, sequence and identity isolation through <see cref="RuntimeGraphPolicy"/>.</summary>
 /// <remarks>
 /// Uses real Rng/MegaRandom and initialized player/run stream sets. Serialization supplies an independent
 /// sequence oracle only; graph capture uses ordinary fields. Does not consume Rng.Chaotic or global mock streams.
@@ -26,7 +26,7 @@ public sealed class CombatGraphRngTests : GameTestBase
         // Direct engine draws make state impossible to reconstruct from the wrapper counter alone.
         rng._random.NextBytes(new byte[19]);
         object[] source = engineFirst ? [rng._random, rng, rng] : [rng, rng._random, rng];
-        var policy = CombatGraphPolicy.Instance;
+        var policy = RuntimeGraphPolicy.Instance;
         var before = GraphSourceSnapshot.Capture(source, policy);
         var saved = rng.ToSerializable();
         var expected = new Rng(saved);
@@ -79,7 +79,7 @@ public sealed class CombatGraphRngTests : GameTestBase
         _ = Draw(rng);
         // The game's Bestiary constructor deliberately assigns one Rng to every stream.
         var source = new RunRngSet(rng);
-        var policy = CombatGraphPolicy.Instance;
+        var policy = RuntimeGraphPolicy.Instance;
         var before = GraphSourceSnapshot.Capture(source, policy);
         var expected = new Rng(rng.ToSerializable());
         using var scope = new PredictionObjectScope();
@@ -109,7 +109,7 @@ public sealed class CombatGraphRngTests : GameTestBase
             }
         }
 
-        var policy = CombatGraphPolicy.Instance;
+        var policy = RuntimeGraphPolicy.Instance;
         var before = GraphSourceSnapshot.Capture(source, policy);
         var saved = keys.Select(key => getRng(source, key).ToSerializable()).ToArray();
         using var scope = new PredictionObjectScope();
