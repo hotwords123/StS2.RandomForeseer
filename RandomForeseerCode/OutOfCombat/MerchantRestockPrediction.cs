@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Godot;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Merchant;
@@ -10,6 +11,9 @@ using RandomForeseer.Common;
 using RandomForeseer.Data;
 using RandomForeseer.HoverTips;
 using RandomForeseer.OutOfCombat.Mirrors;
+using RandomForeseer.Runtime.Run;
+using RandomForeseer.Runtime.Run.Mirrors;
+using RandomForeseer.Telemetry;
 
 namespace RandomForeseer.OutOfCombat;
 
@@ -17,6 +21,7 @@ internal static class MerchantRestockPrediction
 {
     public static IReadOnlyList<IHoverTip> GetHoverTips(MerchantEntry entry)
     {
+        // Check the displayed offer first so shops without a restock effect skip the run copy.
         var settings = ModData.Settings;
         if (!settings.IsPredictionEnabled || !settings.MerchantRestockPredictionEnabled ||
             !MerchantPredictionUtils.TryGetCurrentInventory(entry, out var inventory) ||
@@ -24,6 +29,11 @@ internal static class MerchantRestockPrediction
             !HookMirrors.ShouldRefillMerchantEntry(entry.Player.RunState, entry, entry.Player))
         {
             return [];
+        }
+
+        if (TryPredictWithRuntime(entry, inventory, out var tips))
+        {
+            return tips;
         }
 
         var context = new RunPredictionContext(entry.Player);
@@ -34,6 +44,33 @@ internal static class MerchantRestockPrediction
             MerchantRelicEntry relicEntry => PredictRelic(context, relicEntry, inventory),
             _ => []
         };
+    }
+
+    private static bool TryPredictWithRuntime(
+        MerchantEntry entry,
+        MerchantInventory inventory,
+        [NotNullWhen(true)] out IReadOnlyList<IHoverTip>? tips)
+    {
+        tips = null;
+        if (entry is not MerchantPotionEntry potionEntry)
+        {
+            return false;
+        }
+
+        try
+        {
+            using var context = new RunContext(entry.Player.RunState);
+            context.CopyMerchantInventory(inventory);
+
+            tips = PredictPotionWithRuntime(context, potionEntry);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Entry.Logger.Warn($"Runtime potion restock prediction failed. Falling back to original: {ex}");
+            ModTelemetry.CaptureException(ex, "merchant_restock", "predict_potion_with_runtime");
+            return false;
+        }
     }
 
     private static IReadOnlyList<IHoverTip> PredictCard(
@@ -105,6 +142,10 @@ internal static class MerchantRestockPrediction
         MerchantInventory inventory)
     {
         _ = inventory;
+        if (!CanProcurePotion(entry))
+        {
+            return [];
+        }
 
         // Mirrors MerchantPotionEntry.RestockAfterPurchase. Vanilla computes a current-inventory blacklist but
         // accidentally passes an empty blacklist to FillSlot, so duplicate potions remain possible.
@@ -113,7 +154,30 @@ internal static class MerchantRestockPrediction
         var cost = MerchantPotionEntry.GetCost(potion.Rarity);
         cost = (int)Mathf.Round(cost * context.Rng.Shops.NextFloat(0.95f, 1.05f));
         cost = (int)HookMirrors.ModifyMerchantPrice(context.RunState, context.Player, entry, cost);
+        return CreatePotionTips(potion, cost);
+    }
 
+    private static IReadOnlyList<IHoverTip> PredictPotionWithRuntime(RunContext context, MerchantPotionEntry source)
+    {
+        var entry = context.GetClone(source);
+        if (!CanProcurePotion(entry))
+        {
+            return [];
+        }
+
+        var potion = MerchantPotionEntryMirrors.RestockAfterPurchase(entry);
+        var cost = (int)HookMirrors.ModifyMerchantPrice(context.RunState, entry.Player, entry, entry._cost);
+        return CreatePotionTips(potion, cost);
+    }
+
+    private static bool CanProcurePotion(MerchantPotionEntry entry)
+    {
+        // The player can free a slot after reading the preview, but cannot bypass a listener veto by doing so.
+        return HookMirrors.ShouldProcurePotion(entry.Model!, entry.Player);
+    }
+
+    private static IReadOnlyList<IHoverTip> CreatePotionTips(PotionModel potion, int cost)
+    {
         return
         [
             CreateTextTip(potion.Title.GetFormattedText(), cost),
