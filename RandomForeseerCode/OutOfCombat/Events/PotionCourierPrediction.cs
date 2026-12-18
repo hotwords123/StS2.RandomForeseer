@@ -2,7 +2,6 @@ using MegaCrit.Sts2.Core.Entities.Potions;
 using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models.Events;
-using RandomForeseer.HoverTips;
 
 namespace RandomForeseer.OutOfCombat.Events;
 
@@ -12,10 +11,7 @@ internal static class PotionCourierPrediction
     {
         var player = potionCourier.Owner!;
         return option.TextKey == "POTION_COURIER.pages.INITIAL.options.RANSACK"
-            ? [.. OutOfCombatPredictionUtils.PredictUniformPotions(
-                player,
-                1,
-                filter: potion => potion.Rarity == PotionRarity.Uncommon).ToPredictionHoverTips()]
+            ? OutOfCombatPredictionUtils.UniformPotionTips(player, PotionRarity.Uncommon)
             : [];
     }
 }

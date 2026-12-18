@@ -1,8 +1,8 @@
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Events;
-using MegaCrit.Sts2.Core.Factories;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models.Events;
+using RandomForeseer.Common.Mirrors;
 using RandomForeseer.Data;
 using RandomForeseer.HoverTips;
 
@@ -54,7 +54,7 @@ internal static class PunchOffPrediction
         }
 
         var relics = OutOfCombatPredictionUtils.PredictRelicRewards(context, 1);
-        var potion = PotionFactory.CreateRandomPotionOutOfCombat(player, context.Rng.Rewards);
+        var potion = PotionFactoryMirrors.CreateRandomPotionOutOfCombat(player, context.Rng.Rewards);
 
         var tips = OutOfCombatPredictionUtils.RelicTipsWithPickup(player, relics).ToList();
         tips.Add(PredictionHoverTipFactory.Potion(potion));

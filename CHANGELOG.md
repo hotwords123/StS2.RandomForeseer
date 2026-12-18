@@ -7,6 +7,9 @@
 - 拥有添水时，商店不再显示药水补货预测。<br>
   Potion restock previews no longer appear at the merchant while you have Sozu.
 
+- 修复了与部分 Mod 一起使用时，预览药水或战斗奖励可能改变后续药水掉落和生成结果的问题。<br>
+  Fixed an issue where previewing potions or combat rewards with certain mods could change subsequent potion drops and rolls.
+
 ## v0.20.1
 
 ### fix

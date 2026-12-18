@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Common;
+using RandomForeseer.Common.Mirrors;
 using RandomForeseer.Data;
 using RandomForeseer.HoverTips;
 using RandomForeseer.OutOfCombat.Mirrors;
@@ -136,6 +137,7 @@ internal static class MerchantRestockPrediction
         ];
     }
 
+    // Keep the fallback independent of Runtime's inventory copy and mutable slot updates.
     private static IReadOnlyList<IHoverTip> PredictPotion(
         RunPredictionContext context,
         MerchantPotionEntry entry,
@@ -149,7 +151,7 @@ internal static class MerchantRestockPrediction
 
         // Mirrors MerchantPotionEntry.RestockAfterPurchase. Vanilla computes a current-inventory blacklist but
         // accidentally passes an empty blacklist to FillSlot, so duplicate potions remain possible.
-        var potion = PotionFactory.CreateRandomPotionOutOfCombat(context.Player, context.Rng.Shops, []);
+        var potion = PotionFactoryMirrors.CreateRandomPotionOutOfCombat(context.Player, context.Rng.Shops, []);
 
         var cost = MerchantPotionEntry.GetCost(potion.Rarity);
         cost = (int)Mathf.Round(cost * context.Rng.Shops.NextFloat(0.95f, 1.05f));

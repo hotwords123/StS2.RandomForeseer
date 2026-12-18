@@ -1,16 +1,18 @@
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Entities.Potions;
 using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.Extensions;
 using MegaCrit.Sts2.Core.Factories;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Models.PotionPools;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Common;
+using RandomForeseer.Common.Mirrors;
 using RandomForeseer.HoverTips;
+using RandomForeseer.OutOfCombat.Mirrors;
 
 namespace RandomForeseer.OutOfCombat;
 
@@ -192,34 +194,10 @@ internal static class OutOfCombatPredictionUtils
         return curses;
     }
 
-    public static IReadOnlyList<PotionModel> PredictUniformPotions(
-        Player player,
-        int count,
-        Rng? rng = null,
-        Func<PotionModel, bool>? filter = null)
+    public static IReadOnlyList<IHoverTip> UniformPotionTips(Player player, PotionRarity? rarity = null)
     {
-        rng ??= player.PlayerRng.Rewards.Clone();
-        filter ??= (_ => true);
-
-        var options = player.Character.PotionPool
-            .GetUnlockedPotions(player.UnlockState)
-            .Concat(ModelDb.PotionPool<SharedPotionPool>().GetUnlockedPotions(player.UnlockState))
-            .Where(filter)
-            .ToList();
-        var potions = new List<PotionModel>();
-
-        for (var i = 0; i < count; i++)
-        {
-            var potion = rng.NextItem(options);
-            if (potion == null)
-            {
-                break;
-            }
-
-            potions.Add(potion);
-        }
-
-        return potions;
+        var potion = PotionFactoryMirrors.ChooseUniformPotion(player, player.PlayerRng.Rewards.Clone(), rarity);
+        return potion == null ? [] : [PredictionHoverTipFactory.Potion(potion)];
     }
 
     public static RelicGrabBag Clone(this RelicGrabBag grabBag)
@@ -295,18 +273,16 @@ internal static class OutOfCombatPredictionUtils
 
     public static void FastForwardBeforeMonsterCardReward(RunPredictionContext context)
     {
-        // Mirrors the pre-card part of RewardsSet.GenerateWithoutOffering for a monster room:
-        // GoldReward.Populate, PotionRewardOdds.Roll, and optional PotionReward.Populate.
-        // StS2 v0.108.0 made forced potion rewards return from Roll before consuming odds RNG;
-        // PotionRewardOdds.Roll owns that branch, while the NextInt below is still the gold roll.
-        var shouldAddPotionReward = context.PotionRewardOdds.Roll(
+        // RewardsSet decides whether to offer a potion before populating gold and then the optional potion.
+        var shouldAddPotionReward = PotionRewardOddsMirrors.Roll(
+            context.PotionRewardOdds,
             context.Player,
             RoomType.Monster);
 
         _ = context.Rng.Rewards.NextInt(1);
         if (shouldAddPotionReward)
         {
-            _ = PotionFactory.CreateRandomPotionOutOfCombat(context.Player, context.Rng.Rewards);
+            _ = PotionFactoryMirrors.CreateRandomPotionOutOfCombat(context.Player, context.Rng.Rewards);
         }
     }
 }

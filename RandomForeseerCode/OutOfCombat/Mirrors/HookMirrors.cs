@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.Entities.Merchant;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Common;
 using RandomForeseer.OutOfCombat.Mirrors.Hooks.CardCreation;
@@ -13,6 +14,10 @@ namespace RandomForeseer.OutOfCombat.Mirrors;
 // modifier enumeration, and hook phase order while registries remain implementation details.
 internal static class HookMirrors
 {
+    /// <summary>Mirrors <see cref="Hook.ShouldForcePotionReward"/>.</summary>
+    public static bool ShouldForcePotionReward(Player player, RoomType roomType) =>
+        IterateRunHookListeners(player.RunState).Any(listener => listener.ShouldForcePotionReward(player, roomType));
+
     /// <summary>Mirrors <see cref="Hook.ShouldProcurePotion"/>.</summary>
     public static bool ShouldProcurePotion(PotionModel potion, Player player)
     {
