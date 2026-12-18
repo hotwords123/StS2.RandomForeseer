@@ -6,11 +6,13 @@ namespace RandomForeseer.ObjectGraph;
 
 /// <summary>Copies reference and value roots with one identity scope and policy.</summary>
 /// <remarks>
-/// Roots return only after all nodes are populated. Keep source, policy and caller context stable across roots;
-/// finish capture before mutating or running the copied graph. Any failure invalidates the entire scope.
-/// Traversal is synchronous, single-threaded DFS. Handlers recurse through CopyChild, never the root Copy entry,
-/// and must not retain the copier. Recursive results may be unfinished identities: store them without inspecting
-/// business state or publishing them. Diagnostic paths describe only the current DFS position.
+/// Keep the source graph, policy and caller context stable across roots. Each root is fully populated
+/// before Copy returns. Callers may then modify copies before requesting another root. Later roots reuse
+/// registered copies in their current state. A copy failure invalidates the entire scope.
+///
+/// Traversal is synchronous, single-threaded DFS. Handlers recurse through CopyChild and must not retain
+/// the copier. Recursive results may still be incomplete. Store them without inspecting business state
+/// or publishing them. Diagnostic paths describe only the current DFS position.
 /// </remarks>
 internal sealed class PredictionGraphCopier
 {
@@ -57,7 +59,9 @@ internal sealed class PredictionGraphCopier
     /// <param name="path">The root label used in diagnostics.</param>
     /// <returns>The copied value or a reference explicitly shared by policy.</returns>
     /// <remarks>
-    /// Call synchronously against stable source state, outside any active copy operation.
+    /// Call synchronously with an original root, outside any active copy operation. Existing copies are
+    /// never refreshed from the source. Access field-owned copies through their owners because they have
+    /// no identity mapping.
     /// Non-null references stay non-null on success; field nullability declarations are not validated.
     /// Handlers must recurse through CopyChild and propagate failures. Copy failure invalidates the scope.
     /// </remarks>
