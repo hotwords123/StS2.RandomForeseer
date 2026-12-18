@@ -1,4 +1,5 @@
 using System.Reflection;
+using MegaCrit.Sts2.Core.Entities.Merchant;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Common;
 
@@ -18,6 +19,20 @@ internal sealed class RunContext : RuntimeContext
         ArgumentNullException.ThrowIfNull(source);
 
         RunState = Copy(source, "$run");
+    }
+
+    /// <summary>Copies the original merchant inventory into the same graph as its player.</summary>
+    /// <remarks>
+    /// The merchant synchronizer owns the inventory outside the run graph. Supply it before the first
+    /// inventory operation, then resolve individual source entries with <see cref="RuntimeContext.GetClone{T}"/>.
+    /// </remarks>
+    public MerchantInventory CopyMerchantInventory(MerchantInventory source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        // Require an existing player mapping before a new root can pull in an unrelated run.
+        _ = GetClone(source.Player);
+        return Copy(source, "$merchantInventory");
     }
 
     protected override void RecordRiskCore(

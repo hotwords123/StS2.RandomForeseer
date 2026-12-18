@@ -1,12 +1,14 @@
 # 同步预测 Runtime
 
-Runtime 是在游戏状态副本上执行预测的内部后端。一次预测中的操作依次修改同一份副本，后续操作可以直接读取前一步留下的模型状态和随机数进度。正式预测仍使用现有的[战斗模拟](../combat-simulation/overview.md)和局外预测入口。
+Runtime 是在游戏状态副本上执行预测的内部后端。一次预测中的操作依次修改同一份副本，后续操作可以直接读取前一步留下的模型状态和随机数进度。目前在[商店药水补货](../../RandomForeseerCode/OutOfCombat/MerchantRestockPrediction.cs)中试用，其他局外预测和[战斗模拟](../combat-simulation/overview.md)沿用现有实现。
 
 ## 一次预测如何保留状态
 
 [预测上下文](../../RandomForeseerCode/Runtime/RuntimeContext.cs)在整次预测中维护对象对应关系和调用来源。场景可以按需[复制对象图](../runtime-object-graph/README.md)，在首次读写相关数据前取得副本。真实游戏状态需要从第一次复制到最后一次复制都保持稳定。
 
-[局外上下文](../../RandomForeseerCode/Runtime/Run/RunContext.cs)从本局状态开始复制。所有玩家共用同一份跑局数据，各自保留独立的玩家状态和随机流。例如，连续预测同一位玩家的两次操作时，第二次操作可以接着第一次的随机进度取值。
+[局外上下文](../../RandomForeseerCode/Runtime/Run/RunContext.cs)从本局状态开始复制。所有玩家共用同一份跑局数据，各自保留独立的玩家状态和随机流。
+
+商店库存由跑局之外的服务管理，预测补货时再复制到同一份对象图中。库存和跑局引用同一个玩家副本，选取药水和计算价格会依次推进该玩家的商店随机流。
 
 ## 执行边界
 

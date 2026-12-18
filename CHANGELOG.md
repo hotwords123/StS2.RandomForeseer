@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### fix
+
+- 拥有添水时，商店不再显示药水补货预测。<br>
+  Potion restock previews no longer appear at the merchant while you have Sozu.
+
 ## v0.20.1
 
 ### fix
