@@ -15,9 +15,25 @@ internal static class RuntimeGraphPolicy
 {
     public static GraphCopyPolicy Instance { get; } = new(
         referenceRules: [CommonGraphRules.Models],
-        fieldRules: [new("runtime.owned_field", IsOwnedField, GraphFieldAction.CopyOwned)],
+        fieldRules:
+        [
+            // Synchronous mirrors never resume live tasks or animations on the copied graph.
+            CommonGraphRules.ResetRuntimeExecutionState,
+            new("runtime.act_cache", IsDerivedActCache, GraphFieldAction.Reset),
+            new("runtime.owned_field", IsOwnedField, GraphFieldAction.CopyOwned)
+        ],
         referenceFallback: GraphReferenceStrategy.Clone,
         valueFallback: GraphValueAction.Fields);
+
+    // Room generation caches disposable LINQ iterators behind IEnumerable fields. The getters
+    // rebuild them from AllEncounters without changing generated rooms or visit counters.
+    private static bool IsDerivedActCache(FieldInfo field) =>
+        field.DeclaringType == typeof(ActModel) &&
+        field.Name is nameof(ActModel._allWeakEncounters) or
+            nameof(ActModel._allRegularEncounters) or
+            nameof(ActModel._allEliteEncounters) or
+            nameof(ActModel._allBossEncounters) or
+            nameof(ActModel._allMonsters);
 
     // Owned fields skip identity registration. Use ordinary copying if another path needs the same object.
     // References inside the field still follow the policy, so CardEnergyCost points back to the copied card.
