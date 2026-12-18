@@ -2,7 +2,6 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.Extensions;
-using MegaCrit.Sts2.Core.Factories;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.CardPools;
@@ -13,6 +12,7 @@ using MegaCrit.Sts2.Core.Models.Events;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Common;
+using RandomForeseer.Common.Mirrors;
 using RandomForeseer.Data;
 using RandomForeseer.HoverTips;
 using RandomForeseer.OutOfCombat.Mirrors;
@@ -56,7 +56,7 @@ internal static class RelicPickupPrediction
                 NewLeaf when IsSingleplayerUnfairPredictionAllowed(relic) =>
                     [.. PredictNewLeaf(player).ToPredictionHoverTips()],
                 PhialHolster when IsSingleplayerUnfairPredictionAllowed(relic) =>
-                    [.. PotionFactory.CreateRandomPotionsOutOfCombat(
+                    [.. PotionFactoryMirrors.CreateRandomPotionsOutOfCombat(
                         player,
                         relic.DynamicVars["Potions"].IntValue,
                         context.Rng.NonCombatGeneration).ToPredictionHoverTips()],
@@ -86,7 +86,7 @@ internal static class RelicPickupPrediction
 
                 // Orobas
                 AlchemicalCoffer when IsSingleplayerUnfairPredictionAllowed() =>
-                    [.. PotionFactory.CreateRandomPotionsOutOfCombat(
+                    [.. PotionFactoryMirrors.CreateRandomPotionsOutOfCombat(
                         player,
                         relic.DynamicVars["PotionSlots"].IntValue,
                         context.Rng.NonCombatGeneration).ToPredictionHoverTips()],
@@ -282,7 +282,7 @@ internal static class RelicPickupPrediction
         var options = OutOfCombatPredictionUtils.CreateCharacterCardRewardOptions(context.Player);
         var tips = CardRewardPrediction.PredictCards(context, 3, options).ToPredictionHoverTips().ToList();
 
-        var potion = PotionFactory.CreateRandomPotionOutOfCombat(context.Player, context.Rng.Rewards);
+        var potion = PotionFactoryMirrors.CreateRandomPotionOutOfCombat(context.Player, context.Rng.Rewards);
         tips.Add(PredictionHoverTipFactory.Potion(potion));
         return tips;
     }
@@ -362,10 +362,10 @@ internal static class RelicPickupPrediction
                 OutOfCombatPredictionUtils.FastForwardDeckTransforms(context, relic.DynamicVars.Cards.IntValue);
                 break;
             case PhialHolster:
-                _ = PotionFactory.CreateRandomPotionsOutOfCombat(
+                _ = PotionFactoryMirrors.CreateRandomPotionsOutOfCombat(
                     context.Player,
                     relic.DynamicVars["Potions"].IntValue,
-                    context.Rng.NonCombatGeneration).ToList();
+                    context.Rng.NonCombatGeneration);
                 break;
             case ScrollBoxes:
                 PredictScrollBoxes(context);

@@ -1,12 +1,12 @@
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
-using MegaCrit.Sts2.Core.Factories;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Orbs;
 using MegaCrit.Sts2.Core.Models.Potions;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Random;
 using RandomForeseer.Common;
+using RandomForeseer.Common.Mirrors;
 using OutOfCombatHooks = RandomForeseer.OutOfCombat.Mirrors.HookMirrors;
 
 namespace RandomForeseer.InCombat.Mirrors.Potions.OnUse;
@@ -38,7 +38,7 @@ internal static class MiscPotionMirrors
             var hasOpenSlot = context.State.HasOpenPotionSlots(target);
             // Extra results show what freeing slots before use would yield. Keep those rolls out of later effects.
             var generationRng = hasOpenSlot ? rng : (fullBeltRng ??= rng.Clone());
-            var potion = PotionFactory.CreateRandomPotionOutOfCombat(target, generationRng).ToMutable();
+            var potion = PotionFactoryMirrors.CreateRandomPotionOutOfCombat(target, generationRng).ToMutable();
             if (!context.Simulator.TryProcurePotion(potion, target) && hasOpenSlot)
             {
                 return;
@@ -70,7 +70,7 @@ internal static class MiscPotionMirrors
         List<PotionModel> potions = [];
         for (var slot = 0; slot < target.PotionSlots.Count; slot++)
         {
-            var potion = PotionFactory.CreateRandomPotionOutOfCombat(target, rng);
+            var potion = PotionFactoryMirrors.CreateRandomPotionOutOfCombat(target, rng);
             if (!OutOfCombatHooks.ShouldProcurePotion(potion.ToMutable(), target))
             {
                 break;

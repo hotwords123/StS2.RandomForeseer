@@ -30,7 +30,7 @@ internal static class EndlessConveyorPrediction
             "ENDLESS_CONVEYOR.pages.ALL.options.JELLY_LIVER" =>
                 [.. PredictJellyLiver(endlessConveyor).ToPredictionHoverTips()],
             "ENDLESS_CONVEYOR.pages.ALL.options.SUSPICIOUS_CONDIMENT" =>
-                [.. OutOfCombatPredictionUtils.PredictUniformPotions(player, 1).ToPredictionHoverTips()],
+                OutOfCombatPredictionUtils.UniformPotionTips(player),
             "ENDLESS_CONVEYOR.pages.ALL.options.SPICY_SNAPPY" =>
                 [.. OutOfCombatPredictionUtils.PredictUpgradedDeckCardsByNextItem(
                     player,

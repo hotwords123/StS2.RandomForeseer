@@ -145,12 +145,8 @@ internal static class BlitzMerchantPrediction
                 break;
 
             case BlitzMerchantPotionsEntry:
-                // Separate PotionReward instances each generate one potion, allowing duplicates across rewards.
-                for (var i = 0; i < 2; i++)
-                {
-                    var potion = PotionFactory.CreateRandomPotionOutOfCombat(context.Player, context.Rng.Shops);
-                    rewards.Add(new BlitzMerchantRewardPrediction.Potion(potion));
-                }
+                rewards.AddRange(PotionRewardPrediction.Generate(context.Player, 2, context.Rng.Shops)
+                    .Select(potion => new BlitzMerchantRewardPrediction.Potion(potion)));
 
                 break;
 
