@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### feat
+
+- 战斗预测现在会计入拳斗提供的格挡。<br>
+  Combat previews now include Block gained from Fisticuffs.
+
 ## v0.20.1
 
 ### fix

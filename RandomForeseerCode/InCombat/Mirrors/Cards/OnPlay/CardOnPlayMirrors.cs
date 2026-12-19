@@ -186,6 +186,7 @@ internal static class CardOnPlayMirrors
         registry.Register<Claw>(SpecialAttackCardMirrors.ClawOnPlay);
         registry.Register<GoldAxe>(GeneralCardMirrors.GeneralAttackOnPlay);
         registry.Register<EchoingSlash>(SpecialAttackCardMirrors.EchoingSlashOnPlay);
+        registry.Register<Fisticuffs>(SpecialAttackCardMirrors.FisticuffsOnPlay);
         registry.Register<MementoMori>(SpecialAttackCardMirrors.MementoMoriOnPlay);
         registry.Register<Omnislice>(SpecialAttackCardMirrors.OmnisliceOnPlay);
         registry.Register<PactsEnd>(SpecialAttackCardMirrors.PactsEndOnPlay);

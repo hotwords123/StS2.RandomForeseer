@@ -59,6 +59,14 @@ internal static class SpecialAttackCardMirrors
         }
     }
 
+    public static void FisticuffsOnPlay(Fisticuffs card, CardOnPlayMirrorContext context)
+    {
+        var amount = context.AttackSingle().Results
+            .SelectMany(results => results)
+            .Sum(result => result.TotalDamage + result.OverkillDamage);
+        context.GainBlock(card.Owner.Creature, amount, ValueProp.Move);
+    }
+
     public static void MementoMoriOnPlay(MementoMori card, CardOnPlayMirrorContext context)
     {
         var target = context.State.HittableEnemies.MinBy(creature => context.State.GetCreature(creature).CurrentHp);

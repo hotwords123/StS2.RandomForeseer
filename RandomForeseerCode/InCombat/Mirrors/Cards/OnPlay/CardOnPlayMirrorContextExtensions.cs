@@ -1,4 +1,5 @@
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Hooks;
@@ -27,9 +28,9 @@ internal static class CardOnPlayMirrorContextExtensions
 
     // Convenience extension method to simulate a single-targeted attack command.
     // Callers should ensure that the card play has a target before calling this method.
-    public static void AttackSingle(this CardOnPlayMirrorContext context, int hitCount = 1)
+    public static AttackCommand AttackSingle(this CardOnPlayMirrorContext context, int hitCount = 1)
     {
-        DamageCmd.Attack(context.PreviewCard.DynamicVars.Damage.BaseValue)
+        return DamageCmd.Attack(context.PreviewCard.DynamicVars.Damage.BaseValue)
             .FromCard(context.PreviewCard, context.CardPlay)
             .WithHitCount(hitCount)
             .Targeting(context.Target)
