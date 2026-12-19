@@ -10,6 +10,7 @@ using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Common;
 using RandomForeseer.OutOfCombat.Mirrors;
+using RandomForeseer.Runtime.Run;
 using RandomForeseer.Runtime.Run.Mirrors;
 
 namespace RandomForeseer.OutOfCombat;
@@ -20,32 +21,53 @@ internal static class CardRewardPrediction
 
     /// <summary>Predicts a single independent offer from the current run, with the original generator as fallback.</summary>
     /// <remarks>For a sequence, choose a backend before the first draw and keep its context for the entire sequence.</remarks>
-    public static IReadOnlyList<CardModel> PredictStandalone(Player player, int cardCount, CardCreationOptions options)
+    public static IReadOnlyList<CardModel>
+        PredictStandalone(Player player, int cardCount, CardCreationOptions options) =>
+        PredictSequence(player, cardCount, [options])[0];
+
+    /// <summary>Predicts all offers for one choice before any cards are taken or rerolled.</summary>
+    /// <remarks>
+    /// Supply original options in generation order, including IsCardReward only for CardReward offers.
+    /// Repeat the same instance when vanilla shares mutable options across offers.
+    /// </remarks>
+    public static IReadOnlyList<IReadOnlyList<CardModel>> PredictSequence(
+        Player player,
+        int cardCount,
+        IReadOnlyList<CardCreationOptions> offers)
     {
         if (RunPrediction.TryWithRuntime(
                 player.RunState,
                 "card_reward_prediction",
-                "create_for_reward",
-                context => CardFactoryMirrors.CreateForReward(
-                        context,
-                        context.GetClone(player),
-                        cardCount,
-                        context.CopyCardCreationOptions(options))
-                    .Select(result => result.Card)
-                    .ToArray(),
-                out var cards))
+                "predict_sequence",
+                context =>
+                {
+                    var playerCopy = context.GetClone(player);
+                    return offers
+                        .Select(offer =>
+                            CreateBundle(context, playerCopy, cardCount, context.CopyCardCreationOptions(offer)))
+                        .ToArray();
+                },
+                out var bundles))
         {
-            return cards;
+            return bundles;
         }
 
-        if (options.RngOverride != null)
-        {
-            var context = new RunPredictionContext(player);
-            return PredictCards(context, cardCount, CloneOptions(options, context.GetOrCloneRng));
-        }
-
-        return PredictCards(player, cardCount, options);
+        // Restart the entire sequence. Legacy hooks expect fresh options but share RNG progress.
+        var legacy = new RunPredictionContext(player);
+        return offers
+            .Select(options => PredictCards(legacy, cardCount, CloneOptions(options, legacy.GetOrCloneRng)))
+            .ToArray();
     }
+
+    /// <summary>Generates one group using the player and options owned by the current prediction.</summary>
+    private static IReadOnlyList<CardModel> CreateBundle(
+        RunContext context,
+        Player player,
+        int cardCount,
+        CardCreationOptions options) =>
+        CardFactoryMirrors.CreateForReward(context, player, cardCount, options)
+            .Select(result => result.Card)
+            .ToArray();
 
     // Convenience wrapper with freshly cloned prediction state; mirrors a standalone CardFactory.CreateForReward call.
     // CardCreationOptions is mutable and may be modified by vanilla hooks during prediction. Callers must pass
@@ -280,7 +302,7 @@ internal static class CardRewardPrediction
         if (card.Rarity != CardRarity.Rare)
         {
             originalOdds += player.RunState.CurrentActIndex *
-                AscensionHelper.GetValueIfAscension(AscensionLevel.Scarcity, 0.125m, 0.25m);
+                            AscensionHelper.GetValueIfAscension(AscensionLevel.Scarcity, 0.125m, 0.25m);
         }
 
         originalOdds = HookMirrors.ModifyCardRewardUpgradeOdds(player.RunState, player, card, originalOdds);
@@ -320,7 +342,7 @@ internal static class CardRewardPrediction
         var targetTypeName = handler.Target?.GetType().FullName ?? string.Empty;
 
         return handler.Method.Name.Contains("UpgradeCardsInReward", StringComparison.Ordinal) &&
-            (declaringTypeName.Contains("TheFutureOfPotions", StringComparison.Ordinal) ||
+               (declaringTypeName.Contains("TheFutureOfPotions", StringComparison.Ordinal) ||
                 targetTypeName.Contains("TheFutureOfPotions", StringComparison.Ordinal));
     }
 

@@ -21,13 +21,19 @@ internal static class BrainLeechPrediction
                     brainLeech.DynamicVars["FromCardChoiceCount"].IntValue,
                     CardCreationOptions.ForNonCombatWithDefaultOdds([player.Character.CardPool])).ToPredictionHoverTips()],
             "BRAIN_LEECH.pages.INITIAL.options.RIP" =>
-                [.. OutOfCombatPredictionUtils.PredictCardRewardBundles(
-                    player,
-                    brainLeech.DynamicVars["RewardCount"].IntValue,
-                    3,
-                    () => CardCreationOptions.ForNonCombatWithDefaultOdds([ModelDb.CardPool<ColorlessCardPool>()])
-                        .WithFlags(CardCreationFlags.NoRarityModification | CardCreationFlags.NoCardPoolModifications)).ToPredictionCardBundleHoverTips()],
+                [.. PredictRip(brainLeech).ToPredictionCardBundleHoverTips()],
             _ => []
         };
+    }
+
+    private static IReadOnlyList<IReadOnlyList<CardModel>> PredictRip(BrainLeech brainLeech)
+    {
+        var offers = Enumerable.Range(0, brainLeech.DynamicVars["RewardCount"].IntValue)
+            .Select(_ => CardCreationOptions.ForNonCombatWithDefaultOdds([ModelDb.CardPool<ColorlessCardPool>()])
+                .WithFlags(CardCreationFlags.NoRarityModification |
+                           CardCreationFlags.NoCardPoolModifications |
+                           CardCreationFlags.IsCardReward))
+            .ToArray();
+        return CardRewardPrediction.PredictSequence(brainLeech.Owner!, 3, offers);
     }
 }

@@ -21,15 +21,21 @@ internal static class TrialPrediction
                     player,
                     OutOfCombatPredictionUtils.PredictRelicRewards(player, 2, trial.Rng.Clone())),
             "TRIAL.pages.NONDESCRIPT.options.GUILTY" =>
-                [.. OutOfCombatPredictionUtils.PredictCardRewardBundles(
-                    player,
-                    2,
-                    3,
-                    () => CardCreationOptions.ForNonCombatWithDefaultOdds([player.Character.CardPool])).ToPredictionCardBundleHoverTips()],
+                [.. PredictNondescriptGuilty(trial).ToPredictionCardBundleHoverTips()],
             "TRIAL.pages.NONDESCRIPT.options.INNOCENT" =>
                 [.. PredictNondescriptInnocent(trial).ToPredictionCardBundleHoverTips(PredictionCardBundleKind.Transform)],
             _ => []
         };
+    }
+
+    private static IReadOnlyList<IReadOnlyList<CardModel>> PredictNondescriptGuilty(Trial trial)
+    {
+        var player = trial.Owner!;
+        var offers = Enumerable.Range(0, 2)
+            .Select(_ => CardCreationOptions.ForNonCombatWithDefaultOdds([player.Character.CardPool])
+                .WithFlags(CardCreationFlags.IsCardReward))
+            .ToArray();
+        return CardRewardPrediction.PredictSequence(player, 3, offers);
     }
 
     private static IReadOnlyList<IReadOnlyList<CardModel>> PredictNondescriptInnocent(Trial trial)

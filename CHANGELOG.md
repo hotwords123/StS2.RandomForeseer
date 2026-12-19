@@ -4,6 +4,9 @@
 
 ### fix
 
+- 修复了预览同一事件选项的多组卡牌奖励时，白银熔炉和华美发束的剩余次数用完后，后续奖励仍可能显示升级或附魔的问题。<br>
+  Fixed previews of multiple card rewards from one event option showing upgrades or enchantments on later groups after Silver Crucible or Silken Tress had run out of uses.
+
 - 关闭“预测随机目标效果”后，若有多名可选盟友，战斗预测会跳过自动出牌和魔球转交时的随机盟友选择。<br>
   With “Predict random targeting” disabled, combat previews now skip random ally selection for auto-play and The Ball when multiple allies are eligible.
 
