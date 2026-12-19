@@ -53,7 +53,8 @@ internal static class RuntimeGraphPolicy
     // rebuild them from AllEncounters without changing generated rooms or visit counters.
     private static bool IsDerivedActCache(FieldInfo field) =>
         field.DeclaringType == typeof(ActModel) &&
-        field.Name is nameof(ActModel._allWeakEncounters) or
+        field.Name is nameof(ActModel._allEncounters) or
+            nameof(ActModel._allWeakEncounters) or
             nameof(ActModel._allRegularEncounters) or
             nameof(ActModel._allEliteEncounters) or
             nameof(ActModel._allBossEncounters) or
