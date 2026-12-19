@@ -20,6 +20,6 @@ internal static class RoomFullOfCheesePrediction
         var options = CardCreationOptions
             .ForNonCombatWithUniformOdds([player.Character.CardPool], card => card.Rarity == CardRarity.Common)
             .WithFlags(CardCreationFlags.NoRarityModification);
-        return [.. CardRewardPrediction.PredictCards(player, 8, options).ToPredictionHoverTips()];
+        return [.. CardRewardPrediction.PredictStandalone(player, 8, options).ToPredictionHoverTips()];
     }
 }

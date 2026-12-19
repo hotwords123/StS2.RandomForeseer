@@ -10,12 +10,42 @@ using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Common;
 using RandomForeseer.OutOfCombat.Mirrors;
+using RandomForeseer.Runtime.Run.Mirrors;
 
 namespace RandomForeseer.OutOfCombat;
 
 internal static class CardRewardPrediction
 {
     private static readonly HashSet<MethodInfo> WarnedUnsupportedAfterGeneratedHandlers = [];
+
+    /// <summary>Predicts a single independent offer from the current run, with the original generator as fallback.</summary>
+    /// <remarks>For a sequence, choose a backend before the first draw and keep its context for the entire sequence.</remarks>
+    public static IReadOnlyList<CardModel> PredictStandalone(Player player, int cardCount, CardCreationOptions options)
+    {
+        if (RunPrediction.TryWithRuntime(
+                player.RunState,
+                "card_reward_prediction",
+                "create_for_reward",
+                context => CardFactoryMirrors.CreateForReward(
+                        context,
+                        context.GetClone(player),
+                        cardCount,
+                        context.CopyCardCreationOptions(options))
+                    .Select(result => result.Card)
+                    .ToArray(),
+                out var cards))
+        {
+            return cards;
+        }
+
+        if (options.RngOverride != null)
+        {
+            var context = new RunPredictionContext(player);
+            return PredictCards(context, cardCount, CloneOptions(options, context.GetOrCloneRng));
+        }
+
+        return PredictCards(player, cardCount, options);
+    }
 
     // Convenience wrapper with freshly cloned prediction state; mirrors a standalone CardFactory.CreateForReward call.
     // CardCreationOptions is mutable and may be modified by vanilla hooks during prediction. Callers must pass

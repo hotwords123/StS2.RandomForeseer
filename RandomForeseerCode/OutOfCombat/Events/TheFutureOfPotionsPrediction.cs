@@ -38,7 +38,7 @@ internal static class TheFutureOfPotionsPrediction
             .WithFlags(CardCreationFlags.NoRarityModification |
                 CardCreationFlags.NoCardPoolModifications |
                 CardCreationFlags.IsCardReward);
-        var cards = CardRewardPrediction.PredictCards(player, 3, options);
+        var cards = CardRewardPrediction.PredictStandalone(player, 3, options);
         foreach (var card in cards)
         {
             CardPreviewUtils.UpgradeCard(card);

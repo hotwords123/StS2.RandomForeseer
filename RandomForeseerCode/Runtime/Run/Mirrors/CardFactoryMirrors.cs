@@ -1,0 +1,110 @@
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Factories;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Random;
+using MegaCrit.Sts2.Core.Runs;
+using RandomForeseer.Runtime.Run.Mirrors.Hooks;
+
+namespace RandomForeseer.Runtime.Run.Mirrors;
+
+/// <summary>Mirrors <see cref="CardFactory"/> for out-of-combat rewards.</summary>
+internal static class CardFactoryMirrors
+{
+    /// <summary>Mirrors <see cref="CardFactory.CreateForReward(Player, int, CardCreationOptions)"/>.</summary>
+    /// <remarks>
+    /// Supply the prediction player and prediction-owned options. Only callers mirroring a CardReward
+    /// constructor should add IsCardReward. Creation hooks can mutate the options in place.
+    /// Vanilla rarity and upgrade odds read ascension from the active run, which must match the copy.
+    /// Only generate rewards outside combat. Vanilla upgrades check the live CombatManager.IsEnding.
+    /// </remarks>
+    public static List<CardCreationResult> CreateForReward(
+        RunContext context,
+        Player player,
+        int cardCount,
+        CardCreationOptions options)
+    {
+        List<CardModel> blacklist = [];
+        List<CardCreationResult> results = [];
+        for (var i = 0; i < cardCount; i++)
+        {
+            var card = CreateForReward(context, player, blacklist, options);
+            blacklist.Add(card.CanonicalInstance);
+            results.Add(new CardCreationResult(card));
+
+            // A replacement returned by a creation hook only applies to that draw.
+            if (!options.Flags.HasFlag(CardCreationFlags.NoUpgradeRoll))
+            {
+                RollForUpgrade(context, player, card, 0m, options.RngOverride ?? player.PlayerRng.Rewards);
+            }
+        }
+
+        if (!options.Flags.HasFlag(CardCreationFlags.NoModifyHooks) &&
+            CardRewardHookMirrors.TryModifyCardRewardOptions(context, player, results, options, out var modifiers))
+        {
+            CardRewardHookMirrors.AfterModifyingCardRewardOptions(context, modifiers);
+        }
+
+        return results;
+    }
+
+    /// <summary>Mirrors <see cref="CardFactory.CreateForReward(Player, IEnumerable{CardModel}, CardCreationOptions)"/>.</summary>
+    private static CardModel CreateForReward(
+        RunContext context,
+        Player player,
+        IEnumerable<CardModel> blacklist,
+        CardCreationOptions options)
+    {
+        options = CardRewardHookMirrors.ModifyCardRewardCreationOptions(context, player, options);
+        var pool = options.GetPossibleCards(player).Except(blacklist).ToList();
+        var available = CardFactory.FilterForRun(context.RunState, pool).ToArray();
+        IEnumerable<CardModel> candidates;
+        if (options.RarityOdds == CardRarityOddsType.Uniform)
+        {
+            candidates = available.Where(card => card.Rarity is not CardRarity.Basic and not CardRarity.Ancient);
+        }
+        else
+        {
+            var rarities = available.Select(card => card.Rarity).ToHashSet();
+            var rarity = CardFactory.RollForRarity(player, options, rarities);
+            if (rarity == CardRarity.None)
+            {
+                throw new InvalidOperationException($"No valid reward rarity for {options.RarityOdds}.");
+            }
+
+            candidates = available.Where(card => card.Rarity == rarity);
+        }
+
+        var rng = options.RngOverride ?? player.PlayerRng.Rewards;
+        var canonical = rng.NextItem(candidates)
+                        ?? throw new InvalidOperationException($"No valid reward card for {options.RarityOdds}.");
+        return context.CreateCard(canonical, player);
+    }
+
+    /// <summary>Mirrors <see cref="CardFactory.RollForUpgrade(Player, CardModel, decimal, Rng)"/>.</summary>
+    private static void RollForUpgrade(
+        RunContext context,
+        Player player,
+        CardModel card,
+        decimal baseChance,
+        Rng rng)
+    {
+        var roll = (decimal)rng.NextFloat();
+        if (!card.IsUpgradable)
+        {
+            return;
+        }
+
+        if (card.Rarity != CardRarity.Rare)
+        {
+            baseChance += player.RunState.CurrentActIndex * CardFactory.UpgradedCardOddScaling;
+        }
+
+        var odds = CardRewardHookMirrors.ModifyCardRewardUpgradeOdds(context, player, card, baseChance);
+        if (roll <= odds)
+        {
+            CardCmd.Upgrade(card);
+        }
+    }
+}
