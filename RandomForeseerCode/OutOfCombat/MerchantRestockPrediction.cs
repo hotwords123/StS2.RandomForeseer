@@ -7,8 +7,8 @@ using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Runs;
+using RandomForeseer.Api;
 using RandomForeseer.Common;
-using RandomForeseer.Common.Mirrors;
 using RandomForeseer.Data;
 using RandomForeseer.HoverTips;
 using RandomForeseer.OutOfCombat.Mirrors;
@@ -40,7 +40,7 @@ internal static class MerchantRestockPrediction
         return entry switch
         {
             MerchantCardEntry cardEntry => PredictCard(context, cardEntry, inventory),
-            MerchantPotionEntry potionEntry => PredictPotion(context, potionEntry, inventory),
+            MerchantPotionEntry potionEntry => PredictPotion(context, potionEntry),
             MerchantRelicEntry relicEntry => PredictRelic(context, relicEntry, inventory),
             _ => []
         };
@@ -133,24 +133,24 @@ internal static class MerchantRestockPrediction
     }
 
     // Keep the fallback independent of Runtime's inventory copy and mutable slot updates.
-    private static IReadOnlyList<IHoverTip> PredictPotion(
-        RunPredictionContext context,
-        MerchantPotionEntry entry,
-        MerchantInventory inventory)
+    private static IReadOnlyList<IHoverTip> PredictPotion(RunPredictionContext context, MerchantPotionEntry entry)
     {
-        _ = inventory;
         if (!CanProcurePotion(entry))
         {
             return [];
         }
 
-        // Mirrors MerchantPotionEntry.RestockAfterPurchase. Vanilla computes a current-inventory blacklist but
-        // accidentally passes an empty blacklist to FillSlot, so duplicate potions remain possible.
-        var potion = PotionFactoryMirrors.CreateRandomPotionOutOfCombat(context.Player, context.Rng.Shops, []);
+        // This retry makes a single decision, so fresh providers can be scoped to the offer.
+        var offer = MerchantPotionEntryMirrors.CreateRestockOffer(
+            entry,
+            context.Rng.Shops,
+            PredictionApi.CreateRunProviders(context.RunState));
+        if (offer is not var (potion, price))
+        {
+            return [];
+        }
 
-        var cost = MerchantPotionEntry.GetCost(potion.Rarity);
-        cost = (int)Mathf.Round(cost * context.Rng.Shops.NextFloat(0.95f, 1.05f));
-        cost = (int)HookMirrors.ModifyMerchantPrice(context.RunState, context.Player, entry, cost);
+        var cost = (int)HookMirrors.ModifyMerchantPrice(context.RunState, context.Player, entry, price);
         return CreatePotionTips(potion, cost);
     }
 
@@ -162,7 +162,13 @@ internal static class MerchantRestockPrediction
             return [];
         }
 
-        var potion = MerchantPotionEntryMirrors.RestockAfterPurchase(entry);
+        var potion = MerchantPotionEntryMirrors.RestockAfterPurchase(context, entry);
+        if (potion == null)
+        {
+            // A provider veto is a completed prediction. Recording a Runtime risk would retry the decision.
+            return [];
+        }
+
         var cost = (int)HookMirrors.ModifyMerchantPrice(context.RunState, entry.Player, entry, entry._cost);
         return CreatePotionTips(potion, cost);
     }

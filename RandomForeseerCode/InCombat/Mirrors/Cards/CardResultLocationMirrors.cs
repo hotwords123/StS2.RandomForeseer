@@ -92,22 +92,24 @@ internal static class CardResultLocationMirrors
         return result;
     }
 
-    private static CardLocation HandleTheBall(TheBall _, CardResultLocationMirrorContext context)
+    private static CardLocation HandleTheBall(TheBall preview, CardResultLocationMirrorContext context)
     {
         var result = context.BaseResult;
-        var owner = context.PreviewCard.Owner;
+        var owner = preview.Owner;
         var teammates = context.State.GetTeammatesOf(owner.Creature)
             .Where(creature =>
                 context.State.GetCreature(creature).IsAlive &&
                 creature.IsPlayer &&
                 creature.Player != owner)
-            .ToList();
-        if (teammates.Count == 0)
+            .ToArray();
+
+        // After a transfer, the card in the trace can still belong to the previous player.
+        if (context.Simulator.SelectRandomTarget(teammates, preview)?.Player is not { } recipient)
         {
             return result;
         }
 
-        result.player = context.Rng.CombatTargets.NextItem(teammates)!.Player!;
+        result.player = recipient;
         if (result.pileType is PileType.Discard)
         {
             result.pileType = PileType.Draw;

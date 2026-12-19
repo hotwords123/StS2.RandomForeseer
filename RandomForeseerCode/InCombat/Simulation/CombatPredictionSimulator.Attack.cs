@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Models;
+using RandomForeseer.Api;
 using RandomForeseer.Common;
 using RandomForeseer.InCombat.Mirrors;
 
@@ -178,15 +179,18 @@ internal sealed partial class CombatPredictionSimulator
             }
         }
 
-        return SelectRandomTarget(validTargets);
+        return SelectRandomTarget(validTargets, attackCommand.ModelSource);
     }
 
-    /// <summary>Selects a target using the combat-target RNG when prediction settings permit the choice.</summary>
-    public Creature? SelectRandomTarget(IReadOnlyList<Creature> candidates) =>
-        SelectRandomTarget(candidates, out _);
+    /// <summary>Uses the current mirror as the source unless a command supplies its own model.</summary>
+    public Creature? SelectRandomTarget(IReadOnlyList<Creature> candidates, AbstractModel? source = null) =>
+        SelectRandomTarget(candidates, out _, source);
 
-    /// <summary>Distinguishes a target omitted by the settings from an empty candidate list.</summary>
-    public Creature? SelectRandomTarget(IReadOnlyList<Creature> candidates, out bool omitted)
+    /// <summary>Distinguishes a skipped effect from an empty list so callers do not reroll the target.</summary>
+    public Creature? SelectRandomTarget(
+        IReadOnlyList<Creature> candidates,
+        out bool omitted,
+        AbstractModel? source = null)
     {
         omitted = candidates.Count > 1 && OmitRandomTargetEffects;
         if (omitted)
@@ -195,7 +199,32 @@ internal sealed partial class CombatPredictionSimulator
             return null;
         }
 
+        if (_decisionProviders != null && candidates.Count > 0 && (source ?? GetTargetSource()) is { } model)
+        {
+            var decision = _decisionProviders.Invoke(
+                new RandomTargetContext(model, candidates),
+                static (provider, context) => provider.PickTarget(context));
+
+            switch (decision.Kind)
+            {
+                case DecisionKind.Handled:
+                    return decision.Value;
+
+                case DecisionKind.Unsupported:
+                    omitted = true;
+                    History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+                    return null;
+            }
+        }
+
         return Rng.CombatTargets.NextItem(candidates);
+    }
+
+    private AbstractModel? GetTargetSource()
+    {
+        // Card traces identify the original for history ownership. Providers need the current preview.
+        var source = CurrentFrame?.Source;
+        return source is CardModel card ? State.FindCard(card)?.Preview ?? card : source;
     }
 
     private decimal GetAttackDamageAmount(
@@ -203,7 +232,7 @@ internal sealed partial class CombatPredictionSimulator
         PredictedCard? cardSource,
         Creature? singleTarget)
     {
-        if (attackCommand._calculatedDamageVar is {} calculatedDamageVar)
+        if (attackCommand._calculatedDamageVar is { } calculatedDamageVar)
         {
             ArgumentNullException.ThrowIfNull(cardSource);
             return calculatedDamageVar.InvokeCalculate(this, cardSource, singleTarget);
