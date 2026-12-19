@@ -13,6 +13,13 @@ public enum DecisionKind
     Unsupported
 }
 
+/// <summary>Creates decisions with the result type inferred from the supplied value.</summary>
+public static class Decision
+{
+    /// <inheritdoc cref="DecisionKind.Handled"/>
+    public static Decision<T> Handled<T>(T value) => Decision<T>.Handled(value);
+}
+
 /// <summary>A provider's decision and optional value. The default is <see cref="NotHandled"/>.</summary>
 public readonly struct Decision<T>
 {
