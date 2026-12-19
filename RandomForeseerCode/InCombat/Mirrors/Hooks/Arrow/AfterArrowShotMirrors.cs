@@ -45,12 +45,9 @@ internal static class AfterArrowShotMirrors
             return;
         }
 
-        foreach (var teammate in context.State.GetTeammatesOf(power.Owner))
+        foreach (var teammate in context.State.GetLivingPlayerTeammates(power.Owner, includeSelf: false))
         {
-            if (teammate.IsPlayer && teammate != power.Owner && context.State.GetCreature(teammate).IsAlive)
-            {
-                context.Simulator.GainBlock(teammate, context.State.GetPowerAmount(power), ValueProp.Unpowered);
-            }
+            context.Simulator.GainBlock(teammate, context.State.GetPowerAmount(power), ValueProp.Unpowered);
         }
     }
 

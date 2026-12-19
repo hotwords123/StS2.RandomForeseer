@@ -55,12 +55,7 @@ internal static class AfterBlockGainedMirrors
             return;
         }
 
-        var teammates = context.CombatState.GetTeammatesOf(power.Owner)
-            .Where(creature =>
-                creature.IsPlayer &&
-                context.State.GetCreature(creature).IsAlive &&
-                creature != power.Owner)
-            .ToList();
+        var teammates = context.State.GetLivingPlayerTeammates(power.Owner, includeSelf: false).ToArray();
 
         state.HasAlreadyBeenGivenBlock = true;
         try

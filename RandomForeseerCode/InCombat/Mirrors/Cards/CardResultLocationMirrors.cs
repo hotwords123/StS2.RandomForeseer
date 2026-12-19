@@ -95,13 +95,7 @@ internal static class CardResultLocationMirrors
     private static CardLocation HandleTheBall(TheBall preview, CardResultLocationMirrorContext context)
     {
         var result = context.BaseResult;
-        var owner = preview.Owner;
-        var teammates = context.State.GetTeammatesOf(owner.Creature)
-            .Where(creature =>
-                context.State.GetCreature(creature).IsAlive &&
-                creature.IsPlayer &&
-                creature.Player != owner)
-            .ToArray();
+        var teammates = context.State.GetLivingPlayerTeammates(preview.Owner.Creature, includeSelf: false).ToArray();
 
         // After a transfer, the card in the trace can still belong to the previous player.
         if (context.Simulator.SelectRandomTarget(teammates, preview)?.Player is not { } recipient)

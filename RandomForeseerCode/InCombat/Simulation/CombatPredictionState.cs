@@ -75,6 +75,12 @@ internal sealed partial class CombatPredictionState(CombatPredictionSimulator si
     public IReadOnlyList<Creature> GetTeammatesOf(Creature creature) =>
         [.. ExcludeRemoved(CombatState.GetTeammatesOf(creature))];
 
+    /// <summary>Returns living player creatures on the source's side in combat order.</summary>
+    /// <remarks>Team membership is captured on entry. Each creature's life is checked during enumeration.</remarks>
+    public IEnumerable<Creature> GetLivingPlayerTeammates(Creature source, bool includeSelf) =>
+        GetTeammatesOf(source).Where(creature =>
+            creature.IsPlayer && (includeSelf || creature != source) && GetCreature(creature).IsAlive);
+
     public IReadOnlyList<Creature> GetCreaturesOnSide(CombatSide side) =>
         [.. ExcludeRemoved(CombatState.GetCreaturesOnSide(side))];
 
