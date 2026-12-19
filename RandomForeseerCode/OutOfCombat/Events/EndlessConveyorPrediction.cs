@@ -23,7 +23,7 @@ internal static class EndlessConveyorPrediction
                     card => card.IsUpgradable,
                     endlessConveyor.Rng.Clone()).ToPredictionHoverTips()],
             "ENDLESS_CONVEYOR.pages.ALL.options.FRIED_EEL" =>
-                [.. CardRewardPrediction.PredictCards(
+                [.. CardRewardPrediction.PredictStandalone(
                     player,
                     1,
                     CardCreationOptions.ForNonCombatWithDefaultOdds([ModelDb.CardPool<ColorlessCardPool>()])).ToPredictionHoverTips()],

@@ -15,12 +15,12 @@ internal static class InfestedAutomatonPrediction
         return option.TextKey switch
         {
             "INFESTED_AUTOMATON.pages.INITIAL.options.STUDY" =>
-                [.. CardRewardPrediction.PredictCards(
+                [.. CardRewardPrediction.PredictStandalone(
                     player,
                     1,
                     CardCreationOptions.ForNonCombatWithDefaultOdds([player.Character.CardPool], card => card.Type == CardType.Power)).ToPredictionHoverTips()],
             "INFESTED_AUTOMATON.pages.INITIAL.options.TOUCH_CORE" =>
-                [.. CardRewardPrediction.PredictCards(
+                [.. CardRewardPrediction.PredictStandalone(
                     player,
                     1,
                     CardCreationOptions.ForNonCombatWithDefaultOdds(

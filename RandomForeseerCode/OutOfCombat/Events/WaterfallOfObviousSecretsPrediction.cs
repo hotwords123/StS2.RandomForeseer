@@ -35,6 +35,6 @@ internal static class WaterfallOfObviousSecretsPrediction
             .WithFlags(CardCreationFlags.NoUpgradeRoll);
 
         // Mirrors the event's direct CardFactory.CreateForReward call without adding IsCardReward.
-        return [.. CardRewardPrediction.PredictCards(player, 1, options).ToPredictionHoverTips()];
+        return [.. CardRewardPrediction.PredictStandalone(player, 1, options).ToPredictionHoverTips()];
     }
 }

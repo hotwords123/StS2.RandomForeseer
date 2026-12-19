@@ -1,5 +1,6 @@
 using System.Reflection;
 using MegaCrit.Sts2.Core.Entities.Merchant;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Rewards;
@@ -34,6 +35,35 @@ internal sealed class RunContext : RuntimeContext
     /// <summary>See <see cref="IRunState.IterateHookListeners"/> outside combat.</summary>
     public IEnumerable<AbstractModel> IterateHookListeners() =>
         CompatibilityUtils.FilterHookListeners(RunState.IterateHookListeners(null));
+
+    /// <summary>Mirrors <see cref="ICardScope.CreateCard{T}(Player)"/>.</summary>
+    public T CreateCard<T>(Player owner) where T : CardModel =>
+        (T)CreateCard(ModelDb.Card<T>(), owner);
+
+    /// <summary>Mirrors <see cref="ICardScope.CreateCard(CardModel, Player)"/>.</summary>
+    public CardModel CreateCard(CardModel canonicalCard, Player owner)
+    {
+        if (owner.RunState != RunState)
+        {
+            throw Unsupported("Card owner belongs to another run.");
+        }
+
+        var card = canonicalCard.ToMutable();
+        RunState.AddCard(card, owner);
+        // CardModel.AfterCreated is not mirrored. Current predictions do not depend on it.
+        return card;
+    }
+
+    /// <summary>Mirrors <see cref="ICardScope.CloneCard"/>.</summary>
+    public CardModel CloneCard(CardModel mutableCard)
+    {
+        if (mutableCard.RunState != RunState)
+        {
+            throw Unsupported("Cannot clone a card from another run.");
+        }
+
+        return RunState.CloneCard(mutableCard);
+    }
 
     /// <summary>Copies the original merchant inventory into the same graph as its player.</summary>
     /// <remarks>
