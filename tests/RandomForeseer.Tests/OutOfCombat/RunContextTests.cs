@@ -6,8 +6,11 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Acts;
+using MegaCrit.Sts2.Core.Models.CardPools;
+using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Characters;
 using MegaCrit.Sts2.Core.Models.Encounters;
+using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Rooms;
@@ -16,13 +19,14 @@ using MegaCrit.Sts2.Core.Unlocks;
 using RandomForeseer.Common;
 using RandomForeseer.OutOfCombat;
 using RandomForeseer.Runtime.Run;
+using RandomForeseer.Runtime.Run.Mirrors;
 using RandomForeseer.Tests.Infrastructure;
 
 namespace RandomForeseer.Tests.OutOfCombat;
 
 /// <summary>
-/// Verifies shared progress across <see cref="RunContext"/> roots and whole-attempt fallback in
-/// <see cref="RunPrediction"/>.
+/// Verifies shared progress across <see cref="RunContext"/> roots, isolated relic consumption in
+/// <see cref="RewardsCmdMirrors.OfferCustom"/>, and whole-attempt fallback in <see cref="RunPrediction"/>.
 /// </summary>
 /// <remarks>Uses real run and offer data without starting a network session or opening selection screens.</remarks>
 [Collection(GameTestCollection.Name)]
@@ -78,6 +82,29 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         Assert.Equal(expected.NextUnsignedLong(), copied.RerollOptions.RngOverride!.NextUnsignedLong());
         Assert.Equal(expected.NextUnsignedLong(), context.CopyRng(rng).NextUnsignedLong());
         Assert.Equal(new Rng(42).NextUnsignedLong(), rng.NextUnsignedLong());
+    }
+
+    [Fact]
+    public void CustomRewardsConsumeTheLastUpgradeOnlyOnTheCopy()
+    {
+        var (run, player) = CreateRun();
+        ModelDb.Inject(typeof(Anger));
+        ModelDb.Inject(typeof(MockCardPool));
+        ModelDb.Inject(typeof(SilverCrucible));
+        var crucible = (SilverCrucible)ModelDb.Relic<SilverCrucible>().ToMutable();
+        player.AddRelicInternal(crucible, silent: true);
+        crucible.TimesUsed = crucible.DynamicVars.Cards.IntValue - 1;
+
+        using var context = new RunContext(run);
+        var copy = context.GetClone(player);
+        var pool = MockCardPool.Create(ModelDb.Card<Anger>());
+        CardReward Offer() =>
+            CardRewardMirrors.Create(context, CardCreationOptions.ForNonCombatWithUniformOdds([pool]), 1, copy);
+
+        var page = RewardsCmdMirrors.OfferCustom(context, copy, [Offer(), Offer()]).Cast<CardReward>();
+
+        Assert.Equal([true, false], page.Select(reward => Assert.Single(reward.Cards).IsUpgraded));
+        Assert.Equal(1, crucible.DisplayAmount);
     }
 
     [Theory]
