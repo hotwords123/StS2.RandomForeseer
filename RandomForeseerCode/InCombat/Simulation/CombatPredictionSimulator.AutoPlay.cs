@@ -126,11 +126,7 @@ internal sealed partial class CombatPredictionSimulator
         var candidates = preview.TargetType switch
         {
             TargetType.AnyEnemy => State.HittableEnemies,
-            TargetType.AnyAlly =>
-            [
-                .. State.Allies.Where(ally =>
-                    ally.IsPlayer && ally != preview.Owner.Creature && State.GetCreature(ally).IsAlive)
-            ],
+            TargetType.AnyAlly => [.. State.GetLivingPlayerTeammates(preview.Owner.Creature, includeSelf: false)],
             _ => null
         };
         if (candidates == null)

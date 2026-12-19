@@ -155,12 +155,9 @@ internal static class AfterDeathMirrors
             return;
         }
 
-        foreach (var teammate in context.State.GetTeammatesOf(power.Owner))
+        foreach (var teammate in context.State.GetLivingPlayerTeammates(power.Owner, includeSelf: true))
         {
-            if (teammate.Player is { } player && context.State.GetCreature(teammate).IsAlive)
-            {
-                context.Simulator.GainEnergy(player, context.State.GetPowerAmount(power));
-            }
+            context.Simulator.GainEnergy(teammate.Player!, context.State.GetPowerAmount(power));
         }
     }
 

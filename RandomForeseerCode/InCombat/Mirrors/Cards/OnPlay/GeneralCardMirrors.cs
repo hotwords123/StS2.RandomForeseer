@@ -160,9 +160,7 @@ internal static class GeneralCardMirrors
                 break;
 
             case TargetType.AllAllies:
-                var allies = context.CombatState.GetTeammatesOf(card.Owner.Creature)
-                    .Where(creature => creature.IsPlayer && context.State.GetCreature(creature).IsAlive);
-                foreach (var ally in allies)
+                foreach (var ally in context.State.GetLivingPlayerTeammates(card.Owner.Creature, includeSelf: true))
                 {
                     blockAction(ally);
                 }

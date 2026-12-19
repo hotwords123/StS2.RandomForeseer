@@ -116,16 +116,13 @@ internal static class PowerAppliedMirrors
     private static void HandleTankPower(TankPower power, PowerAppliedMirrorContext context)
     {
         var owner = power.Owner;
-        foreach (var teammate in context.State.GetTeammatesOf(owner))
+        foreach (var teammate in context.State.GetLivingPlayerTeammates(owner, includeSelf: false))
         {
-            if (teammate != owner && teammate.IsPlayer && context.State.GetCreature(teammate).IsAlive)
-            {
-                context.Simulator.ApplyPower<GuardedPower>(
-                    teammate,
-                    context.State.GetPowerAmount(power),
-                    owner,
-                    cardSource: null);
-            }
+            context.Simulator.ApplyPower<GuardedPower>(
+                teammate,
+                context.State.GetPowerAmount(power),
+                owner,
+                cardSource: null);
         }
     }
 
