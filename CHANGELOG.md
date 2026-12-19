@@ -4,6 +4,9 @@
 
 ### fix
 
+- 关闭“预测随机目标效果”后，若有多名可选盟友，战斗预测会跳过自动出牌和魔球转交时的随机盟友选择。<br>
+  With “Predict random targeting” disabled, combat previews now skip random ally selection for auto-play and The Ball when multiple allies are eligible.
+
 - 拥有添水时，商店不再显示药水补货预测。<br>
   Potion restock previews no longer appear at the merchant while you have Sozu.
 

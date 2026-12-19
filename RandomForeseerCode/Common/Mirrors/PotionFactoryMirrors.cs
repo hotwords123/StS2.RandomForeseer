@@ -25,7 +25,13 @@ internal static class PotionFactoryMirrors
     public static PotionModel CreateRandomPotionOutOfCombat(
         Player player,
         Rng rng,
-        IEnumerable<PotionModel>? blacklist = null)
+        IEnumerable<PotionModel>? blacklist = null) =>
+        DrawByRarity(GetOutOfCombatOptions(player, blacklist), rng);
+
+    /// <summary>Mirrors candidate filtering in <see cref="PotionFactory.CreateRandomPotionsOutOfCombat"/>.</summary>
+    public static IReadOnlyList<PotionModel> GetOutOfCombatOptions(
+        Player player,
+        IEnumerable<PotionModel>? blacklist)
     {
         var options = GetPotionOptions(player);
         if (blacklist != null)
@@ -34,7 +40,7 @@ internal static class PotionFactoryMirrors
             options = options.Except(blacklist);
         }
 
-        return DrawByRarity([.. options], rng);
+        return [.. options];
     }
 
     /// <summary>Mirrors <see cref="PotionFactory.CreateRandomPotionsOutOfCombat"/> for one batch.</summary>
@@ -70,7 +76,7 @@ internal static class PotionFactoryMirrors
             .Concat(ModelDb.PotionPool<SharedPotionPool>().GetUnlockedPotions(player.UnlockState));
 
     /// <summary>Mirrors one draw in <see cref="PotionFactory.CreateRandomPotions"/>.</summary>
-    private static PotionModel DrawByRarity(IReadOnlyList<PotionModel> options, Rng rng)
+    public static PotionModel DrawByRarity(IReadOnlyList<PotionModel> options, Rng rng)
     {
         var rarity = rng.NextFloat() switch
         {

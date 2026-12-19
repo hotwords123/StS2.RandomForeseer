@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Runs;
+using RandomForeseer.Api;
 using RandomForeseer.Common;
 
 namespace RandomForeseer.Runtime.Run;
@@ -17,6 +18,8 @@ internal sealed class RunContext : RuntimeContext
 {
     public override IRunState RunState { get; }
 
+    public DecisionProviders<RunDecisionProvider>? DecisionProviders { get; }
+
     /// <summary>The first reason to discard this attempt, even if a mirror returned its default result.</summary>
     public RunPredictionRisk? FirstRisk { get; private set; }
 
@@ -25,6 +28,7 @@ internal sealed class RunContext : RuntimeContext
         ArgumentNullException.ThrowIfNull(source);
 
         RunState = Copy(source, "$run");
+        DecisionProviders = PredictionApi.CreateRunProviders(source);
     }
 
     /// <summary>Copies the original merchant inventory into the same graph as its player.</summary>

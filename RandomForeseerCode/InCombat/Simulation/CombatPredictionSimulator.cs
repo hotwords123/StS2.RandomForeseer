@@ -1,5 +1,6 @@
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Models;
+using RandomForeseer.Api;
 using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
 using RandomForeseer.InCombat.Mirrors;
@@ -9,6 +10,7 @@ namespace RandomForeseer.InCombat.Simulation;
 internal sealed partial class CombatPredictionSimulator
 {
     private readonly PredictionTrace _trace = new();
+    private readonly DecisionProviders<CombatDecisionProvider>? _decisionProviders;
 
     public CombatPredictionState State { get; }
 
@@ -51,6 +53,7 @@ internal sealed partial class CombatPredictionSimulator
         State = new CombatPredictionState(this, combatState);
         Rng = CombatPredictionRngSet.From(combatState.RunState.Rng);
         History = new CombatPredictionHistory(this);
+        _decisionProviders = PredictionApi.CreateCombatProviders(combatState);
     }
 
     /// <summary>

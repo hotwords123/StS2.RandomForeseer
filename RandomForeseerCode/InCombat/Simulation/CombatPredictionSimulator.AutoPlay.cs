@@ -117,19 +117,29 @@ internal sealed partial class CombatPredictionSimulator
     // Mirrors the logic in CardCmd.AutoPlay for resolving a target when none is provided.
     private bool TryResolveAutoPlayTarget(PredictedCard card, ref Creature? target)
     {
-        switch (card.Preview.TargetType)
+        if (target != null)
         {
-            case TargetType.AnyEnemy:
-                target ??= SelectRandomTarget(State.HittableEnemies);
-                return target != null;
-
-            case TargetType.AnyAlly:
-                target ??= Rng.CombatTargets.NextItem(State.Allies.Where(ally =>
-                    ally.IsPlayer && ally != card.Preview.Owner.Creature && State.GetCreature(ally).IsAlive));
-                return target != null;
-
-            default:
-                return true;
+            return true;
         }
+
+        var preview = card.Preview;
+        var candidates = preview.TargetType switch
+        {
+            TargetType.AnyEnemy => State.HittableEnemies,
+            TargetType.AnyAlly =>
+            [
+                .. State.Allies.Where(ally =>
+                    ally.IsPlayer && ally != preview.Owner.Creature && State.GetCreature(ally).IsAlive)
+            ],
+            _ => null
+        };
+        if (candidates == null)
+        {
+            return true;
+        }
+
+        // Targeting precedes OnPlayWrapper, so the current trace still belongs to the caller.
+        target = SelectRandomTarget(candidates, preview);
+        return target != null;
     }
 }
