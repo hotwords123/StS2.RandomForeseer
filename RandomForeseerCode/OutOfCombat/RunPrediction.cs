@@ -5,7 +5,7 @@ using RandomForeseer.Telemetry;
 
 namespace RandomForeseer.OutOfCombat;
 
-/// <summary>Runs one complete prediction on a copy and rejects partial or risky results.</summary>
+/// <summary>Returns completed predictions, including those with recorded risks. Only failures trigger fallback.</summary>
 internal static class RunPrediction
 {
     /// <remarks>
@@ -23,17 +23,8 @@ internal static class RunPrediction
         try
         {
             using var context = new RunContext(source);
-            var prediction = predict(context);
-            if (context.FirstRisk is not { } risk)
-            {
-                result = prediction;
-                return true;
-            }
-
-            var location = risk.Method is { } method
-                ? $" at {risk.Trace?.Source.GetType() ?? method.DeclaringType}.{method.Name}"
-                : string.Empty;
-            Entry.Logger.Warn($"Runtime {subsystem}/{operation} fell back due to {risk.Reason}{location} {risk.Detail}");
+            result = predict(context);
+            return true;
         }
         catch (Exception ex)
         {

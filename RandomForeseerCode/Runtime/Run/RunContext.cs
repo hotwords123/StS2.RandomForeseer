@@ -20,7 +20,7 @@ internal sealed class RunContext : RuntimeContext
 
     public DecisionProviders<RunDecisionProvider>? DecisionProviders { get; }
 
-    /// <summary>The first reason to discard this attempt, even if a mirror returned its default result.</summary>
+    /// <summary>The first known limitation of this prediction, retained even when execution succeeds.</summary>
     public RunPredictionRisk? FirstRisk { get; private set; }
 
     public RunContext(IRunState source)
@@ -30,6 +30,10 @@ internal sealed class RunContext : RuntimeContext
         RunState = Copy(source, "$run");
         DecisionProviders = PredictionApi.CreateRunProviders(source);
     }
+
+    /// <summary>See <see cref="IRunState.IterateHookListeners"/> outside combat.</summary>
+    public IEnumerable<AbstractModel> IterateHookListeners() =>
+        CompatibilityUtils.FilterHookListeners(RunState.IterateHookListeners(null));
 
     /// <summary>Copies the original merchant inventory into the same graph as its player.</summary>
     /// <remarks>

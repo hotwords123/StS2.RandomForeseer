@@ -83,7 +83,7 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void RiskOrExceptionDiscardsPartialResultsBeforeFallback(bool throws)
+    public void CompletedPredictionsSurviveRisksButExceptionsTriggerFallback(bool throws)
     {
         var (run, player) = CreateRun();
         var success = RunPrediction.TryWithRuntime(
@@ -104,8 +104,8 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
             },
             out var result);
 
-        Assert.False(success);
-        Assert.Null(result);
+        Assert.Equal(!throws, success);
+        Assert.Equal(throws ? null : 0, result?.Gold);
         Assert.Equal(99, player.Gold);
     }
 
