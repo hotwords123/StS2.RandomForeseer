@@ -3,8 +3,10 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.Models.Events;
+using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.HoverTips;
+using RandomForeseer.Runtime.Run.Mirrors;
 
 namespace RandomForeseer.OutOfCombat.Events;
 
@@ -28,12 +30,25 @@ internal static class BrainLeechPrediction
 
     private static IReadOnlyList<IReadOnlyList<CardModel>> PredictRip(BrainLeech brainLeech)
     {
-        var offers = Enumerable.Range(0, brainLeech.DynamicVars["RewardCount"].IntValue)
-            .Select(_ => CardCreationOptions.ForNonCombatWithDefaultOdds([ModelDb.CardPool<ColorlessCardPool>()])
-                .WithFlags(CardCreationFlags.NoRarityModification |
-                           CardCreationFlags.NoCardPoolModifications |
-                           CardCreationFlags.IsCardReward))
-            .ToArray();
-        return CardRewardPrediction.PredictSequence(brainLeech.Owner!, 3, offers);
+        var player = brainLeech.Owner!;
+        var count = brainLeech.DynamicVars["RewardCount"].IntValue;
+        return CardRewardPrediction.PredictCustom(
+            player,
+            (context, copy) =>
+            {
+                List<Reward> rewards = [];
+                for (var i = 0; i < count; i++)
+                {
+                    var reward = CardRewardMirrors.Create(context, CreateOptions(), 3, copy);
+                    rewards.AddRange(RewardsCmdMirrors.OfferCustom(context, copy, [reward]));
+                }
+
+                return rewards;
+            },
+            () => OutOfCombatPredictionUtils.PredictCardRewardBundles(player, count, 3, CreateOptions));
+
+        static CardCreationOptions CreateOptions() =>
+            CardCreationOptions.ForNonCombatWithDefaultOdds([ModelDb.CardPool<ColorlessCardPool>()])
+                .WithFlags(CardCreationFlags.NoRarityModification | CardCreationFlags.NoCardPoolModifications);
     }
 }

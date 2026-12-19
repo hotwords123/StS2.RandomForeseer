@@ -1,0 +1,28 @@
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Rewards;
+
+namespace RandomForeseer.Runtime.Run.Mirrors;
+
+/// <summary>Mirrors <see cref="RewardsCmd"/> through reward generation.</summary>
+internal static class RewardsCmdMirrors
+{
+    /// <summary>Mirrors <see cref="RewardsCmd.OfferCustom"/>.</summary>
+    /// <remarks>Supply prediction-owned rewards. Returns the displayed order before any player choices.</remarks>
+    public static List<Reward> OfferCustom(RunContext context, Player player, List<Reward> rewards)
+    {
+        if (player.RunState != context.RunState || rewards.Any(reward => reward.Player != player))
+        {
+            throw context.Unsupported("Custom rewards must belong to the prediction player.");
+        }
+
+        if (player.Creature.IsDead)
+        {
+            return [];
+        }
+
+        var set = new RewardsSet(player).WithCustomRewards(rewards);
+        RewardsSetMirrors.GenerateWithoutOffering(context, set);
+        return set.Rewards;
+    }
+}
