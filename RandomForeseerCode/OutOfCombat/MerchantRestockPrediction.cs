@@ -14,7 +14,6 @@ using RandomForeseer.HoverTips;
 using RandomForeseer.OutOfCombat.Mirrors;
 using RandomForeseer.Runtime.Run;
 using RandomForeseer.Runtime.Run.Mirrors;
-using RandomForeseer.Telemetry;
 
 namespace RandomForeseer.OutOfCombat;
 
@@ -58,20 +57,16 @@ internal static class MerchantRestockPrediction
             return false;
         }
 
-        try
-        {
-            using var context = new RunContext(entry.Player.RunState);
-            context.CopyMerchantInventory(inventory);
-
-            tips = PredictPotionWithRuntime(context, potionEntry);
-            return true;
-        }
-        catch (Exception ex)
-        {
-            Entry.Logger.Warn($"Runtime potion restock prediction failed. Falling back to original: {ex}");
-            ModTelemetry.CaptureException(ex, "merchant_restock", "predict_potion_with_runtime");
-            return false;
-        }
+        return RunPrediction.TryWithRuntime<IReadOnlyList<IHoverTip>>(
+            entry.Player.RunState,
+            "merchant_restock_prediction",
+            "predict_potion_with_runtime",
+            context =>
+            {
+                context.CopyMerchantInventory(inventory);
+                return PredictPotionWithRuntime(context, potionEntry);
+            },
+            out tips);
     }
 
     private static IReadOnlyList<IHoverTip> PredictCard(

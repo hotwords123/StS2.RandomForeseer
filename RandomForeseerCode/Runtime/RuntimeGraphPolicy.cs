@@ -2,6 +2,7 @@ using System.Reflection;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Rewards;
 using RandomForeseer.ObjectGraph.Policies;
 
 namespace RandomForeseer.Runtime;
@@ -18,12 +19,35 @@ internal static class RuntimeGraphPolicy
         fieldRules:
         [
             // Synchronous mirrors never resume live tasks or animations on the copied graph.
+            CommonGraphRules.ResetGodotObject,
+            CommonGraphRules.ResetGameExecutionContext,
             CommonGraphRules.ResetRuntimeExecutionState,
+            new("runtime.reward_services", IsRewardService, GraphFieldAction.Reset),
             new("runtime.act_cache", IsDerivedActCache, GraphFieldAction.Reset),
             new("runtime.owned_field", IsOwnedField, GraphFieldAction.CopyOwned)
         ],
         referenceFallback: GraphReferenceStrategy.Clone,
         valueFallback: GraphValueAction.Fields);
+
+    // Extra rewards can already be reachable through CombatRoom when copying the run.
+    // Keep the offer and its options, but leave selection, networking and presentation to the live game.
+    private static bool IsRewardService(FieldInfo field)
+    {
+        if (field.DeclaringType == typeof(CardReward))
+        {
+            return field.Name is nameof(CardReward._synchronizer) or
+                nameof(CardReward._selectorStack) or
+                nameof(CardReward._currentlyShownScreen);
+        }
+
+        // Reward buttons cache the displayed Godot icon on the potion offer itself.
+        if (field.DeclaringType == typeof(PotionReward))
+        {
+            return field.Name == nameof(PotionReward._icon);
+        }
+
+        return field.DeclaringType == typeof(RewardsSet) && field.Name == nameof(RewardsSet._synchronizer);
+    }
 
     // Room generation caches disposable LINQ iterators behind IEnumerable fields. The getters
     // rebuild them from AllEncounters without changing generated rooms or visit counters.

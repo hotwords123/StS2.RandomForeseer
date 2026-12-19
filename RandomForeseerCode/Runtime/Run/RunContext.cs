@@ -1,5 +1,8 @@
 using System.Reflection;
 using MegaCrit.Sts2.Core.Entities.Merchant;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Random;
+using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Common;
 
@@ -13,6 +16,9 @@ namespace RandomForeseer.Runtime.Run;
 internal sealed class RunContext : RuntimeContext
 {
     public override IRunState RunState { get; }
+
+    /// <summary>The first reason to discard this attempt, even if a mirror returned its default result.</summary>
+    public RunPredictionRisk? FirstRisk { get; private set; }
 
     public RunContext(IRunState source)
     {
@@ -35,11 +41,74 @@ internal sealed class RunContext : RuntimeContext
         return Copy(source, "$merchantInventory");
     }
 
+    /// <summary>Copies an offered relic with its rolled state. Each canonical offer starts a new mutable instance.</summary>
+    public RelicModel CopyRelicForPickup(RelicModel source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        if (!source.IsMutable)
+        {
+            return source.ToMutable();
+        }
+
+        if (source.Owner is { } owner)
+        {
+            _ = GetClone(owner);
+        }
+
+        return Copy(source, "$relic");
+    }
+
+    /// <summary>Resolves a source stream, including event RNGs held outside the run.</summary>
+    public Rng CopyRng(Rng source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        return Copy(source, "$rng");
+    }
+
+    /// <summary>Preserves shared RNG overrides and filter targets. Review filters for global access before use.</summary>
+    public CardCreationOptions CopyCardCreationOptions(CardCreationOptions source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        return Copy(source, "$cardCreationOptions");
+    }
+
+    /// <summary>Copies a reward page for cross-reward effects. Resolve its individual offers with <see cref="RuntimeContext.GetClone{T}"/>.</summary>
+    public RewardsSet CopyRewardsSet(RewardsSet source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        _ = GetClone(source.Player);
+        return Copy(source, "$rewardsSet");
+    }
+
+    /// <summary>Captures the offered cards and generation options for synchronous mirrors.</summary>
+    /// <remarks>
+    /// Selection services, UI and event subscriptions are omitted. Identify supported AfterGenerated
+    /// handlers on the original reward and mirror their effects separately.
+    /// </remarks>
+    public CardReward CopyCardReward(CardReward source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        _ = GetClone(source.Player);
+        return Copy(source, "$cardReward");
+    }
+
     protected override void RecordRiskCore(
         PredictionRiskReason reason,
         PredictionTraceFrame? trace,
         MethodInfo? method,
         string? detail)
     {
+        FirstRisk ??= new RunPredictionRisk(reason, trace, method, detail);
     }
 }
+
+internal sealed record RunPredictionRisk(
+    PredictionRiskReason Reason,
+    PredictionTraceFrame? Trace,
+    MethodInfo? Method,
+    string? Detail);
