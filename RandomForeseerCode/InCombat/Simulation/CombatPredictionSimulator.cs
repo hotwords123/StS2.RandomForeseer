@@ -93,6 +93,13 @@ internal sealed partial class CombatPredictionSimulator
         return _trace.Push(model, PredictionInvocation.ForMethod(method.BaseMethod));
     }
 
+    private AbstractModel? GetCurrentSource()
+    {
+        // Card traces identify the original for history ownership. Providers need the current preview.
+        var source = CurrentFrame?.Source;
+        return source is CardModel card ? State.FindCard(card)?.Preview ?? card : source;
+    }
+
     private bool IsCombatEnding()
     {
         if (!IsInProgress)

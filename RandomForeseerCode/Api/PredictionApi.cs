@@ -8,12 +8,14 @@ namespace RandomForeseer.Api;
 /// <remarks>
 /// <para>
 /// Register each factory once during mod initialization. Providers are consulted in registration
-/// order until one handles the decision or marks it unsupported.
+/// order until one handles the decision or marks it unsupported. Notifications reach all active
+/// providers in registration order, including providers skipped during the decision.
 /// </para>
 /// <para>
-/// Each prediction attempt calls a factory at most once, on demand, with the original game state
+/// A provider's first decision or notification calls its factory with the original game state
 /// borrowed read-only. Return a fresh provider holding private prediction state, or null to opt out
-/// of the entire attempt. A new prediction or backend retry starts with fresh providers.
+/// of the entire attempt. Each factory runs at most once per prediction attempt. A new prediction
+/// or backend retry starts with fresh providers.
 /// </para>
 /// </remarks>
 public static class PredictionApi

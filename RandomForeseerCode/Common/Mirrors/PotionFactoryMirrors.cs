@@ -14,6 +14,15 @@ namespace RandomForeseer.Common.Mirrors;
 /// </remarks>
 internal static class PotionFactoryMirrors
 {
+    /// <summary>Creates an isolated mutable instance for reward and shop previews.</summary>
+    public static PotionModel CreatePreview(PotionModel canonical)
+    {
+        // ToMutable can retain cached canonical variables. Formatting the tip writes energy icon prefixes.
+        var potion = canonical.ToMutable();
+        potion._dynamicVars = potion._dynamicVars?.Clone(potion);
+        return potion;
+    }
+
     /// <summary>Mirrors <see cref="PotionFactory.CreateRandomPotionInCombat"/>.</summary>
     public static PotionModel CreateRandomPotionInCombat(Player player, Rng rng)
     {
@@ -59,7 +68,7 @@ internal static class PotionFactoryMirrors
     }
 
     /// <summary>Events that choose directly from the unlocked pool skip the rarity roll.</summary>
-    public static PotionModel? ChooseUniformPotion(Player player, Rng rng, PotionRarity? rarity = null)
+    public static PotionModel[] GetUniformPotionOptions(Player player, PotionRarity? rarity = null)
     {
         var options = GetPotionOptions(player);
         if (rarity != null)
@@ -67,7 +76,7 @@ internal static class PotionFactoryMirrors
             options = options.Where(potion => potion.Rarity == rarity);
         }
 
-        return rng.NextItem(options);
+        return [.. options];
     }
 
     /// <summary>Mirrors <see cref="PotionFactory.GetPotionOptions"/>.</summary>

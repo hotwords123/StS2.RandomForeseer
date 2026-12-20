@@ -9,9 +9,8 @@ internal static class PotionCourierPrediction
 {
     public static IReadOnlyList<IHoverTip> GetHoverTips(PotionCourier potionCourier, EventOption option)
     {
-        var player = potionCourier.Owner!;
         return option.TextKey == "POTION_COURIER.pages.INITIAL.options.RANSACK"
-            ? OutOfCombatPredictionUtils.UniformPotionTips(player, PotionRarity.Uncommon)
+            ? OutOfCombatPredictionUtils.UniformPotionTips(potionCourier, PotionRarity.Uncommon)
             : [];
     }
 }
