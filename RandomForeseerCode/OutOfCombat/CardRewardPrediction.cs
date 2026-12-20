@@ -7,12 +7,9 @@ using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Odds;
 using MegaCrit.Sts2.Core.Random;
-using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Common;
 using RandomForeseer.OutOfCombat.Mirrors;
-using RandomForeseer.Runtime.Run;
-using RandomForeseer.Runtime.Run.Mirrors;
 
 namespace RandomForeseer.OutOfCombat;
 
@@ -23,44 +20,8 @@ internal static class CardRewardPrediction
     /// <summary>Predicts a direct call to <see cref="CardFactory.CreateForReward(Player, int, CardCreationOptions)"/>.</summary>
     public static IReadOnlyList<CardModel> PredictStandalone(Player player, int cardCount, CardCreationOptions options)
     {
-        if (RunPrediction.TryWithRuntime(
-                player.RunState,
-                "card_reward_prediction",
-                "create_for_reward",
-                context => CardFactoryMirrors.CreateForReward(
-                        context,
-                        context.GetClone(player),
-                        cardCount,
-                        context.CopyCardCreationOptions(options))
-                    .Select(result => result.Card)
-                    .ToArray(),
-                out var cards))
-        {
-            return cards;
-        }
-
-        var legacy = new RunPredictionContext(player);
-        return PredictCards(legacy, cardCount, CloneOptions(options, legacy.GetOrCloneRng));
-    }
-
-    /// <summary>Predicts all custom card reward pages of one choice, before any cards are taken or rerolled.</summary>
-    /// <remarks>Construct rewards and their options on the supplied player copy. Fallback restarts the entire choice.</remarks>
-    public static IReadOnlyList<IReadOnlyList<CardModel>> PredictCustom(
-        Player player,
-        Func<RunContext, Player, IEnumerable<Reward>> offer,
-        Func<IReadOnlyList<IReadOnlyList<CardModel>>> fallback)
-    {
-        return RunPrediction.TryWithRuntime(
-            player.RunState,
-            "card_reward_prediction",
-            "offer_custom",
-            context => offer(context, context.GetClone(player))
-                .OfType<CardReward>()
-                .Select(reward => reward.Cards.ToArray())
-                .ToArray(),
-            out var bundles)
-            ? bundles
-            : fallback();
+        var context = new RunPredictionContext(player);
+        return PredictCards(context, cardCount, CloneOptions(options, context.GetOrCloneRng));
     }
 
     // Convenience wrapper with freshly cloned prediction state; mirrors a standalone CardFactory.CreateForReward call.

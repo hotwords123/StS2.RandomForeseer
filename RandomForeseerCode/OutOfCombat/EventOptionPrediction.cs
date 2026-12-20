@@ -69,6 +69,7 @@ internal static class EventOptionPrediction
         return Registry.RegisteredTypes
             // Both mushroom options are event relics; their pickup effects use the common relic predictor.
             .Append(typeof(HungryForMushrooms))
+            .Union(Runtime.RuntimeEventOptionPrediction.RegisteredTypes)
             .Select(type => ModelDb.GetById<EventModel>(ModelDb.GetId(type)))
             .OrderBy(eventModel => eventModel.Id.Entry, StringComparer.Ordinal)
             .GroupBy(GetExclusiveAct)
@@ -152,6 +153,12 @@ internal static class EventOptionPrediction
         }
 
         var eventEnabled = settings.AllowsEventOptionPrediction(eventModel.Id.Entry);
+        if (eventEnabled && Runtime.RuntimeEventOptionPrediction.TryPredict(eventModel, option, out var runtimeTips))
+        {
+            return runtimeTips;
+        }
+
+        // Keep the complete original path together, including independent non-event relic previews.
         var tips = new List<IHoverTip>();
 
         var relic = option.Relic ?? eventModel switch

@@ -1,6 +1,7 @@
 using System.Reflection;
 using MegaCrit.Sts2.Core.Entities.Merchant;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Rewards;
@@ -77,6 +78,25 @@ internal sealed class RunContext : RuntimeContext
         // Require an existing player mapping before a new root can pull in an unrelated run.
         _ = GetClone(source.Player);
         return Copy(source, "$merchantInventory");
+    }
+
+    /// <summary>Copies an active event with its options, owner and current RNG progress.</summary>
+    /// <remarks>The event synchronizer holds the mutable event outside the run graph.</remarks>
+    public TEvent CopyEvent<TEvent>(TEvent source) where TEvent : EventModel
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        _ = GetClone(source.Owner ?? throw Unsupported("Event has no owner."));
+        return Copy(source, "$event");
+    }
+
+    /// <summary>Resolves a current option or copies a separate option supplied by the button.</summary>
+    /// <remarks>Use the copied choice data only. Live callbacks and hover tips are omitted.</remarks>
+    public EventOption CopyEventOption(EventOption source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        return Copy(source, "$eventOption");
     }
 
     /// <summary>Copies an offered relic with its rolled state. Each canonical offer starts a new mutable instance.</summary>
