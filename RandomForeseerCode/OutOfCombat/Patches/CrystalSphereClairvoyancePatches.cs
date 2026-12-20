@@ -1,7 +1,7 @@
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Nodes.Events.Custom.CrystalSphere;
-using RandomForeseer.Data;
+using RandomForeseer.Api;
 using RandomForeseer.Settings;
 using STS2RitsuLib.Settings;
 
@@ -35,9 +35,7 @@ internal static class CrystalSphereClairvoyancePatch
 
     private static void Refresh(NCrystalSphereMask mask, Color original)
     {
-        var settings = ModData.Settings;
-
-        mask.SelfModulate = settings.IsPredictionEnabled && settings.CrystalSphereClairvoyanceEnabled
+        mask.SelfModulate = PredictionApi.IsCrystalSphereClairvoyanceEnabled
             ? original with { A = MaskAlpha }
             : original;
     }

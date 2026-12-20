@@ -1,10 +1,11 @@
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Common;
+using RandomForeseer.Data;
 
 namespace RandomForeseer.Api;
 
-/// <summary>Registers decision providers for Random Foreseer predictions.</summary>
+/// <summary>Registers decision providers and exposes the current state of prediction features.</summary>
 /// <remarks>
 /// <para>
 /// Register each factory once during mod initialization. Providers are consulted in registration
@@ -22,6 +23,14 @@ public static class PredictionApi
 {
     private static readonly List<Func<CombatState, CombatDecisionProvider?>> CombatFactories = [];
     private static readonly List<Func<IRunState, RunDecisionProvider?>> RunFactories = [];
+
+    /// <summary>Whether Crystal Sphere clairvoyance is enabled for the current run.</summary>
+    /// <remarks>
+    /// Includes the singleplayer or multiplayer prediction toggle. Players can change either
+    /// setting while the board is open, so query this again before each interaction.
+    /// </remarks>
+    public static bool IsCrystalSphereClairvoyanceEnabled =>
+        ModData.Settings is { IsPredictionEnabled: true, CrystalSphereClairvoyanceEnabled: true };
 
     /// <summary>Registers a factory for combat predictions, including end-of-turn continuations.</summary>
     public static void RegisterCombatProvider(Func<CombatState, CombatDecisionProvider?> factory)
