@@ -1,5 +1,6 @@
-using HarmonyLib;
+using System.Runtime.CompilerServices;
 using MegaCrit.Sts2.Core.CardSelection;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Rewards;
@@ -11,11 +12,11 @@ namespace RandomForeseer.Runtime.Run.Mirrors;
 /// <summary>Mirrors <see cref="CardReward"/> for custom reward pages.</summary>
 internal static class CardRewardMirrors
 {
-    private static readonly AccessTools.FieldRef<CardReward, Action?> AfterGenerated =
-        AccessTools.FieldRefAccess<CardReward, Action?>(nameof(CardReward.AfterGenerated));
-
-    /// <summary>See <see cref="CardReward(CardCreationOptions, int, Player, PlayerChoiceSynchronizer, CardSelectorStack)"/>.</summary>
-    /// <remarks>Supply prediction-owned options. Only attach prediction-local AfterGenerated handlers.</remarks>
+    /// <summary>Mirrors <see cref="CardReward(CardCreationOptions, int, Player, PlayerChoiceSynchronizer, CardSelectorStack)"/>.</summary>
+    /// <remarks>
+    /// For generation only. Supply prediction-owned options and attach only prediction-local
+    /// <see cref="CardReward.AfterGenerated"/> handlers.
+    /// </remarks>
     public static CardReward Create(RunContext context, CardCreationOptions options, int cardCount, Player player)
     {
         if (player.RunState != context.RunState)
@@ -23,11 +24,16 @@ internal static class CardRewardMirrors
             throw context.Unsupported("Card rewards require a prediction player.");
         }
 
-        var reward = new CardReward(options, cardCount, player);
-        // Taking relics is outside generation. The native listener would bypass mirror dispatch.
-        player.RelicObtained -= reward.OnRelicObtained;
-        // A patched constructor may attach live handlers. Only run callbacks added by the prediction.
-        AfterGenerated(reward) = null;
+        // The constructor subscribes to RelicObtained and captures the live selection services.
+        var reward = (CardReward)RuntimeHelpers.GetUninitializedObject(typeof(CardReward));
+        RewardPlayer(reward) = player;
+        Cards(reward) = [];
+        CanSkip(reward) = true;
+        OptionCount(reward) = cardCount;
+        // WithFlags mutates the supplied options. Vanilla shares them across both rolls.
+        Options(reward) = options.WithFlags(CardCreationFlags.IsCardReward);
+        RerollOptions(reward) = reward.Options;
+
         return reward;
     }
 
@@ -53,8 +59,29 @@ internal static class CardRewardMirrors
             var cards = CardFactoryMirrors.CreateForReward(context, player, reward.OptionCount, options);
             reward._cards.AddRange(cards);
 
-            // Skip selection alternatives. Generation callbacks run before the page-wide hooks.
+            // Skip selection alternatives. Generation callbacks see the populated cards.
             AfterGenerated(reward)?.Invoke();
         }
     }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "<Player>k__BackingField")]
+    private static extern ref Player RewardPlayer(Reward reward);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = nameof(CardReward._cards))]
+    private static extern ref List<CardCreationResult> Cards(CardReward reward);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "<CanSkip>k__BackingField")]
+    private static extern ref bool CanSkip(CardReward reward);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "<OptionCount>k__BackingField")]
+    private static extern ref int OptionCount(CardReward reward);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "<Options>k__BackingField")]
+    private static extern ref CardCreationOptions Options(CardReward reward);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "<RerollOptions>k__BackingField")]
+    private static extern ref CardCreationOptions RerollOptions(CardReward reward);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = nameof(CardReward.AfterGenerated))]
+    private static extern ref Action? AfterGenerated(CardReward reward);
 }
