@@ -8,7 +8,7 @@ using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.Models.Events;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Runs;
-using RandomForeseer.HoverTips;
+using RandomForeseer.Common;
 using RandomForeseer.OutOfCombat.Events;
 using RandomForeseer.Runtime.Run;
 using RandomForeseer.Runtime.Run.Mirrors;
@@ -37,7 +37,16 @@ internal static class RuntimeEventOptionPrediction
             source.Owner!.RunState,
             "event_option_prediction",
             option.TextKey,
-            context => handler(context, context.CopyEvent(source), context.CopyEventOption(option)),
+            context =>
+            {
+                var eventModel = context.CopyEvent(source);
+                using (context.BeginAction(eventModel, PredictionActionKind.EventOption))
+                {
+                    handler(context, eventModel, context.CopyEventOption(option));
+                }
+
+                return RunPredictionProjector.Project(context.History);
+            },
             out tips);
     }
 
@@ -116,34 +125,31 @@ internal static class RuntimeEventOptionPrediction
         return registry;
     }
 
-    // Direct CardFactory calls do not add the IsCardReward flag.
-    private static IReadOnlyList<IHoverTip> CreateForReward(
+    // Record direct draws here. The same factory also runs inside reward pages and their hooks.
+    private static void CreateForReward(
         RunContext context,
         EventModel eventModel,
         int count,
         CardCreationOptions options)
     {
         var cards = CardFactoryMirrors.CreateForReward(context, eventModel.Owner!, count, options);
-        return [.. cards.Select(result => result.Card).ToPredictionHoverTips()];
+        context.Record(new CardsGenerated([.. cards.Select(result => result.Card)]));
     }
 
-    private static IReadOnlyList<IHoverTip> Rip(RunContext context, BrainLeech leech, EventOption _)
+    private static void Rip(RunContext context, BrainLeech leech, EventOption _)
     {
         var player = leech.Owner!;
         var count = leech.DynamicVars["RewardCount"].IntValue;
 
         // Each reward is offered on its own page before the next one is created.
-        List<Reward> rewards = [];
         for (var i = 0; i < count; i++)
         {
             var reward = CardRewardMirrors.Create(context, EventCardRewardOptions.BrainLeechRip(), 3, player);
-            rewards.AddRange(RewardsCmdMirrors.OfferCustom(context, player, [reward]));
+            RewardsCmdMirrors.OfferCustom(context, player, [reward]);
         }
-
-        return BundleTips(rewards);
     }
 
-    private static IReadOnlyList<IHoverTip> OfferPhilosopherRewards(
+    private static void OfferPhilosopherRewards(
         RunContext context,
         ColorfulPhilosophers philosophers,
         EventOption option)
@@ -156,18 +162,18 @@ internal static class RuntimeEventOptionPrediction
             rewards.Add(CardRewardMirrors.Create(context, options, count, player));
         }
 
-        return rewards.Count == 0 ? [] : BundleTips(RewardsCmdMirrors.OfferCustom(context, player, rewards));
+        if (rewards.Count > 0)
+        {
+            RewardsCmdMirrors.OfferCustom(context, player, rewards);
+        }
     }
 
-    private static IReadOnlyList<IHoverTip> Trade(
-        RunContext context,
-        TheFutureOfPotions future,
-        EventOption option)
+    private static void Trade(RunContext context, TheFutureOfPotions future, EventOption option)
     {
         var options = EventCardRewardOptions.PotionTrade(future, option);
         if (options == null)
         {
-            return [];
+            return;
         }
 
         var player = future.Owner!;
@@ -180,11 +186,10 @@ internal static class RuntimeEventOptionPrediction
             }
         };
 
-        var page = RewardsCmdMirrors.OfferCustom(context, player, [reward]);
-        return [.. page.OfType<CardReward>().SelectMany(r => r.Cards).ToPredictionHoverTips()];
+        RewardsCmdMirrors.OfferCustom(context, player, [reward]);
     }
 
-    private static IReadOnlyList<IHoverTip> NondescriptGuilty(RunContext context, Trial trial, EventOption _)
+    private static void NondescriptGuilty(RunContext context, Trial trial, EventOption _)
     {
         var player = trial.Owner!;
         List<Reward> rewards = [];
@@ -194,23 +199,15 @@ internal static class RuntimeEventOptionPrediction
             rewards.Add(CardRewardMirrors.Create(context, options, 3, player));
         }
 
-        return BundleTips(RewardsCmdMirrors.OfferCustom(context, player, rewards));
-    }
-
-    private static IReadOnlyList<IHoverTip> BundleTips(IEnumerable<Reward> rewards)
-    {
-        var bundles = rewards.OfType<CardReward>().Select(reward => reward.Cards.ToArray());
-        return [.. bundles.ToPredictionCardBundleHoverTips()];
+        RewardsCmdMirrors.OfferCustom(context, player, rewards);
     }
 }
 
 internal sealed class RuntimeEventPredictionRegistry
 {
-    /// <summary>The event and option belong to the context. Use the event's owner for simulation.</summary>
-    public delegate IReadOnlyList<IHoverTip> Handler<in TEvent>(
-        RunContext context,
-        TEvent eventModel,
-        EventOption option) where TEvent : EventModel;
+    /// <summary>Simulates a choice on the copied event and option. The entry point projects the resulting history.</summary>
+    public delegate void Handler<in TEvent>(RunContext context, TEvent eventModel, EventOption option)
+        where TEvent : EventModel;
 
     private readonly Dictionary<Type, List<Registration>> _registrations = [];
 

@@ -23,6 +23,13 @@ internal static class RewardsCmdMirrors
 
         var set = new RewardsSet(player).WithCustomRewards(rewards);
         RewardsSetMirrors.GenerateWithoutOffering(context, set);
+
+        // The page determines final display order after all generation callbacks have run.
+        foreach (var reward in set.Rewards.OfType<CardReward>())
+        {
+            context.Record(new CardRewardOffered([.. reward.Cards]));
+        }
+
         return set.Rewards;
     }
 }

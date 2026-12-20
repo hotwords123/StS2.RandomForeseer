@@ -1,0 +1,16 @@
+using MegaCrit.Sts2.Core.Models;
+using RandomForeseer.Common;
+
+namespace RandomForeseer.Runtime.Run;
+
+/// <summary>One occurrence and the active source chain at the time it was recorded.</summary>
+internal readonly record struct RunPredictionHistoryEntry(RunPredictionEvent Event, PredictionTraceFrame? Trace);
+
+internal abstract record RunPredictionEvent;
+
+/// <summary>Cards generated directly, before any selection or addition to the deck.</summary>
+internal sealed record CardsGenerated(IReadOnlyList<CardModel> Cards) : RunPredictionEvent;
+
+/// <summary>One offered set of card alternatives, in display order, before a player makes a choice.</summary>
+/// <remarks>The list captures membership. Its cards belong to the prediction and may still be mutable.</remarks>
+internal sealed record CardRewardOffered(IReadOnlyList<CardModel> Cards) : RunPredictionEvent;

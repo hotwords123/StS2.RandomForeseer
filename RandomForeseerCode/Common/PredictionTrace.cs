@@ -17,7 +17,10 @@ internal enum PredictionActionKind
     DynamicVariableCalculation,
 
     /// <summary>An attack inferred from the monster's current intent.</summary>
-    MonsterAttack
+    MonsterAttack,
+
+    /// <summary>Resolution of one out-of-combat event choice.</summary>
+    EventOption
 }
 
 /// <summary>Identifies either one mirrored model method or one higher-level prediction action.</summary>

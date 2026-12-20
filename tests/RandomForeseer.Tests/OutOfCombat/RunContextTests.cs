@@ -21,6 +21,8 @@ using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Unlocks;
 using RandomForeseer.Common;
+using RandomForeseer.HoverTips;
+using RandomForeseer.Runtime.Mirrors;
 using RandomForeseer.Runtime.Run;
 using RandomForeseer.Runtime.Run.Mirrors;
 using RandomForeseer.Tests.Infrastructure;
@@ -30,8 +32,9 @@ namespace RandomForeseer.Tests.OutOfCombat;
 using Runtime = RandomForeseer.OutOfCombat.Runtime;
 
 /// <summary>
-/// Verifies choice identity and shared RNG progress across <see cref="RunContext"/> roots, isolated relic consumption in
-/// <see cref="RewardsCmdMirrors.OfferCustom"/>, and whole-attempt fallback in <see cref="Runtime.RunPrediction"/>.
+/// Verifies choice identity and shared RNG progress across <see cref="RunContext"/> roots, reward isolation and
+/// history order through <see cref="Runtime.RunPredictionProjector"/>, unregistered overrides in
+/// <see cref="MethodMirrorRegistry{TDelegate}"/> and whole-attempt fallback in <see cref="Runtime.RunPrediction"/>.
 /// </summary>
 /// <remarks>Uses real run and offer data without starting a network session or opening selection screens.</remarks>
 [Collection(GameTestCollection.Name)]
@@ -146,6 +149,65 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
 
         Assert.Equal([true, false], page.Select(reward => Assert.Single(reward.Cards).IsUpgraded));
         Assert.Equal(1, crucible.DisplayAmount);
+    }
+
+    [Fact]
+    public void OfferedRewardsKeepTheirSourceAndProjectInOrderAcrossPages()
+    {
+        var (run, player) = CreateRun();
+        ModelDb.Inject(typeof(TheFutureOfPotions));
+        ModelDb.Inject(typeof(MockCardPool));
+        ModelDb.Inject(typeof(Anger));
+        ModelDb.Inject(typeof(PommelStrike));
+        using var context = new RunContext(run);
+        var copy = context.GetClone(player);
+        var source = ModelDb.Event<TheFutureOfPotions>().ToMutable();
+
+        void Offer(CardModel card)
+        {
+            var options = CardCreationOptions.ForNonCombatWithUniformOdds([MockCardPool.Create(card)]);
+            var reward = CardRewardMirrors.Create(context, options, 1, copy);
+            RewardsCmdMirrors.OfferCustom(context, copy, [reward]);
+        }
+
+        using (context.BeginAction(source, PredictionActionKind.EventOption))
+        {
+            Offer(ModelDb.Card<Anger>());
+        }
+        Offer(ModelDb.Card<PommelStrike>());
+
+        Assert.Same(source, context.History[0].Trace?.Source);
+        Assert.Null(context.History[1].Trace);
+
+        var bundles = Runtime.RunPredictionProjector.Project(context.History).Cast<PredictionCardBundleHoverTip>();
+        Assert.Equal(
+            [typeof(Anger), typeof(PommelStrike)],
+            bundles.Select(bundle => Assert.Single(bundle.Cards).GetType()));
+    }
+
+    [Fact]
+    public void RegisteredLookupExcludesOverridesResolvedByNormalDispatch()
+    {
+        var (run, _) = CreateRun();
+        ModelDb.Inject(typeof(OldCoin));
+        ModelDb.Inject(typeof(Whetstone));
+        ModelDb.Inject(typeof(SilverCrucible));
+        var relic = ModelDb.Relic<OldCoin>().ToMutable();
+        var registry = new MethodMirrorRegistry<Action<RelicModel, RunContext>>(
+            typeof(RelicModel).GetMethod(nameof(RelicModel.AfterObtained))!,
+            static (_, _) => { });
+        registry.Register<Whetstone>(static (Whetstone _) => { });
+        registry.RegisterIgnored<SilverCrucible>();
+
+        Assert.True(registry.TryGetRegisteredInvoker(ModelDb.Relic<Whetstone>(), out _));
+        Assert.True(registry.TryGetRegisteredInvoker(ModelDb.Relic<SilverCrucible>(), out _));
+        Assert.False(registry.TryGetRegisteredInvoker(relic, out _));
+
+        using var context = new RunContext(run);
+        registry.GetInvoker(relic)(relic, context);
+
+        Assert.Equal(PredictionRiskReason.MethodNotMirrored, context.FirstRisk?.Reason);
+        Assert.False(registry.TryGetRegisteredInvoker(relic, out _));
     }
 
     [Theory]
