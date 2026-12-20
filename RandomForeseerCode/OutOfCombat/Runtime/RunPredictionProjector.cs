@@ -1,0 +1,29 @@
+using MegaCrit.Sts2.Core.HoverTips;
+using RandomForeseer.HoverTips;
+using RandomForeseer.Runtime.Run;
+
+namespace RandomForeseer.OutOfCombat.Runtime;
+
+/// <summary>Builds tips from the selected history in simulation order, within the current prediction attempt.</summary>
+internal static class RunPredictionProjector
+{
+    public static IReadOnlyList<IHoverTip> Project(IEnumerable<RunPredictionHistoryEntry> history)
+    {
+        List<IHoverTip> tips = [];
+        foreach (var entry in history)
+        {
+            switch (entry.Event)
+            {
+                case CardsGenerated generated:
+                    tips.AddRange(generated.Cards.ToPredictionHoverTips());
+                    break;
+
+                case CardRewardOffered { Cards.Count: > 0 } offer:
+                    tips.Add(PredictionHoverTipFactory.CardBundle(offer.Cards));
+                    break;
+            }
+        }
+
+        return tips;
+    }
+}

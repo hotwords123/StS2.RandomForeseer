@@ -18,9 +18,14 @@ namespace RandomForeseer.Runtime.Run;
 /// </remarks>
 internal sealed class RunContext : RuntimeContext
 {
+    private readonly List<RunPredictionHistoryEntry> _history = [];
+
     public override IRunState RunState { get; }
 
     public DecisionProviders<RunDecisionProvider>? DecisionProviders { get; }
+
+    /// <summary>Events in simulation order for this prediction only.</summary>
+    public IReadOnlyList<RunPredictionHistoryEntry> History => _history;
 
     /// <summary>The first known limitation of this prediction, retained even when execution succeeds.</summary>
     public RunPredictionRisk? FirstRisk { get; private set; }
@@ -32,6 +37,10 @@ internal sealed class RunContext : RuntimeContext
         RunState = Copy(source, "$run");
         DecisionProviders = PredictionApi.CreateRunProviders(source);
     }
+
+    /// <summary>Capture any data needed for display before subsequent operations change it.</summary>
+    public void Record(RunPredictionEvent predictionEvent) =>
+        _history.Add(new RunPredictionHistoryEntry(predictionEvent, CurrentFrame));
 
     /// <summary>See <see cref="IRunState.IterateHookListeners"/> outside combat.</summary>
     public IEnumerable<AbstractModel> IterateHookListeners() =>

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using RandomForeseer.Utils;
 
@@ -5,14 +6,15 @@ namespace RandomForeseer.Runtime.Mirrors;
 
 /// <summary>Dispatches one virtual method by exact receiver type. Derived types do not inherit registrations.</summary>
 /// <remarks>
-/// Register handlers on the main thread before the first lookup. The same table caches registered and
-/// resolved delegates across predictions, so handlers must not capture prediction models or contexts.
+/// Register handlers on the main thread before the first lookup. Delegates are reused across
+/// predictions, so handlers must not capture prediction models or contexts.
 /// </remarks>
 internal sealed class MethodMirrorRegistry<TDelegate> where TDelegate : Delegate
 {
     private readonly MethodInfo _originalMethod;
     private readonly TDelegate _baseHandler;
-    private readonly Dictionary<Type, TDelegate> _invokers = [];
+    private readonly Dictionary<Type, TDelegate> _registrations = [];
+    private readonly Dictionary<Type, TDelegate> _resolvedInvokers = [];
 
     internal MethodMirrorRegistry(MethodInfo originalMethod, TDelegate baseHandler)
     {
@@ -27,7 +29,7 @@ internal sealed class MethodMirrorRegistry<TDelegate> where TDelegate : Delegate
     {
         var type = typeof(TModel);
         ValidateRegistration(type);
-        _invokers.Add(type, MirrorSignatureBinder<TDelegate>.Bind(_originalMethod, type, handler));
+        _registrations.Add(type, MirrorSignatureBinder<TDelegate>.Bind(_originalMethod, type, handler));
     }
 
     /// <summary>Uses the base behavior without reporting a missing mirror or opening a trace frame.</summary>
@@ -35,24 +37,29 @@ internal sealed class MethodMirrorRegistry<TDelegate> where TDelegate : Delegate
     {
         var type = typeof(TModel);
         ValidateRegistration(type);
-        _invokers.Add(type, _baseHandler);
+        _registrations.Add(type, _baseHandler);
     }
 
+    /// <summary>Looks up explicit registrations only, including the base handler for ignored types.</summary>
+    public bool TryGetRegisteredInvoker(object receiver, [NotNullWhen(true)] out TDelegate? invoker) =>
+        _registrations.TryGetValue(receiver.GetType(), out invoker);
+
+    /// <summary>Resolves the handler, reporting a risk on each invocation of an unregistered override.</summary>
     public TDelegate GetInvoker(object receiver)
     {
         var type = receiver.GetType();
-        if (_invokers.TryGetValue(type, out var invoker))
+        if (_registrations.TryGetValue(type, out var invoker) ||
+            _resolvedInvokers.TryGetValue(type, out invoker))
         {
             return invoker;
         }
 
-        // Inheriting the original behavior is safe. An unhandled override must report a risk on
-        // every call, including cache hits, before continuing with the same base behavior.
+        // Bind risk reporting into the cached invoker so each prediction sees its own risk.
         var implementation = FindOverride(type);
         invoker = implementation == null
             ? _baseHandler
             : MirrorSignatureBinder<TDelegate>.BindUnsupported(_originalMethod, implementation, _baseHandler);
-        _invokers.Add(type, invoker);
+        _resolvedInvokers.Add(type, invoker);
         return invoker;
     }
 
@@ -63,7 +70,7 @@ internal sealed class MethodMirrorRegistry<TDelegate> where TDelegate : Delegate
             throw new ArgumentException($"{type} is not a valid receiver for {_originalMethod}.");
         }
 
-        if (_invokers.ContainsKey(type))
+        if (_registrations.ContainsKey(type))
         {
             throw new InvalidOperationException($"{type} already has a mirror registration.");
         }

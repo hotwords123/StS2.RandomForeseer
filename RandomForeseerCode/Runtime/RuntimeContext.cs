@@ -32,6 +32,10 @@ internal abstract class RuntimeContext : IDisposable
     /// <summary>Looks up an already registered copy without adding a new root.</summary>
     public T GetClone<T>(T source) where T : class => _copier.Scope.GetClone(source);
 
+    /// <summary>Scopes a prediction action that has no single mirrored method.</summary>
+    public IDisposable BeginAction(AbstractModel source, PredictionActionKind action) =>
+        _trace.Push(source, PredictionInvocation.ForAction(action));
+
     public IDisposable? BeginMirrorInvocation(object? receiver, MethodInfo originalMethod) =>
         receiver is AbstractModel model
             ? _trace.Push(model, PredictionInvocation.ForMethod(originalMethod))
