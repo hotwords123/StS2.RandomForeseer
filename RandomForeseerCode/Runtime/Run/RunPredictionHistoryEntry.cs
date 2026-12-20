@@ -8,6 +8,9 @@ internal readonly record struct RunPredictionHistoryEntry(RunPredictionEvent Eve
 
 internal abstract record RunPredictionEvent;
 
+/// <summary>A relic added to the inventory, before its pickup effects run.</summary>
+internal sealed record RelicObtained(RelicModel Relic) : RunPredictionEvent;
+
 /// <summary>Cards generated directly, before any selection or addition to the deck.</summary>
 internal sealed record CardsGenerated(IReadOnlyList<CardModel> Cards) : RunPredictionEvent;
 

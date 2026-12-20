@@ -31,6 +31,11 @@ internal static class RelicPickupPrediction
             return [];
         }
 
+        if (Runtime.RuntimeRelicPickupPrediction.TryPredict(player, relic, out var tips))
+        {
+            return tips;
+        }
+
         try
         {
             var context = new RunPredictionContext(player);
