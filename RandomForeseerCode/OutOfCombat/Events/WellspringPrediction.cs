@@ -9,7 +9,7 @@ internal static class WellspringPrediction
     public static IReadOnlyList<IHoverTip> GetHoverTips(Wellspring wellspring, EventOption option)
     {
         return option.TextKey == "WELLSPRING.pages.INITIAL.options.BOTTLE"
-            ? OutOfCombatPredictionUtils.UniformPotionTips(wellspring.Owner!)
+            ? OutOfCombatPredictionUtils.UniformPotionTips(wellspring)
             : [];
     }
 }

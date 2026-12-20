@@ -199,7 +199,7 @@ internal sealed partial class CombatPredictionSimulator
             return null;
         }
 
-        if (_decisionProviders != null && candidates.Count > 0 && (source ?? GetTargetSource()) is { } model)
+        if (_decisionProviders != null && candidates.Count > 0 && (source ?? GetCurrentSource()) is { } model)
         {
             var decision = _decisionProviders.Invoke(
                 new RandomTargetContext(model, candidates),
@@ -218,13 +218,6 @@ internal sealed partial class CombatPredictionSimulator
         }
 
         return Rng.CombatTargets.NextItem(candidates);
-    }
-
-    private AbstractModel? GetTargetSource()
-    {
-        // Card traces identify the original for history ownership. Providers need the current preview.
-        var source = CurrentFrame?.Source;
-        return source is CardModel card ? State.FindCard(card)?.Preview ?? card : source;
     }
 
     private decimal GetAttackDamageAmount(

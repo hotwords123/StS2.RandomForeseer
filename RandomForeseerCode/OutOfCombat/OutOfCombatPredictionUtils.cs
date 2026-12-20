@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
+using RandomForeseer.Api;
 using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
 using RandomForeseer.HoverTips;
@@ -194,10 +195,30 @@ internal static class OutOfCombatPredictionUtils
         return curses;
     }
 
-    public static IReadOnlyList<IHoverTip> UniformPotionTips(Player player, PotionRarity? rarity = null)
+    public static IReadOnlyList<IHoverTip> UniformPotionTips(EventModel source, PotionRarity? rarity = null)
     {
-        var potion = PotionFactoryMirrors.ChooseUniformPotion(player, player.PlayerRng.Rewards.Clone(), rarity);
-        return potion == null ? [] : [PredictionHoverTipFactory.Potion(potion)];
+        var player = source.Owner!;
+        var candidates = PotionFactoryMirrors.GetUniformPotionOptions(player, rarity);
+        if (candidates.Length == 0)
+        {
+            return [];
+        }
+
+        // Each of these event previews consists of one independent draw.
+        var decision = PredictionApi.CreateRunProviders(player.RunState)?.Invoke(
+            new UniformPotionContext(source, candidates),
+            static (provider, context) => provider.PickUniformPotion(context)) ?? default;
+
+        var potion = decision.Kind switch
+        {
+            DecisionKind.Handled => decision.Value,
+            DecisionKind.Unsupported => null,
+            _ => player.PlayerRng.Rewards.Clone().NextItem(candidates)
+        };
+
+        return potion == null
+            ? []
+            : [PredictionHoverTipFactory.Potion(PotionFactoryMirrors.CreatePreview(potion))];
     }
 
     public static RelicGrabBag Clone(this RelicGrabBag grabBag)

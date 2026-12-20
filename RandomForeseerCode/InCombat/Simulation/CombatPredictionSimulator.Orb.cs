@@ -2,6 +2,7 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
+using RandomForeseer.Api;
 using RandomForeseer.Common;
 using RandomForeseer.InCombat.Mirrors;
 using RandomForeseer.InCombat.Mirrors.Orbs;
@@ -50,7 +51,30 @@ internal sealed partial class CombatPredictionSimulator
             return;
         }
 
-        OrbChannel(player, OrbModel.GetRandomOrb(Rng.CombatOrbGeneration).ToMutable());
+        RandomOrbContext? randomContext = null;
+        OrbModel? orb = null;
+        if (_decisionProviders != null && GetCurrentSource() is { } source)
+        {
+            var candidates = Array.ConvertAll(OrbModel._validOrbs, ModelDb.GetById<OrbModel>);
+            randomContext = new RandomOrbContext(source, candidates);
+            var decision = _decisionProviders.Invoke(
+                randomContext,
+                static (provider, context) => provider.PickOrb(context));
+
+            switch (decision.Kind)
+            {
+                case DecisionKind.Handled:
+                    orb = decision.Value;
+                    break;
+
+                case DecisionKind.Unsupported:
+                    History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+                    return;
+            }
+        }
+
+        orb ??= OrbModel.GetRandomOrb(Rng.CombatOrbGeneration);
+        OrbChannel(player, orb.ToMutable(), randomContext);
     }
 
     // Mirrors OrbCmd.Channel<T> without mutating the real orb queue.
@@ -65,8 +89,10 @@ internal sealed partial class CombatPredictionSimulator
         }
     }
 
+    public bool OrbChannel(Player player, OrbModel orb) => OrbChannel(player, orb, null);
+
     // Mirrors OrbCmd.Channel without VFX/SFX, waits, real queue mutation, or async hook execution.
-    public bool OrbChannel(Player player, OrbModel orb)
+    private bool OrbChannel(Player player, OrbModel orb, RandomOrbContext? randomContext)
     {
         if (IsOverOrEnding)
         {
@@ -109,6 +135,21 @@ internal sealed partial class CombatPredictionSimulator
         }
 
         History.OrbChanneled(orb);
+
+        // EvokeNext can complete a nested channel first. Notify in enqueue order,
+        // including default draws, before a channel hook can request the next orb.
+        if (randomContext != null && _decisionProviders != null)
+        {
+            var notified = _decisionProviders.Notify(
+                randomContext,
+                orb,
+                static (provider, context, channeledOrb) => provider.OnRandomOrbChanneled(context, channeledOrb));
+            if (!notified)
+            {
+                History.RecordRisk(PredictionRiskReason.MethodMirrorIncomplete);
+            }
+        }
+
         HookMirrors.AfterOrbChanneled(this, player, orb);
         return true;
     }

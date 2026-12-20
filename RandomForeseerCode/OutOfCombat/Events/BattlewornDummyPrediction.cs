@@ -22,7 +22,7 @@ internal static class BattlewornDummyPrediction
         return option.TextKey switch
         {
             "BATTLEWORN_DUMMY.pages.INITIAL.options.SETTING_1" =>
-                OutOfCombatPredictionUtils.UniformPotionTips(player),
+                OutOfCombatPredictionUtils.UniformPotionTips(battlewornDummy),
             "BATTLEWORN_DUMMY.pages.INITIAL.options.SETTING_2" =>
                 [.. PredictSetting2(battlewornDummy).ToPredictionHoverTips()],
             "BATTLEWORN_DUMMY.pages.INITIAL.options.SETTING_3" =>

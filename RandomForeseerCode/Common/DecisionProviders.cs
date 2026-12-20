@@ -7,7 +7,7 @@ namespace RandomForeseer.Common;
 internal sealed class DecisionProviders<TProvider> where TProvider : class
 {
     private readonly List<Lazy<TProvider?>> _providers;
-    private Lazy<TProvider?>? _failedFactory;
+    private HashSet<Lazy<TProvider?>>? _failedFactories;
 
     private DecisionProviders(List<Lazy<TProvider?>> providers)
     {
@@ -37,9 +37,8 @@ internal sealed class DecisionProviders<TProvider> where TProvider : class
     {
         foreach (var instance in _providers)
         {
-            // A failed factory blocks later providers. Don't rethrow and log the cached exception
-            // on every hit, but still give earlier providers a chance to handle each new request.
-            if (instance == _failedFactory)
+            // A failed factory still blocks a decision if no earlier provider handled it.
+            if (_failedFactories?.Contains(instance) == true)
             {
                 return Decision<T>.Unsupported;
             }
@@ -67,18 +66,58 @@ internal sealed class DecisionProviders<TProvider> where TProvider : class
             }
             catch (Exception ex)
             {
-                if (!instance.IsValueCreated)
-                {
-                    _failedFactory = instance;
-                }
-
                 // Provider failures must not trigger a backend retry or a default RNG draw.
-                Entry.Logger.Warn($"Decision provider failed for {typeof(TContext).Name}: {ex}");
-                ModTelemetry.CaptureException(ex, "prediction_api", typeof(TContext).Name);
+                ReportFailure(instance, ex, typeof(TContext).Name);
                 return Decision<T>.Unsupported;
             }
         }
 
         return Decision<T>.NotHandled;
+    }
+
+    /// <summary>Notifies every active provider. Returns false if any factory or notification failed.</summary>
+    public bool Notify<TContext, TValue>(
+        TContext context,
+        TValue value,
+        Action<TProvider, TContext, TValue> notify)
+    {
+        var success = true;
+        foreach (var instance in _providers)
+        {
+            if (_failedFactories?.Contains(instance) == true)
+            {
+                success = false;
+                continue;
+            }
+
+            try
+            {
+                // An earlier provider may have handled every decision so far.
+                if (instance.Value is { } provider)
+                {
+                    notify(provider, context, value);
+                }
+            }
+            catch (Exception ex)
+            {
+                ReportFailure(instance, ex, $"{typeof(TContext).Name}.Notify");
+                success = false;
+            }
+        }
+
+        return success;
+    }
+
+    private void ReportFailure(Lazy<TProvider?> instance, Exception ex, string operation)
+    {
+        // Lazy caches factory exceptions. A broadcast can reach multiple failing factories,
+        // so remember each one without suppressing later calls to successfully created providers.
+        if (!instance.IsValueCreated)
+        {
+            (_failedFactories ??= []).Add(instance);
+        }
+
+        Entry.Logger.Warn($"Decision provider failed for {operation}: {ex}");
+        ModTelemetry.CaptureException(ex, "prediction_api", operation);
     }
 }

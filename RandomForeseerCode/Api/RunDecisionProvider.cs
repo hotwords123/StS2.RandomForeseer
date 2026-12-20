@@ -10,6 +10,11 @@ public abstract class RunDecisionProvider
     /// <remarks>Random Foreseer applies merchant price modifiers after accepting the result.</remarks>
     public virtual Decision<PotionRestockResult> RestockPotion(PotionRestockContext context) =>
         Decision<PotionRestockResult>.NotHandled;
+
+    /// <summary>Chooses one potion for an event that samples its pool without a rarity roll.</summary>
+    /// <remarks>Return a canonical instance from the supplied candidates.</remarks>
+    public virtual Decision<PotionModel> PickUniformPotion(UniformPotionContext context) =>
+        Decision<PotionModel>.NotHandled;
 }
 
 /// <summary>Inputs to one potion restock. Borrow all objects read-only for this call.</summary>
@@ -38,3 +43,24 @@ public sealed class PotionRestockContext : IDecisionContext<PotionRestockResult>
 /// <param name="Potion">One of the canonical instances in <see cref="PotionRestockContext.Candidates"/>.</param>
 /// <param name="PriceBeforeModifiers">The nonnegative price including any random variation.</param>
 public readonly record struct PotionRestockResult(PotionModel Potion, int PriceBeforeModifiers);
+
+/// <summary>Inputs to one uniform event draw. Borrow all objects read-only for this call.</summary>
+public sealed class UniformPotionContext : IDecisionContext<PotionModel>
+{
+    /// <summary>The event offering the potion. Its owner is the recipient.</summary>
+    public EventModel Source { get; }
+
+    /// <summary>
+    /// Nonempty pool of canonical potions after the event's filters, in draw order.
+    /// Each entry has equal weight, including repeated entries.
+    /// </summary>
+    public IReadOnlyList<PotionModel> Candidates { get; }
+
+    internal UniformPotionContext(EventModel source, IReadOnlyList<PotionModel> candidates)
+    {
+        Source = source;
+        Candidates = candidates;
+    }
+
+    bool IDecisionContext<PotionModel>.IsValidResult(PotionModel result) => Candidates.Contains(result);
+}
