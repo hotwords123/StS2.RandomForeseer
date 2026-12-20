@@ -57,6 +57,10 @@ public static class Bootstrap
         LoadResourcePack(selected.PckPath);
 
         InvokeRealInitializer(realAssembly);
+
+        // ModManager adds only the root DLL before firing OnModDetected. Register the
+        // initialized variant here so other mods can discover its API in that callback.
+        ModManager.AssociateAssemblyWithMod(ModId, realAssembly);
     }
 
     private static void SynchronizeModManagerVersion(string loaderDirectory, VariantCandidate selected)
