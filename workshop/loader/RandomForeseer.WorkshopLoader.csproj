@@ -9,7 +9,7 @@
         <EnableDynamicLoading>true</EnableDynamicLoading>
         <AssemblyName>RandomForeseer.Loader</AssemblyName>
         <RootNamespace>RandomForeseer.WorkshopLoader</RootNamespace>
-        <Sts2ApiCompat>v0.107.1</Sts2ApiCompat>
+        <Sts2ApiCompat>v0.111.1</Sts2ApiCompat>
         <Sts2ApiSignatureDir Condition="'$(Sts2ApiSignatureRoot)' != ''">$(Sts2ApiSignatureRoot)\$(Sts2ApiCompat)\data_sts2_windows_x86_64</Sts2ApiSignatureDir>
         <Sts2DataDir Condition="'$(Sts2ApiSignatureRoot)' != ''">$(Sts2ApiSignatureDir)</Sts2DataDir>
     </PropertyGroup>
