@@ -25,6 +25,17 @@ internal sealed partial class CombatPredictionSimulator
         orbQueue.AddCapacity(Math.Min(10 - orbQueue.Capacity, amount));
     }
 
+    /// <summary>Mirrors <see cref="OrbCmd.RemoveSlots(Player, int)"/>.</summary>
+    public void OrbRemoveSlots(Player player, int amount)
+    {
+        if (IsOverOrEnding)
+        {
+            return;
+        }
+
+        State.GetPlayerCombatState(player).OrbQueue.RemoveCapacity(amount);
+    }
+
     /// <summary>Mirrors <see cref="OrbModel.TriggerPassive"/>.</summary>
     /// <remarks>Callers own the combat-end check. Turn-end triggers use this lower-level entry directly.</remarks>
     internal void TriggerOrbPassive(OrbModel orb, Creature? target)
