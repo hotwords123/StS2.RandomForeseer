@@ -5,10 +5,12 @@ using RandomForeseer.Telemetry;
 
 namespace RandomForeseer.OutOfCombat.Runtime;
 
-/// <summary>Returns completed predictions, including those with recorded risks. Only failures trigger fallback.</summary>
+/// <summary>Returns completed predictions, including those with recorded risks. Unsupported requests and failures return false.</summary>
 internal static class RunPrediction
 {
     /// <remarks>
+    /// <paramref name="canPredict"/> runs before copying the run so registry initialization failures
+    /// share the same fallback path as simulation failures.
     /// Materialize the result inside <paramref name="predict"/> and keep intermediate results local.
     /// On failure the caller can run the existing prediction from the original inputs after disposal.
     /// </remarks>
@@ -17,11 +19,18 @@ internal static class RunPrediction
         string subsystem,
         string operation,
         Func<RunContext, TResult> predict,
-        [MaybeNullWhen(false)] out TResult result)
+        [MaybeNullWhen(false)] out TResult result,
+        Func<bool>? canPredict = null)
         where TResult : notnull
     {
         try
         {
+            if (canPredict?.Invoke() == false)
+            {
+                result = default;
+                return false;
+            }
+
             using var context = new RunContext(source);
             result = predict(context);
             return true;

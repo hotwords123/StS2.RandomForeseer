@@ -32,8 +32,9 @@ namespace RandomForeseer.Tests.OutOfCombat;
 using Runtime = RandomForeseer.OutOfCombat.Runtime;
 
 /// <summary>
-/// Verifies choice identity and shared RNG progress across <see cref="RunContext"/> roots, reward isolation and
-/// history order through <see cref="Runtime.RunPredictionProjector"/>, unregistered overrides in
+/// Verifies choice identity and shared RNG progress across <see cref="RunContext"/> roots, isolated
+/// <see cref="RelicCmdMirrors.Obtain(RunContext, RelicModel, Player, int)"/> and reward history order
+/// through <see cref="Runtime.RunPredictionProjector"/>, unregistered overrides in
 /// <see cref="MethodMirrorRegistry{TDelegate}"/> and whole-attempt fallback in <see cref="Runtime.RunPrediction"/>.
 /// </summary>
 /// <remarks>Uses real run and offer data without starting a network session or opening selection screens.</remarks>
@@ -183,6 +184,34 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         Assert.Equal(
             [typeof(Anger), typeof(PommelStrike)],
             bundles.Select(bundle => Assert.Single(bundle.Cards).GetType()));
+    }
+
+    [Fact]
+    public void UnregisteredPickupStillObtainsTheRelicOnlyOnTheCopy()
+    {
+        var (run, player) = CreateRun();
+        ModelDb.Inject(typeof(OldCoin));
+        var canonical = ModelDb.Relic<OldCoin>();
+        var offer = canonical.ToMutable();
+        player.RelicGrabBag.Populate([canonical], new Rng(1));
+        run.SharedRelicGrabBag.Populate([canonical], new Rng(2));
+
+        using var context = new RunContext(run);
+        var copy = context.GetClone(player);
+        RelicCmdMirrors.Obtain(context, context.CopyRelicForPickup(offer), copy);
+
+        var obtained = Assert.IsType<RelicObtained>(Assert.Single(context.History).Event);
+        Assert.Same(copy, obtained.Relic.Owner);
+        Assert.Contains(obtained.Relic, copy.Relics);
+        Assert.False(copy.RelicGrabBag.Contains(canonical));
+        Assert.False(context.RunState.SharedRelicGrabBag.Contains(canonical));
+        Assert.Equal(99, copy.Gold);
+        Assert.Null(context.FirstRisk);
+
+        Assert.Null(offer.Owner);
+        Assert.Empty(player.Relics);
+        Assert.True(player.RelicGrabBag.Contains(canonical));
+        Assert.True(run.SharedRelicGrabBag.Contains(canonical));
     }
 
     [Fact]
