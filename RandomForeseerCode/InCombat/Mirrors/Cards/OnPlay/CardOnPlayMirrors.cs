@@ -201,6 +201,8 @@ internal static class CardOnPlayMirrors
         registry.Register<Whistle>(SpecialAttackCardMirrors.WhistleOnPlay);
 
         registry.Register<BallLightning>(OrbCardMirrors.BallLightningOnPlay);
+        registry.Register<BulkUp>(OrbCardMirrors.BulkUpOnPlay);
+        registry.Register<Capacitor>(OrbCardMirrors.CapacitorOnPlay);
         registry.Register<Chaos>(OrbCardMirrors.ChaosOnPlay);
         registry.Register<TheMagician>(OrbCardMirrors.TheMagicianOnPlay);
         registry.Register<Chill>(OrbCardMirrors.ChillOnPlay);
@@ -216,6 +218,7 @@ internal static class CardOnPlayMirrors
         registry.Register<IceLance>(OrbCardMirrors.IceLanceOnPlay);
         registry.Register<Ignition>(OrbCardMirrors.IgnitionOnPlay);
         registry.Register<MeteorStrike>(OrbCardMirrors.MeteorStrikeOnPlay);
+        registry.Register<Modded>(OrbCardMirrors.ModdedOnPlay);
         registry.Register<MultiCast>(OrbCardMirrors.MultiCastOnPlay);
         registry.Register<Null>(OrbCardMirrors.NullOnPlay);
         registry.Register<Quadcast>(OrbCardMirrors.QuadcastOnPlay);

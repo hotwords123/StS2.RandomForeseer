@@ -12,6 +12,18 @@ internal static class OrbCardMirrors
         context.Simulator.OrbChannel<LightningOrb>(card.Owner);
     }
 
+    public static void BulkUpOnPlay(BulkUp card, CardOnPlayMirrorContext context)
+    {
+        context.Simulator.OrbRemoveSlots(card.Owner, card.DynamicVars[BulkUp._orbSlotVar].IntValue);
+        context.ApplyPower<StrengthPower>(card.Owner.Creature);
+        context.ApplyPower<DexterityPower>(card.Owner.Creature);
+    }
+
+    public static void CapacitorOnPlay(Capacitor card, CardOnPlayMirrorContext context)
+    {
+        context.Simulator.OrbAddSlots(card.Owner, card.DynamicVars.Repeat.IntValue);
+    }
+
     public static void ChaosOnPlay(Chaos card, CardOnPlayMirrorContext context)
     {
         for (var i = 0; i < card.DynamicVars.Repeat.IntValue; i++)
@@ -102,6 +114,13 @@ internal static class OrbCardMirrors
     {
         context.AttackSingle();
         context.Simulator.OrbChannel<PlasmaOrb>(card.Owner, 3);
+    }
+
+    public static void ModdedOnPlay(Modded card, CardOnPlayMirrorContext context)
+    {
+        context.Simulator.OrbAddSlots(card.Owner, card.DynamicVars.Repeat.IntValue);
+        context.Simulator.Draw(card.Owner, card.DynamicVars.Cards.BaseValue);
+        card.EnergyCost.AddThisCombat(1);
     }
 
     public static void MultiCastOnPlay(MultiCast card, CardOnPlayMirrorContext context)
