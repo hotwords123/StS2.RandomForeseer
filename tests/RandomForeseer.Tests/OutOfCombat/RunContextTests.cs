@@ -3,13 +3,17 @@ using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Merchant;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Acts;
 using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Characters;
 using MegaCrit.Sts2.Core.Models.Encounters;
+using MegaCrit.Sts2.Core.Models.Events;
+using MegaCrit.Sts2.Core.Models.Potions;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Rewards;
@@ -17,16 +21,17 @@ using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Unlocks;
 using RandomForeseer.Common;
-using RandomForeseer.OutOfCombat;
 using RandomForeseer.Runtime.Run;
 using RandomForeseer.Runtime.Run.Mirrors;
 using RandomForeseer.Tests.Infrastructure;
 
 namespace RandomForeseer.Tests.OutOfCombat;
 
+using Runtime = RandomForeseer.OutOfCombat.Runtime;
+
 /// <summary>
-/// Verifies shared progress across <see cref="RunContext"/> roots, isolated relic consumption in
-/// <see cref="RewardsCmdMirrors.OfferCustom"/>, and whole-attempt fallback in <see cref="RunPrediction"/>.
+/// Verifies choice identity and shared RNG progress across <see cref="RunContext"/> roots, isolated relic consumption in
+/// <see cref="RewardsCmdMirrors.OfferCustom"/>, and whole-attempt fallback in <see cref="Runtime.RunPrediction"/>.
 /// </summary>
 /// <remarks>Uses real run and offer data without starting a network session or opening selection screens.</remarks>
 [Collection(GameTestCollection.Name)]
@@ -43,7 +48,7 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         var expected = shops.Clone();
         var first = expected.NextUnsignedLong();
 
-        var success = RunPrediction.TryWithRuntime(
+        var success = Runtime.RunPrediction.TryWithRuntime(
             run,
             "merchant_restock",
             "copy_inventory",
@@ -58,6 +63,42 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         Assert.True(success);
         Assert.Equal(expected.NextUnsignedLong(), result);
         Assert.Equal(first, shops.NextUnsignedLong());
+    }
+
+    [Fact]
+    public void EventChoiceResolvesAgainstTheCopiedPlayerAndEventStream()
+    {
+        var (run, player) = CreateRun();
+        ModelDb.Inject(typeof(TheFutureOfPotions));
+        ModelDb.Inject(typeof(BlockPotion));
+        var potion = ModelDb.Potion<BlockPotion>().ToMutable();
+        player.AddPotionInternal(potion, silent: true);
+        var source = (TheFutureOfPotions)ModelDb.Event<TheFutureOfPotions>().ToMutable();
+
+        // Bind the owner after construction to avoid formatting character text through the live localizer.
+        var option = new EventOption(
+            source,
+            () => source.Trade(potion),
+            source.ChoiceTitle,
+            source.ChoiceDescription,
+            TheFutureOfPotions._choiceKey,
+            Enumerable.Repeat<IHoverTip>(default(HoverTip), 1));
+        source.Owner = player;
+        source.Rng = new Rng(42);
+        source._currentOptions = [option];
+        var type = source.PotionToCardType[potion];
+
+        using var context = new RunContext(run);
+        var copy = context.CopyEvent(source);
+        var expected = source.Rng.Clone();
+        var first = expected.NextUnsignedLong();
+
+        Assert.Same(context.GetClone(player), copy.Owner);
+        Assert.Same(context.CopyEventOption(option), Assert.Single(copy.CurrentOptions));
+        Assert.Equal(type, copy._cardTypes![Assert.Single(copy.Owner!.Potions)]);
+        Assert.Equal(first, copy.Rng.NextUnsignedLong());
+        Assert.Equal(expected.NextUnsignedLong(), context.CopyRng(source.Rng).NextUnsignedLong());
+        Assert.Equal(first, source.Rng.NextUnsignedLong());
     }
 
     [Fact]
@@ -113,7 +154,7 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
     public void CompletedPredictionsSurviveRisksButExceptionsTriggerFallback(bool throws)
     {
         var (run, player) = CreateRun();
-        var success = RunPrediction.TryWithRuntime(
+        var success = Runtime.RunPrediction.TryWithRuntime(
             run,
             "test",
             "fallback",

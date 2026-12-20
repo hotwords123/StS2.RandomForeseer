@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Godot;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Merchant;
@@ -12,7 +11,6 @@ using RandomForeseer.Common;
 using RandomForeseer.Data;
 using RandomForeseer.HoverTips;
 using RandomForeseer.OutOfCombat.Mirrors;
-using RandomForeseer.Runtime.Run;
 using RandomForeseer.Runtime.Run.Mirrors;
 
 namespace RandomForeseer.OutOfCombat;
@@ -31,7 +29,7 @@ internal static class MerchantRestockPrediction
             return [];
         }
 
-        if (TryPredictWithRuntime(entry, inventory, out var tips))
+        if (Runtime.RuntimeMerchantRestockPrediction.TryPredict(entry, inventory, out var tips))
         {
             return tips;
         }
@@ -46,29 +44,7 @@ internal static class MerchantRestockPrediction
         };
     }
 
-    private static bool TryPredictWithRuntime(
-        MerchantEntry entry,
-        MerchantInventory inventory,
-        [NotNullWhen(true)] out IReadOnlyList<IHoverTip>? tips)
-    {
-        tips = null;
-        if (entry is not MerchantPotionEntry potionEntry)
-        {
-            return false;
-        }
-
-        return RunPrediction.TryWithRuntime<IReadOnlyList<IHoverTip>>(
-            entry.Player.RunState,
-            "merchant_restock_prediction",
-            "predict_potion_with_runtime",
-            context =>
-            {
-                context.CopyMerchantInventory(inventory);
-                return PredictPotionWithRuntime(context, potionEntry);
-            },
-            out tips);
-    }
-
+    // Other mods resolve this method by reflection. Keep its declaring type and signature stable.
     private static IReadOnlyList<IHoverTip> PredictCard(
         RunPredictionContext context,
         MerchantCardEntry entry,
@@ -127,7 +103,7 @@ internal static class MerchantRestockPrediction
 
         return
         [
-            CreateTextTip(result.Card.Title, cost),
+            MerchantRestockPreview.CreateTextTip(result.Card.Title, cost),
             PredictionHoverTipFactory.Card(result.Card)
         ];
     }
@@ -135,7 +111,7 @@ internal static class MerchantRestockPrediction
     // Keep the fallback independent of Runtime's inventory copy and mutable slot updates.
     private static IReadOnlyList<IHoverTip> PredictPotion(RunPredictionContext context, MerchantPotionEntry entry)
     {
-        if (!CanProcurePotion(entry))
+        if (!MerchantRestockPreview.CanProcurePotion(entry))
         {
             return [];
         }
@@ -151,41 +127,7 @@ internal static class MerchantRestockPrediction
         }
 
         var cost = (int)HookMirrors.ModifyMerchantPrice(context.RunState, context.Player, entry, price);
-        return CreatePotionTips(potion, cost);
-    }
-
-    private static IReadOnlyList<IHoverTip> PredictPotionWithRuntime(RunContext context, MerchantPotionEntry source)
-    {
-        var entry = context.GetClone(source);
-        if (!CanProcurePotion(entry))
-        {
-            return [];
-        }
-
-        var potion = MerchantPotionEntryMirrors.RestockAfterPurchase(context, entry);
-        if (potion == null)
-        {
-            // A provider veto is a completed prediction. Recording a Runtime risk would retry the decision.
-            return [];
-        }
-
-        var cost = (int)HookMirrors.ModifyMerchantPrice(context.RunState, entry.Player, entry, entry._cost);
-        return CreatePotionTips(potion, cost);
-    }
-
-    private static bool CanProcurePotion(MerchantPotionEntry entry)
-    {
-        // The player can free a slot after reading the preview, but cannot bypass a listener veto by doing so.
-        return HookMirrors.ShouldProcurePotion(entry.Model!, entry.Player);
-    }
-
-    private static IReadOnlyList<IHoverTip> CreatePotionTips(PotionModel potion, int cost)
-    {
-        return
-        [
-            CreateTextTip(potion.Title.GetFormattedText(), cost),
-            PredictionHoverTipFactory.Potion(potion)
-        ];
+        return MerchantRestockPreview.CreatePotionTips(potion, cost);
     }
 
     private static IReadOnlyList<IHoverTip> PredictRelic(
@@ -215,12 +157,30 @@ internal static class MerchantRestockPrediction
 
         return
         [
-            CreateTextTip(relic.Title.GetFormattedText(), cost),
+            MerchantRestockPreview.CreateTextTip(relic.Title.GetFormattedText(), cost),
             PredictionHoverTipFactory.Relic(relic)
         ];
     }
+}
 
-    private static IHoverTip CreateTextTip(string modelName, int cost)
+internal static class MerchantRestockPreview
+{
+    public static bool CanProcurePotion(MerchantPotionEntry entry)
+    {
+        // The player can free a slot after reading the preview, but cannot bypass a listener veto by doing so.
+        return HookMirrors.ShouldProcurePotion(entry.Model!, entry.Player);
+    }
+
+    public static IReadOnlyList<IHoverTip> CreatePotionTips(PotionModel potion, int cost)
+    {
+        return
+        [
+            CreateTextTip(potion.Title.GetFormattedText(), cost),
+            PredictionHoverTipFactory.Potion(potion)
+        ];
+    }
+
+    public static IHoverTip CreateTextTip(string modelName, int cost)
     {
         return PredictionHoverTipFactory.Text("merchant_restock", description =>
         {

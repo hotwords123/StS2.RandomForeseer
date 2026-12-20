@@ -3,7 +3,7 @@ using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Runtime.Run;
 using RandomForeseer.Telemetry;
 
-namespace RandomForeseer.OutOfCombat;
+namespace RandomForeseer.OutOfCombat.Runtime;
 
 /// <summary>Returns completed predictions, including those with recorded risks. Only failures trigger fallback.</summary>
 internal static class RunPrediction

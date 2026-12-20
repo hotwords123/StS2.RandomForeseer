@@ -1,8 +1,12 @@
 using System.Reflection;
+using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Events;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Rewards;
+using MegaCrit.Sts2.Core.Multiplayer.Game;
 using RandomForeseer.ObjectGraph.Policies;
 
 namespace RandomForeseer.Runtime;
@@ -22,32 +26,33 @@ internal static class RuntimeGraphPolicy
             CommonGraphRules.ResetGodotObject,
             CommonGraphRules.ResetGameExecutionContext,
             CommonGraphRules.ResetRuntimeExecutionState,
-            new("runtime.reward_services", IsRewardService, GraphFieldAction.Reset),
+            new("runtime.synchronizer", IsSynchronizer, GraphFieldAction.Reset),
+            new("runtime.card_selector_stack", IsCardSelectorStack, GraphFieldAction.Reset),
+            new("runtime.hover_tips", IsHoverTipSequence, GraphFieldAction.Reset),
+            new("runtime.event_callback", IsEventOptionCallback, GraphFieldAction.Reset),
             new("runtime.act_cache", IsDerivedActCache, GraphFieldAction.Reset),
             new("runtime.owned_field", IsOwnedField, GraphFieldAction.CopyOwned)
         ],
         referenceFallback: GraphReferenceStrategy.Clone,
         valueFallback: GraphValueAction.Fields);
 
-    // Extra rewards can already be reachable through CombatRoom when copying the run.
-    // Keep the offer and its options, but leave selection, networking and presentation to the live game.
-    private static bool IsRewardService(FieldInfo field)
-    {
-        if (field.DeclaringType == typeof(CardReward))
-        {
-            return field.Name is nameof(CardReward._synchronizer) or
-                nameof(CardReward._selectorStack) or
-                nameof(CardReward._currentlyShownScreen);
-        }
+    // These live services have no common base type. Skip them wherever a run or extra root holds one.
+    private static bool IsSynchronizer(FieldInfo field) =>
+        field.FieldType == typeof(PlayerChoiceSynchronizer) ||
+        field.FieldType == typeof(RewardsSetSynchronizer) ||
+        field.FieldType == typeof(EventCombatSynchronizer);
 
-        // Reward buttons cache the displayed Godot icon on the potion offer itself.
-        if (field.DeclaringType == typeof(PotionReward))
-        {
-            return field.Name == nameof(PotionReward._icon);
-        }
+    private static bool IsCardSelectorStack(FieldInfo field) =>
+        field.FieldType == typeof(CardSelectorStack);
 
-        return field.DeclaringType == typeof(RewardsSet) && field.Name == nameof(RewardsSet._synchronizer);
-    }
+    // Presentation sequences can hold deferred iterators. Build prediction tips from model data,
+    // since native getters may try to enumerate a field reset to null.
+    private static bool IsHoverTipSequence(FieldInfo field) =>
+        field.FieldType == typeof(IEnumerable<IHoverTip>);
+
+    // Live choice callbacks can capture services outside the prediction.
+    private static bool IsEventOptionCallback(FieldInfo field) =>
+        field.DeclaringType == typeof(EventOption) && typeof(Delegate).IsAssignableFrom(field.FieldType);
 
     // Room generation caches disposable LINQ iterators behind IEnumerable fields. The getters
     // rebuild them from AllEncounters without changing generated rooms or visit counters.
