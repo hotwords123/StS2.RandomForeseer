@@ -25,9 +25,18 @@ internal static class RewardsCmdMirrors
         RewardsSetMirrors.GenerateWithoutOffering(context, set);
 
         // The page determines final display order after all generation callbacks have run.
-        foreach (var reward in set.Rewards.OfType<CardReward>())
+        foreach (var reward in set.Rewards)
         {
-            context.Record(new CardRewardOffered([.. reward.Cards]));
+            switch (reward)
+            {
+                case CardReward cards:
+                    context.Record(new CardRewardOffered([.. cards.Cards]));
+                    break;
+
+                case PotionReward { Potion: { } potion }:
+                    context.Record(new PotionRewardOffered(potion));
+                    break;
+            }
         }
 
         return set.Rewards;

@@ -15,6 +15,7 @@ internal static class RewardsSetMirrors
     static RewardsSetMirrors()
     {
         Populate.Register<CardReward>(CardRewardMirrors.Populate);
+        Populate.Register<PotionReward>(PotionRewardMirrors.Populate);
     }
 
     /// <summary>Mirrors <see cref="RewardsSet.GenerateWithoutOffering"/>.</summary>
@@ -37,7 +38,7 @@ internal static class RewardsSetMirrors
 
         // Omit ModifyRewards, population of added rewards and AfterModifyingRewards.
         // Without a room, vanilla page hooks only affect gold and reroll availability.
-        // Neither changes the initial cards or RNG progress on the card-only pages predicted here.
+        // Neither changes the initial card and potion offers or their RNG progress.
         set.Rewards.Sort((x, y) => x.RewardsSetIndex.CompareTo(y.RewardsSetIndex));
         set._isGenerated = true;
     }
