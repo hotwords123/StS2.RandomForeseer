@@ -116,13 +116,6 @@ internal sealed class ModSettings
     public bool EventDebugRerollEnabled { get; set; }
 }
 
-internal enum PredictionFairness
-{
-    Fair,
-    UnfairInSingleplayer,
-    UnfairInAllModes
-}
-
 [JsonConverter(typeof(JsonStringEnumConverter<EndTurnPredictionDisplayMode>))]
 internal enum EndTurnPredictionDisplayMode
 {

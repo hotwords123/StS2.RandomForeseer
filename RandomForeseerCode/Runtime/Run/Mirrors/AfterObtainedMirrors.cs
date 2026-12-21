@@ -6,7 +6,7 @@ using MegaCrit.Sts2.Core.Models.Enchantments;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Runs;
-using RandomForeseer.Data;
+using RandomForeseer.Common;
 using RandomForeseer.Runtime.Mirrors;
 
 namespace RandomForeseer.Runtime.Run.Mirrors;

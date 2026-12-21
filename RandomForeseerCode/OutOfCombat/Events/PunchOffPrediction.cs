@@ -2,6 +2,7 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models.Events;
+using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
 using RandomForeseer.Data;
 using RandomForeseer.HoverTips;
