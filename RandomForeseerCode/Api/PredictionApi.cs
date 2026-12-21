@@ -1,11 +1,12 @@
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Events.Custom.CrystalSphereEvent;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Common;
-using RandomForeseer.Data;
+using RandomForeseer.OutOfCombat.Patches;
 
 namespace RandomForeseer.Api;
 
-/// <summary>Registers decision providers and exposes the current state of prediction features.</summary>
+/// <summary>Registers decision providers and exposes prediction feature state.</summary>
 /// <remarks>
 /// <para>
 /// Register each factory once during mod initialization. Providers are consulted in registration
@@ -24,13 +25,13 @@ public static class PredictionApi
     private static readonly List<Func<CombatState, CombatDecisionProvider?>> CombatFactories = [];
     private static readonly List<Func<IRunState, RunDecisionProvider?>> RunFactories = [];
 
-    /// <summary>Whether Crystal Sphere clairvoyance is enabled for the current run.</summary>
+    /// <summary>Whether Random Foreseer has ever applied clairvoyance to this Crystal Sphere board.</summary>
     /// <remarks>
-    /// Includes the singleplayer or multiplayer prediction toggle. Players can change either
-    /// setting while the board is open, so query this again before each interaction.
+    /// Query before each interaction. Once true, the result stays true for this minigame instance
+    /// even if the player disables clairvoyance. Reloading creates a new instance with its own history.
     /// </remarks>
-    public static bool IsCrystalSphereClairvoyanceEnabled =>
-        ModData.Settings is { IsPredictionEnabled: true, CrystalSphereClairvoyanceEnabled: true };
+    public static bool WasCrystalSphereClairvoyanceEnabled(CrystalSphereMinigame game) =>
+        CrystalSphereClairvoyancePatch.WasEnabled(game);
 
     /// <summary>Registers a factory for combat predictions, including end-of-turn continuations.</summary>
     public static void RegisterCombatProvider(Func<CombatState, CombatDecisionProvider?> factory)
