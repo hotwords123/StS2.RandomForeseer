@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Nodes.Events;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Random;
+using RandomForeseer.Common;
 using RandomForeseer.Data;
 using RandomForeseer.Telemetry;
 

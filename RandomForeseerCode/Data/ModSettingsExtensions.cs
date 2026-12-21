@@ -38,15 +38,4 @@ internal static class ModSettingsExtensions
         public bool Allows(PredictionFairness fairness) =>
             !settings.FairModeEnabled || fairness.IsFair(RunManager.Instance.GetCurrentNetGameType());
     }
-
-    extension(PredictionFairness fairness)
-    {
-        public bool IsFair(NetGameType netGameType) => fairness switch
-        {
-            PredictionFairness.Fair => true,
-            PredictionFairness.UnfairInSingleplayer => netGameType != NetGameType.Singleplayer,
-            PredictionFairness.UnfairInAllModes => false,
-            _ => throw new ArgumentOutOfRangeException(nameof(fairness), fairness, "Unknown fairness value")
-        };
-    }
 }
