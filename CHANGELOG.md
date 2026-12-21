@@ -4,6 +4,9 @@
 
 ### feat
 
+- 巨大扭蛋的预览现在会显示磨刀石和战纹涂料将升级的卡牌。<br>
+  Large Capsule previews now show which cards Whetstone and War Paint will upgrade.
+
 - 战斗预测现在会计入拳斗提供的格挡。<br>
   Combat previews now include Block gained from Fisticuffs.
 

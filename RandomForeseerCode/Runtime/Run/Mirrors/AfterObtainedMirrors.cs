@@ -35,6 +35,7 @@ internal static class AfterObtainedMirrors
         Registry.Register<GlassEye>(HandleGlassEye);
         Registry.Register<HeftyTablet>(HandleHeftyTablet);
         Registry.Register<Kaleidoscope>(HandleKaleidoscope);
+        Registry.Register<LargeCapsule>(HandleLargeCapsule);
         Registry.Register<LeadPaperweight>(HandleLeadPaperweight);
         Registry.Register<LostCoffer>(HandleLostCoffer);
         Registry.Register<MassiveScroll>(HandleMassiveScroll);
@@ -240,6 +241,27 @@ internal static class AfterObtainedMirrors
         }
 
         RewardsCmdMirrors.OfferCustom(context, player, rewards);
+    }
+
+    private static void HandleLargeCapsule(LargeCapsule relic, RunContext context)
+    {
+        if (context.RelicWithOtherPendingReward != relic &&
+            !context.AllowOrRecordRisk(PredictionFairness.UnfairInSingleplayer))
+        {
+            return;
+        }
+
+        var player = relic.Owner;
+        for (var i = 0; i < relic.DynamicVars[LargeCapsule._relicKey].IntValue; i++)
+        {
+            var next = RelicFactoryMirrors.PullNextRelicForRewardFromFront(context, player);
+            RelicCmdMirrors.Obtain(context, next.ToMutable(), player);
+        }
+
+        var strike = LargeCapsule.GetStrikeForCharacter(player.Character);
+        CardPileCmdMirrors.AddToDeck(context, context.CreateCard(strike, player));
+        var defend = LargeCapsule.GetDefendForCharacter(player.Character);
+        CardPileCmdMirrors.AddToDeck(context, context.CreateCard(defend, player));
     }
 
     private static void HandleLeadPaperweight(LeadPaperweight relic, RunContext context)
