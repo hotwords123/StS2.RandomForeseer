@@ -19,7 +19,13 @@ internal static class RuntimeRelicPickupPrediction
             relic.Id.Entry,
             context =>
             {
-                RelicCmdMirrors.Obtain(context, context.CopyRelicForPickup(relic), context.GetClone(player));
+                var copy = context.CopyRelicForPickup(relic);
+                if (RewardPagePredictionContext.HasOtherPendingReward(relic))
+                {
+                    context.RelicWithOtherPendingReward = copy;
+                }
+
+                RelicCmdMirrors.Obtain(context, copy, context.GetClone(player));
                 return RunPredictionProjector.Project(context.History);
             },
             out tips,

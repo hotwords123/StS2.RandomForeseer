@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Common;
+using RandomForeseer.Common.Mirrors;
 using RandomForeseer.Runtime.Mirrors;
 
 namespace RandomForeseer.Runtime.Run.Mirrors;
@@ -22,6 +23,7 @@ internal static class AfterObtainedMirrors
 
     static AfterObtainedMirrors()
     {
+        Registry.Register<AlchemicalCoffer>(HandleAlchemicalCoffer);
         Registry.Register<BeautifulBracelet>(HandleBeautifulBracelet);
         Registry.Register<Cauldron>(HandleCauldron);
         Registry.Register<FragrantMushroom>(HandleFragrantMushroom);
@@ -32,6 +34,7 @@ internal static class AfterObtainedMirrors
         Registry.Register<LostCoffer>(HandleLostCoffer);
         Registry.Register<MassiveScroll>(HandleMassiveScroll);
         Registry.Register<Orrery>(HandleOrrery);
+        Registry.Register<PhialHolster>(HandlePhialHolster);
         Registry.Register<SandCastle>(HandleSandCastle);
         Registry.Register<SmallCapsule>(HandleSmallCapsule);
         Registry.Register<ToyBox>(HandleToyBox);
@@ -47,6 +50,29 @@ internal static class AfterObtainedMirrors
         if (Registry.TryGetRegisteredInvoker(relic, out var handler))
         {
             handler(relic, context);
+        }
+    }
+
+    private static void HandleAlchemicalCoffer(AlchemicalCoffer relic, RunContext context)
+    {
+        if (!context.AllowOrRecordRisk(PredictionFairness.UnfairInSingleplayer))
+        {
+            return;
+        }
+
+        var player = relic.Owner;
+        var originalSlotCount = player.MaxPotionCount;
+        var slots = relic.DynamicVars[AlchemicalCoffer._potionSlotsKey].IntValue;
+        PlayerCmdMirrors.GainMaxPotionCount(context, slots, player);
+
+        var potions = PotionFactoryMirrors.CreateRandomPotionsOutOfCombat(
+            player,
+            slots,
+            player.PlayerRng.NonCombatGeneration);
+        for (var i = 0; i < potions.Count; i++)
+        {
+            var potion = PotionFactoryMirrors.CreatePreview(potions[i]);
+            PotionCmdMirrors.TryToProcure(context, potion, player, originalSlotCount + i);
         }
     }
 
@@ -209,6 +235,28 @@ internal static class AfterObtainedMirrors
         }
 
         RewardsCmdMirrors.OfferCustom(context, player, rewards);
+    }
+
+    private static void HandlePhialHolster(PhialHolster relic, RunContext context)
+    {
+        if (context.RelicWithOtherPendingReward != relic &&
+            !context.AllowOrRecordRisk(PredictionFairness.UnfairInSingleplayer))
+        {
+            return;
+        }
+
+        var player = relic.Owner;
+        var slots = relic.DynamicVars[PhialHolster._potionSlotsKey].IntValue;
+        PlayerCmdMirrors.GainMaxPotionCount(context, slots, player);
+
+        var potions = PotionFactoryMirrors.CreateRandomPotionsOutOfCombat(
+            player,
+            relic.DynamicVars[PhialHolster._potionCountKey].IntValue,
+            player.PlayerRng.NonCombatGeneration);
+        foreach (var potion in potions)
+        {
+            PotionCmdMirrors.TryToProcure(context, PotionFactoryMirrors.CreatePreview(potion), player);
+        }
     }
 
     private static void HandleSandCastle(SandCastle relic, RunContext context)
