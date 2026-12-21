@@ -15,10 +15,7 @@ internal static class RelicCmdMirrors
     /// <remarks>Supply an unclaimed mutable relic from this prediction. Only registered pickup effects run.</remarks>
     public static RelicModel Obtain(RunContext context, RelicModel relic, Player player, int index = -1)
     {
-        if (player.RunState != context.RunState)
-        {
-            throw context.Unsupported("Relic acquisition requires a prediction player.");
-        }
+        context.RequirePredictionPlayer(player);
 
         // Even a silent Player.AddRelicInternal subscribes to Flashed. RelicObtained callbacks
         // that update already displayed card rewards are outside the current pickup prediction.

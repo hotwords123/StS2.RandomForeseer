@@ -25,6 +25,10 @@ internal static class RunPredictionProjector
                 case PotionRewardOffered offer:
                     tips.Add(PredictionHoverTipFactory.Potion(offer.Potion));
                     break;
+
+                case RelicRewardOffered offer:
+                    tips.Add(PredictionHoverTipFactory.Relic(offer.Relic));
+                    break;
             }
         }
 

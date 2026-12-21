@@ -1,0 +1,41 @@
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Entities.Relics;
+using MegaCrit.Sts2.Core.Factories;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Random;
+
+namespace RandomForeseer.Runtime.Run.Mirrors;
+
+/// <summary>Mirrors <see cref="RelicFactory"/> on the copied relic grab bags.</summary>
+internal static class RelicFactoryMirrors
+{
+    /// <summary>Mirrors <see cref="RelicFactory.PullNextRelicForRewardFromFront"/>.</summary>
+    public static RelicModel PullNextRelicForRewardFromFront(RunContext context, Player player)
+    {
+        context.RequirePredictionPlayer(player);
+        return PullFromFront(player, RelicFactory.RollRarityForReward(player));
+    }
+
+    /// <summary>Mirrors <see cref="RelicFactory.PullNextRelicFromFront(Player, Rng)"/>.</summary>
+    /// <remarks>Supply a prediction-owned RNG.</remarks>
+    public static RelicModel PullNextRelicFromFront(RunContext context, Player player, Rng rng)
+    {
+        context.RequirePredictionPlayer(player);
+        return PullFromFront(player, RelicFactory.RollRarity(rng));
+    }
+
+    /// <summary>Mirrors <see cref="RelicFactory.PullNextRelicFromFront(Player, RelicRarity)"/>.</summary>
+    public static RelicModel PullNextRelicFromFront(RunContext context, Player player, RelicRarity rarity)
+    {
+        context.RequirePredictionPlayer(player);
+        return PullFromFront(player, rarity);
+    }
+
+    private static RelicModel PullFromFront(Player player, RelicRarity rarity)
+    {
+        // The vanilla factory also consumes a global relic override. Only advance the copied bags.
+        var relic = player.RelicGrabBag.PullFromFront(rarity, player.RunState) ?? RelicFactory.FallbackRelic;
+        player.RunState.SharedRelicGrabBag.Remove(relic);
+        return relic;
+    }
+}

@@ -38,6 +38,15 @@ internal sealed class RunContext : RuntimeContext
         DecisionProviders = PredictionApi.CreateRunProviders(source);
     }
 
+    /// <summary>Rejects players from the live run or another prediction.</summary>
+    public void RequirePredictionPlayer(Player player)
+    {
+        if (player.RunState != RunState)
+        {
+            throw Unsupported("Player does not belong to this prediction's run.");
+        }
+    }
+
     /// <summary>Capture any data needed for display before subsequent operations change it.</summary>
     public void Record(RunPredictionEvent predictionEvent) =>
         _history.Add(new RunPredictionHistoryEntry(predictionEvent, CurrentFrame));
@@ -53,10 +62,7 @@ internal sealed class RunContext : RuntimeContext
     /// <summary>Mirrors <see cref="ICardScope.CreateCard(CardModel, Player)"/>.</summary>
     public CardModel CreateCard(CardModel canonicalCard, Player owner)
     {
-        if (owner.RunState != RunState)
-        {
-            throw Unsupported("Card owner belongs to another run.");
-        }
+        RequirePredictionPlayer(owner);
 
         var card = canonicalCard.ToMutable();
         RunState.AddCard(card, owner);

@@ -9,6 +9,9 @@
 
 ### fix
 
+- 修复了多人游戏中仍有候补遗物可抽时，玩具盒的预览可能提前显示头环的问题。<br>
+  Fixed Toy Box previews in multiplayer showing a Circlet while relics from earlier treasure rooms were still available.
+
 - 修复了打出暴涨、扩容或模组改造后，连锁预测可能多算或漏算充能球的问题。<br>
   Fixed chained previews showing too many or too few Orbs after Bulk Up, Capacitor, or Modded.
 

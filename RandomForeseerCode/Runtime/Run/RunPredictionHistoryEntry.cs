@@ -20,3 +20,6 @@ internal sealed record CardRewardOffered(IReadOnlyList<CardModel> Cards) : RunPr
 
 /// <summary>A potion offered on a reward page, before any change to the player's potion slots.</summary>
 internal sealed record PotionRewardOffered(PotionModel Potion) : RunPredictionEvent;
+
+/// <summary>A relic offered on a reward page, before the player decides whether to obtain it.</summary>
+internal sealed record RelicRewardOffered(RelicModel Relic) : RunPredictionEvent;

@@ -11,7 +11,8 @@ internal static class RewardsCmdMirrors
     /// <remarks>Supply prediction-owned rewards. Returns the displayed order before any player choices.</remarks>
     public static List<Reward> OfferCustom(RunContext context, Player player, List<Reward> rewards)
     {
-        if (player.RunState != context.RunState || rewards.Any(reward => reward.Player != player))
+        context.RequirePredictionPlayer(player);
+        if (rewards.Any(reward => reward.Player != player))
         {
             throw context.Unsupported("Custom rewards must belong to the prediction player.");
         }
@@ -35,6 +36,10 @@ internal static class RewardsCmdMirrors
 
                 case PotionReward { Potion: { } potion }:
                     context.Record(new PotionRewardOffered(potion));
+                    break;
+
+                case RelicReward { Relic: { } relic }:
+                    context.Record(new RelicRewardOffered(relic));
                     break;
             }
         }

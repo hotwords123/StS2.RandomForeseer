@@ -16,6 +16,7 @@ internal static class RewardsSetMirrors
     {
         Populate.Register<CardReward>(CardRewardMirrors.Populate);
         Populate.Register<PotionReward>(PotionRewardMirrors.Populate);
+        Populate.Register<RelicReward>(RelicRewardMirrors.Populate);
     }
 
     /// <summary>Mirrors <see cref="RewardsSet.GenerateWithoutOffering"/>.</summary>
@@ -26,10 +27,12 @@ internal static class RewardsSetMirrors
             return;
         }
 
-        if (set.Room != null || set.Player.RunState != context.RunState)
+        if (set.Room != null)
         {
             throw context.Unsupported("Expected a custom reward page on the predicted run.");
         }
+
+        context.RequirePredictionPlayer(set.Player);
 
         foreach (var reward in set.Rewards)
         {
@@ -38,7 +41,7 @@ internal static class RewardsSetMirrors
 
         // Omit ModifyRewards, population of added rewards and AfterModifyingRewards.
         // Without a room, vanilla page hooks only affect gold and reroll availability.
-        // Neither changes the initial card and potion offers or their RNG progress.
+        // Neither changes the initial card, potion or relic offers or their RNG progress.
         set.Rewards.Sort((x, y) => x.RewardsSetIndex.CompareTo(y.RewardsSetIndex));
         set._isGenerated = true;
     }
