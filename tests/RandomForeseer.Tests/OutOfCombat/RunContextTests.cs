@@ -37,7 +37,8 @@ using Runtime = RandomForeseer.OutOfCombat.Runtime;
 /// offers and pickup through <see cref="RewardsCmdMirrors"/> and <see cref="RelicCmdMirrors"/>,
 /// and ordered reward and <see cref="CardCmdMirrors"/> snapshots in <see cref="Runtime.RunPredictionProjector"/>.
 /// Covers isolated acquisition through <see cref="PotionCmdMirrors"/> and <see cref="CardPileCmdMirrors"/>,
-/// including derived deck copies, and unregistered overrides in <see cref="MethodMirrorRegistry{TDelegate}"/>.
+/// including derived deck copies, nested pickup effects and unregistered overrides in
+/// <see cref="MethodMirrorRegistry{TDelegate}"/>.
 /// </summary>
 /// <remarks>Uses real run and offer data without starting a network session or opening selection screens.</remarks>
 [Collection(GameTestCollection.Name)]
@@ -289,6 +290,47 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         Assert.Equal([block.Id, fire.Id], acquired.Select(entry => entry.Potion.Id));
         Assert.Equal(newSlot, player.MaxPotionCount);
         Assert.Empty(player.Potions);
+    }
+
+    [Fact]
+    public void NestedPickupsRecordTheirEffectsInOrderAndAffectLaterCardsOnTheCopy()
+    {
+        var (run, player) = CreateRun();
+        ModelDb.Inject(typeof(LargeCapsule));
+        ModelDb.Inject(typeof(Whetstone));
+        ModelDb.Inject(typeof(ToxicEgg));
+        ModelDb.Inject(typeof(IroncladCardPool));
+        ModelDb.Inject(typeof(StrikeIronclad));
+        ModelDb.Inject(typeof(DefendIronclad));
+        var strike = ModelDb.Card<StrikeIronclad>();
+        ModelDb.CardPool<IroncladCardPool>()._allCards = [strike, ModelDb.Card<DefendIronclad>()];
+        player.Deck.AddInternal(CardPreviewUtils.CreateCard(strike, player), silent: true);
+
+        // The fallback queue gives a fixed pickup order independent of both rarity rolls.
+        RelicModel[] grants = [ModelDb.Relic<Whetstone>(), ModelDb.Relic<ToxicEgg>()];
+        player.RelicGrabBag.Populate(grants, new Rng(1));
+        foreach (var relic in grants)
+        {
+            player.RelicGrabBag.MoveToFallback(relic);
+        }
+
+        using var context = new RunContext(run);
+        var copy = context.GetClone(player);
+        RelicCmdMirrors.Obtain<LargeCapsule>(context, copy);
+
+        // Whetstone acts before the new Strike. Toxic Egg is active when the Defend enters.
+        Assert.Equal([true, false, true], copy.Deck.Cards.Select(card => card.IsUpgraded));
+        var pickups = context.History
+            .Select(entry => entry.Event)
+            .Where(effect => effect is RelicObtained or DeckCardUpgraded);
+        Assert.Collection(
+            pickups,
+            effect => Assert.IsType<LargeCapsule>(Assert.IsType<RelicObtained>(effect).Relic),
+            effect => Assert.IsType<Whetstone>(Assert.IsType<RelicObtained>(effect).Relic),
+            effect => Assert.True(Assert.IsType<DeckCardUpgraded>(effect).Snapshot.IsUpgraded),
+            effect => Assert.IsType<ToxicEgg>(Assert.IsType<RelicObtained>(effect).Relic));
+        Assert.Empty(player.Relics);
+        Assert.False(Assert.Single(player.Deck.Cards).IsUpgraded);
     }
 
     [Fact]

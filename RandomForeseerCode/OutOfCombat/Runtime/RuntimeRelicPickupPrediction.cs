@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
+using RandomForeseer.Runtime.Run;
 using RandomForeseer.Runtime.Run.Mirrors;
 
 namespace RandomForeseer.OutOfCombat.Runtime;
@@ -26,7 +27,11 @@ internal static class RuntimeRelicPickupPrediction
                 }
 
                 RelicCmdMirrors.Obtain(context, copy, context.GetClone(player));
-                return RunPredictionProjector.Project(context.History);
+
+                // The hovered relic already has a tip. Keep the full chain of pickup effects.
+                var effects = context.History.Where(entry =>
+                    entry.Event is not RelicObtained obtained || obtained.Relic != copy);
+                return RunPredictionProjector.Project(effects);
             },
             out tips,
             canPredict: () => AfterObtainedMirrors.IsRegistered(relic));
