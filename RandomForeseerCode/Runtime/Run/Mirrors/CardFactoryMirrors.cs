@@ -1,4 +1,3 @@
-using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Factories;
@@ -17,7 +16,7 @@ internal static class CardFactoryMirrors
     /// Supply the prediction player and prediction-owned options. Only callers mirroring a CardReward
     /// constructor should add IsCardReward. Creation hooks can mutate the options in place.
     /// Vanilla rarity and upgrade odds read ascension from the active run, which must match the copy.
-    /// Only generate rewards outside combat. Vanilla upgrades check the live CombatManager.IsEnding.
+    /// Only generate rewards outside combat. Vanilla reward hooks can check the live CombatManager.IsEnding.
     /// </remarks>
     public static List<CardCreationResult> CreateForReward(
         RunContext context,
@@ -104,7 +103,7 @@ internal static class CardFactoryMirrors
         var odds = CardRewardHookMirrors.ModifyCardRewardUpgradeOdds(context, player, card, baseChance);
         if (roll <= odds)
         {
-            CardCmd.Upgrade(card);
+            CardCmdMirrors.Upgrade(context, card);
         }
     }
 }

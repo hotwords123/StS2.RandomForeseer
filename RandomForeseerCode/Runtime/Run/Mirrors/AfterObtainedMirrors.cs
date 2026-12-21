@@ -2,9 +2,11 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Extensions;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.CardPools;
+using MegaCrit.Sts2.Core.Models.Enchantments;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Runs;
+using RandomForeseer.Data;
 using RandomForeseer.Runtime.Mirrors;
 
 namespace RandomForeseer.Runtime.Run.Mirrors;
@@ -20,7 +22,9 @@ internal static class AfterObtainedMirrors
 
     static AfterObtainedMirrors()
     {
+        Registry.Register<BeautifulBracelet>(HandleBeautifulBracelet);
         Registry.Register<Cauldron>(HandleCauldron);
+        Registry.Register<FragrantMushroom>(HandleFragrantMushroom);
         Registry.Register<GlassEye>(HandleGlassEye);
         Registry.Register<HeftyTablet>(HandleHeftyTablet);
         Registry.Register<Kaleidoscope>(HandleKaleidoscope);
@@ -28,8 +32,11 @@ internal static class AfterObtainedMirrors
         Registry.Register<LostCoffer>(HandleLostCoffer);
         Registry.Register<MassiveScroll>(HandleMassiveScroll);
         Registry.Register<Orrery>(HandleOrrery);
+        Registry.Register<SandCastle>(HandleSandCastle);
         Registry.Register<SmallCapsule>(HandleSmallCapsule);
         Registry.Register<ToyBox>(HandleToyBox);
+        Registry.Register<WarPaint>(HandleWarPaint);
+        Registry.Register<Whetstone>(HandleWhetstone);
     }
 
     public static bool IsRegistered(RelicModel relic) =>
@@ -43,6 +50,26 @@ internal static class AfterObtainedMirrors
         }
     }
 
+    private static void HandleBeautifulBracelet(BeautifulBracelet relic, RunContext context)
+    {
+        if (!context.AllowOrRecordRisk(PredictionFairness.UnfairInSingleplayer))
+        {
+            return;
+        }
+
+        var player = relic.Owner;
+        var swift = ModelDb.Enchantment<Swift>();
+        var cards = player.Deck.Cards
+            .Where(swift.CanEnchant)
+            .TakeRandom(relic.DynamicVars.Cards.IntValue, player.PlayerRng.NonCombatGeneration)
+            .ToArray();
+
+        foreach (var card in cards)
+        {
+            CardCmdMirrors.Enchant<Swift>(context, card, relic.DynamicVars[BeautifulBracelet._swiftKey].IntValue);
+        }
+    }
+
     private static void HandleCauldron(Cauldron relic, RunContext context)
     {
         List<Reward> rewards = [];
@@ -52,6 +79,12 @@ internal static class AfterObtainedMirrors
         }
 
         RewardsCmdMirrors.OfferCustom(context, relic.Owner, rewards);
+    }
+
+    private static void HandleFragrantMushroom(FragrantMushroom relic, RunContext context)
+    {
+        // Skip the initial damage and its triggers. The preview assumes the player survives to upgrade cards.
+        UpgradeRandomCards(context, relic);
     }
 
     private static void HandleGlassEye(GlassEye relic, RunContext context)
@@ -178,6 +211,16 @@ internal static class AfterObtainedMirrors
         RewardsCmdMirrors.OfferCustom(context, player, rewards);
     }
 
+    private static void HandleSandCastle(SandCastle relic, RunContext context)
+    {
+        if (!context.AllowOrRecordRisk(PredictionFairness.UnfairInSingleplayer))
+        {
+            return;
+        }
+
+        UpgradeRandomCards(context, relic);
+    }
+
     private static void HandleSmallCapsule(SmallCapsule relic, RunContext context)
     {
         RewardsCmdMirrors.OfferCustom(context, relic.Owner, [RelicRewardMirrors.Create(relic.Owner)]);
@@ -195,5 +238,26 @@ internal static class AfterObtainedMirrors
         }
 
         RewardsCmdMirrors.OfferCustom(context, player, rewards);
+    }
+
+    private static void HandleWarPaint(WarPaint relic, RunContext context) =>
+        UpgradeRandomCards(context, relic, CardType.Skill);
+
+    private static void HandleWhetstone(Whetstone relic, RunContext context) =>
+        UpgradeRandomCards(context, relic, CardType.Attack);
+
+    private static void UpgradeRandomCards(RunContext context, RelicModel relic, CardType? type = null)
+    {
+        var player = relic.Owner;
+        var cards = player.Deck.Cards
+            .Where(card => (type == null || card.Type == type) && card.IsUpgradable)
+            .ToList()
+            .StableShuffle(player.PlayerRng.NonCombatGeneration)
+            .Take(relic.DynamicVars.Cards.IntValue);
+
+        foreach (var card in cards)
+        {
+            CardCmdMirrors.Upgrade(context, card);
+        }
     }
 }

@@ -14,6 +14,10 @@ internal static class RunPredictionProjector
         {
             switch (entry.Event)
             {
+                case DeckCardChanged change:
+                    tips.Add(PredictionHoverTipFactory.Card(change.Snapshot));
+                    break;
+
                 case CardsGenerated generated:
                     tips.AddRange(generated.Cards.ToPredictionHoverTips());
                     break;
