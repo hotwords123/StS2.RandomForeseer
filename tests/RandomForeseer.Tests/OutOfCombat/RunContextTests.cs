@@ -130,7 +130,7 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
     }
 
     [Fact]
-    public void CustomRewardsConsumeTheLastUpgradeOnlyOnTheCopy()
+    public void GeneratedAndPresetRewardsShareUpgradeUsesOnlyOnTheCopy()
     {
         var (run, player) = CreateRun();
         ModelDb.Inject(typeof(Anger));
@@ -138,18 +138,24 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         ModelDb.Inject(typeof(SilverCrucible));
         var crucible = (SilverCrucible)ModelDb.Relic<SilverCrucible>().ToMutable();
         player.AddRelicInternal(crucible, silent: true);
-        crucible.TimesUsed = crucible.DynamicVars.Cards.IntValue - 1;
+        crucible.TimesUsed = crucible.DynamicVars.Cards.IntValue - 2;
 
         using var context = new RunContext(run);
         var copy = context.GetClone(player);
         var pool = MockCardPool.Create(ModelDb.Card<Anger>());
-        CardReward Offer() =>
+        CardReward Generate() =>
             CardRewardMirrors.Create(context, CardCreationOptions.ForNonCombatWithUniformOdds([pool]), 1, copy);
 
-        var page = RewardsCmdMirrors.OfferCustom(context, copy, [Offer(), Offer()]).Cast<CardReward>();
+        var preset = CardRewardMirrors.Create(
+            context,
+            [context.CreateCard<Anger>(copy)],
+            CardCreationSource.Other,
+            copy,
+            CardCreationOptions.ForNonCombatWithDefaultOdds([]));
+        var page = RewardsCmdMirrors.OfferCustom(context, copy, [Generate(), preset, Generate()]).Cast<CardReward>();
 
-        Assert.Equal([true, false], page.Select(reward => Assert.Single(reward.Cards).IsUpgraded));
-        Assert.Equal(1, crucible.DisplayAmount);
+        Assert.Equal([true, true, false], page.Select(reward => Assert.Single(reward.Cards).IsUpgraded));
+        Assert.Equal(2, crucible.DisplayAmount);
     }
 
     [Fact]

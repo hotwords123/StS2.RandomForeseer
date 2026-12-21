@@ -1,4 +1,5 @@
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Extensions;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.Models.Relics;
@@ -19,9 +20,12 @@ internal static class AfterObtainedMirrors
 
     static AfterObtainedMirrors()
     {
+        Registry.Register<Cauldron>(HandleCauldron);
         Registry.Register<GlassEye>(HandleGlassEye);
         Registry.Register<HeftyTablet>(HandleHeftyTablet);
+        Registry.Register<Kaleidoscope>(HandleKaleidoscope);
         Registry.Register<LeadPaperweight>(HandleLeadPaperweight);
+        Registry.Register<LostCoffer>(HandleLostCoffer);
         Registry.Register<MassiveScroll>(HandleMassiveScroll);
         Registry.Register<Orrery>(HandleOrrery);
     }
@@ -35,6 +39,17 @@ internal static class AfterObtainedMirrors
         {
             handler(relic, context);
         }
+    }
+
+    private static void HandleCauldron(Cauldron relic, RunContext context)
+    {
+        List<Reward> rewards = [];
+        for (var i = 0; i < relic.DynamicVars[Cauldron._potionsKey].IntValue; i++)
+        {
+            rewards.Add(PotionRewardMirrors.Create(relic.Owner));
+        }
+
+        RewardsCmdMirrors.OfferCustom(context, relic.Owner, rewards);
     }
 
     private static void HandleGlassEye(GlassEye relic, RunContext context)
@@ -73,6 +88,35 @@ internal static class AfterObtainedMirrors
         GenerateChoices(context, relic, relic.DynamicVars.Cards.IntValue, options);
     }
 
+    private static void HandleKaleidoscope(Kaleidoscope relic, RunContext context)
+    {
+        var player = relic.Owner;
+        var rerollOptions = CardCreationOptions.ForNonCombatWithDefaultOdds([]);
+        List<Reward> rewards = [];
+        for (var i = 0; i < relic.DynamicVars.Cards.IntValue; i++)
+        {
+            var pools = player.UnlockState.CharacterCardPools
+                .Where(pool => pool != player.Character.CardPool)
+                .ToList()
+                .StableShuffle(player.PlayerRng.NonCombatGeneration)
+                .Take(3);
+            List<CardModel> cards = [];
+            foreach (var pool in pools)
+            {
+                var options = new CardCreationOptions(
+                        [pool],
+                        CardCreationSource.Other,
+                        CardRarityOddsType.RegularEncounter)
+                    .WithFlags(CardCreationFlags.NoCardPoolModifications);
+                cards.Add(CardFactoryMirrors.CreateForReward(context, player, 1, options).First().Card);
+            }
+
+            rewards.Add(CardRewardMirrors.Create(context, cards, CardCreationSource.Other, player, rerollOptions));
+        }
+
+        RewardsCmdMirrors.OfferCustom(context, player, rewards);
+    }
+
     private static void HandleLeadPaperweight(LeadPaperweight relic, RunContext context)
     {
         var options = new CardCreationOptions(
@@ -80,6 +124,19 @@ internal static class AfterObtainedMirrors
             CardCreationSource.Other,
             CardRarityOddsType.RegularEncounter);
         GenerateChoices(context, relic, 2, options);
+    }
+
+    private static void HandleLostCoffer(LostCoffer relic, RunContext context)
+    {
+        var player = relic.Owner;
+        var options = new CardCreationOptions(
+            [player.Character.CardPool],
+            CardCreationSource.Other,
+            CardRarityOddsType.RegularEncounter);
+        RewardsCmdMirrors.OfferCustom(
+            context,
+            player,
+            [CardRewardMirrors.Create(context, options, 3, player), PotionRewardMirrors.Create(player)]);
     }
 
     private static void HandleMassiveScroll(MassiveScroll relic, RunContext context)

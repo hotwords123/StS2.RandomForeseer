@@ -17,3 +17,6 @@ internal sealed record CardsGenerated(IReadOnlyList<CardModel> Cards) : RunPredi
 /// <summary>One offered set of card alternatives, in display order, before a player makes a choice.</summary>
 /// <remarks>The list captures membership. Its cards belong to the prediction and may still be mutable.</remarks>
 internal sealed record CardRewardOffered(IReadOnlyList<CardModel> Cards) : RunPredictionEvent;
+
+/// <summary>A potion offered on a reward page, before any change to the player's potion slots.</summary>
+internal sealed record PotionRewardOffered(PotionModel Potion) : RunPredictionEvent;

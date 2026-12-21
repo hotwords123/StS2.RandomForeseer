@@ -21,6 +21,10 @@ internal static class RunPredictionProjector
                 case CardRewardOffered { Cards.Count: > 0 } offer:
                     tips.Add(PredictionHoverTipFactory.CardBundle(offer.Cards));
                     break;
+
+                case PotionRewardOffered offer:
+                    tips.Add(PredictionHoverTipFactory.Potion(offer.Potion));
+                    break;
             }
         }
 

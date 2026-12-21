@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Runtime.Run.Mirrors.Hooks;
@@ -19,20 +20,49 @@ internal static class CardRewardMirrors
     /// </remarks>
     public static CardReward Create(RunContext context, CardCreationOptions options, int cardCount, Player player)
     {
+        var reward = CreateEmpty(context, player);
+        OptionCount(reward) = cardCount;
+        // WithFlags mutates the supplied options. Vanilla shares them across both rolls.
+        Options(reward) = options.WithFlags(CardCreationFlags.IsCardReward);
+        RerollOptions(reward) = reward.Options;
+
+        return reward;
+    }
+
+    /// <summary>Mirrors <see cref="CardReward(IEnumerable{CardModel}, CardCreationSource, Player, CardCreationOptions, PlayerChoiceSynchronizer, CardSelectorStack)"/>.</summary>
+    /// <remarks>Supply prediction-owned cards. The initial offer runs reward modifiers without drawing again.</remarks>
+    public static CardReward Create(
+        RunContext context,
+        IEnumerable<CardModel> cardsToOffer,
+        CardCreationSource source,
+        Player player,
+        CardCreationOptions rerollOptions)
+    {
+        var reward = CreateEmpty(context, player);
+        Options(reward) = new CardCreationOptions([], source, CardRarityOddsType.Uniform)
+            .WithFlags(CardCreationFlags.NoCardPoolModifications |
+                CardCreationFlags.NoCardModelModifications |
+                CardCreationFlags.IsCardReward);
+        RerollOptions(reward) = rerollOptions;
+        CardsWereManuallySet(reward) = true;
+        reward._cards.AddRange(cardsToOffer.Select(card => new CardCreationResult(card)));
+        OptionCount(reward) = reward._cards.Count;
+
+        return reward;
+    }
+
+    private static CardReward CreateEmpty(RunContext context, Player player)
+    {
         if (player.RunState != context.RunState)
         {
             throw context.Unsupported("Card rewards require a prediction player.");
         }
 
-        // The constructor subscribes to RelicObtained and captures the live selection services.
+        // Both constructors capture live selection services. Generated rewards also subscribe to RelicObtained.
         var reward = (CardReward)RuntimeHelpers.GetUninitializedObject(typeof(CardReward));
         RewardPlayer(reward) = player;
         Cards(reward) = [];
         CanSkip(reward) = true;
-        OptionCount(reward) = cardCount;
-        // WithFlags mutates the supplied options. Vanilla shares them across both rolls.
-        Options(reward) = options.WithFlags(CardCreationFlags.IsCardReward);
-        RerollOptions(reward) = reward.Options;
 
         return reward;
     }
@@ -69,6 +99,9 @@ internal static class CardRewardMirrors
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = nameof(CardReward._cards))]
     private static extern ref List<CardCreationResult> Cards(CardReward reward);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = nameof(CardReward._cardsWereManuallySet))]
+    private static extern ref bool CardsWereManuallySet(CardReward reward);
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "<CanSkip>k__BackingField")]
     private static extern ref bool CanSkip(CardReward reward);
