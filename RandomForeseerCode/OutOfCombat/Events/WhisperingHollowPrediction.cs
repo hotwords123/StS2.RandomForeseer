@@ -2,7 +2,6 @@ using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Events;
-using RandomForeseer.Common;
 using RandomForeseer.HoverTips;
 
 namespace RandomForeseer.OutOfCombat.Events;
@@ -15,9 +14,8 @@ internal static class WhisperingHollowPrediction
         {
             "WHISPERING_HOLLOW.pages.INITIAL.options.GOLD" =>
                 [.. PotionRewardPrediction.Generate(
-                    whisperingHollow.Owner!,
-                    2,
-                    whisperingHollow.Owner!.PlayerRng.Rewards.Clone()).ToPredictionHoverTips()],
+                    new RunPredictionContext(whisperingHollow.Owner!),
+                    2).ToPredictionHoverTips()],
             "WHISPERING_HOLLOW.pages.INITIAL.options.HUG" =>
                 [.. PredictHug(whisperingHollow).ToPredictionHoverTips()],
             _ => []

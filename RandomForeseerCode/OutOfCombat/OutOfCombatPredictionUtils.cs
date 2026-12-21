@@ -204,16 +204,16 @@ internal static class OutOfCombatPredictionUtils
             return [];
         }
 
-        // Each of these event previews consists of one independent draw.
-        var decision = PredictionApi.CreateRunProviders(player.RunState)?.Invoke(
+        var context = new RunPredictionContext(player);
+        var decision = context.DecisionProviders?.Invoke(
             new UniformPotionContext(source, candidates),
-            static (provider, context) => provider.PickUniformPotion(context)) ?? default;
+            static (provider, draw) => provider.PickUniformPotion(draw)) ?? default;
 
         var potion = decision.Kind switch
         {
             DecisionKind.Handled => decision.Value,
             DecisionKind.Unsupported => null,
-            _ => player.PlayerRng.Rewards.Clone().NextItem(candidates)
+            _ => context.Rng.Rewards.NextItem(candidates)
         };
 
         return potion == null
