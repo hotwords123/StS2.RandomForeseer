@@ -2,6 +2,7 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Odds;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Runs;
+using RandomForeseer.Api;
 using RandomForeseer.Common;
 
 namespace RandomForeseer.OutOfCombat;
@@ -9,11 +10,15 @@ namespace RandomForeseer.OutOfCombat;
 internal sealed class RunPredictionContext(
     Player player,
     RunPredictionRngMap rngMap,
-    Dictionary<Player, RunPredictionPlayerContext> playerContexts)
+    Dictionary<Player, RunPredictionPlayerContext> playerContexts,
+    DecisionProviders<RunDecisionProvider>? decisionProviders = null)
 {
     public Player Player => player;
 
     public IRunState RunState => Player.RunState;
+
+    public DecisionProviders<RunDecisionProvider>? DecisionProviders =>
+        decisionProviders ??= PredictionApi.CreateRunProviders(RunState);
 
     public RunPredictionSharedRngSet SharedRng { get; } = new(player.RunState.Rng, rngMap);
 
@@ -48,6 +53,10 @@ internal sealed class RunPredictionContext(
         return context;
     }
 
+    /// <summary>
+    /// Branch before the first provider decision. The branch copies simulated game state
+    /// but starts fresh providers, so it cannot resume their private state after a decision.
+    /// </summary>
     public RunPredictionContext Clone()
     {
         var clonedRngMap = rngMap.Clone();
@@ -61,7 +70,7 @@ internal sealed class RunPredictionContext(
     {
         return ReferenceEquals(player, otherPlayer)
             ? this
-            : new(otherPlayer, rngMap, playerContexts);
+            : new(otherPlayer, rngMap, playerContexts, DecisionProviders);
     }
 }
 

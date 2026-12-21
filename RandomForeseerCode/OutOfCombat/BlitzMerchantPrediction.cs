@@ -145,7 +145,7 @@ internal static class BlitzMerchantPrediction
                 break;
 
             case BlitzMerchantPotionsEntry:
-                rewards.AddRange(PotionRewardPrediction.Generate(context.Player, 2, context.Rng.Shops)
+                rewards.AddRange(PotionRewardPrediction.Generate(context, 2, context.Rng.Shops)
                     .Select(potion => new BlitzMerchantRewardPrediction.Potion(potion)));
 
                 break;

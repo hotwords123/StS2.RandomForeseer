@@ -111,9 +111,8 @@ internal static class RelicPickupPrediction
 
                 // Non-Ancient relics
                 Cauldron => [.. PotionRewardPrediction.Generate(
-                    player,
-                    relic.DynamicVars["Potions"].IntValue,
-                    player.PlayerRng.Rewards.Clone()).ToPredictionHoverTips()],
+                    context,
+                    relic.DynamicVars[Cauldron._potionsKey].IntValue).ToPredictionHoverTips()],
                 FragrantMushroom => [.. OutOfCombatPredictionUtils.PredictUpgradedDeckCards(
                     player,
                     relic.DynamicVars.Cards.IntValue,
@@ -284,12 +283,22 @@ internal static class RelicPickupPrediction
 
     private static IReadOnlyList<IHoverTip> PredictLostCofferTips(RunPredictionContext context)
     {
-        var options = OutOfCombatPredictionUtils.CreateCharacterCardRewardOptions(context.Player);
-        var tips = CardRewardPrediction.PredictCards(context, 3, options).ToPredictionHoverTips().ToList();
+        var (cards, potion) = PredictLostCoffer(context);
+        var tips = cards.ToPredictionHoverTips().ToList();
+        if (potion != null)
+        {
+            tips.Add(PredictionHoverTipFactory.Potion(PotionFactoryMirrors.CreatePreview(potion)));
+        }
 
-        var potion = PotionFactoryMirrors.CreateRandomPotionOutOfCombat(context.Player, context.Rng.Rewards);
-        tips.Add(PredictionHoverTipFactory.Potion(potion));
         return tips;
+    }
+
+    private static (IReadOnlyList<CardModel> Cards, PotionModel? Potion) PredictLostCoffer(RunPredictionContext context)
+    {
+        var options = OutOfCombatPredictionUtils.CreateCharacterCardRewardOptions(context.Player);
+        var cards = CardRewardPrediction.PredictCards(context, 3, options);
+        var potion = PotionRewardPrediction.PickPotion(context);
+        return (cards, potion);
     }
 
     private static IReadOnlyList<IHoverTip> PredictNeowsBonesTips(RunPredictionContext context, RelicModel relic)
@@ -358,7 +367,7 @@ internal static class RelicPickupPrediction
                 PredictColorlessCards(context, 2);
                 break;
             case LostCoffer:
-                PredictLostCofferTips(context);
+                PredictLostCoffer(context);
                 break;
             case MassiveScroll:
                 PredictMultiplayerCards(context, 3);
@@ -395,10 +404,10 @@ internal static class RelicPickupPrediction
                     card => card is { Type: CardType.Attack, IsUpgradable: true });
                 break;
             case Cauldron:
-                PotionRewardPrediction.Generate(
-                    context.Player,
-                    relic.DynamicVars[Cauldron._potionsKey].IntValue,
-                    context.Rng.Rewards);
+                for (var i = 0; i < relic.DynamicVars[Cauldron._potionsKey].IntValue; i++)
+                {
+                    _ = PotionRewardPrediction.PickPotion(context);
+                }
                 break;
             case Orrery:
                 for (var i = 0; i < relic.DynamicVars.Cards.IntValue; i++)

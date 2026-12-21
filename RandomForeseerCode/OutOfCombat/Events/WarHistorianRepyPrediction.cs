@@ -1,7 +1,6 @@
 using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models.Events;
-using RandomForeseer.Common;
 using RandomForeseer.HoverTips;
 
 namespace RandomForeseer.OutOfCombat.Events;
@@ -16,9 +15,9 @@ internal static class WarHistorianRepyPrediction
         }
 
         var player = warHistorianRepy.Owner!;
-        var rewardRng = player.PlayerRng.Rewards.Clone();
-        var potions = PotionRewardPrediction.Generate(player, 2, rewardRng);
-        var relics = OutOfCombatPredictionUtils.PredictRelicRewards(player, 2, rewardRng);
+        var context = new RunPredictionContext(player);
+        var potions = PotionRewardPrediction.Generate(context, 2);
+        var relics = OutOfCombatPredictionUtils.PredictRelicRewards(context, 2);
         return [
             .. potions.ToPredictionHoverTips(),
             .. OutOfCombatPredictionUtils.RelicTipsWithPickup(player, relics)

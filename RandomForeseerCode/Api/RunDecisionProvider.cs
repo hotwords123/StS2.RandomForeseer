@@ -1,4 +1,5 @@
 using MegaCrit.Sts2.Core.Entities.Merchant;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
 
 namespace RandomForeseer.Api;
@@ -14,6 +15,14 @@ public abstract class RunDecisionProvider
     /// <summary>Chooses one potion for an event that samples its pool without a rarity roll.</summary>
     /// <remarks>Return a canonical instance from the supplied candidates.</remarks>
     public virtual Decision<PotionModel> PickUniformPotion(UniformPotionContext context) =>
+        Decision<PotionModel>.NotHandled;
+
+    /// <summary>Chooses a potion when a random potion reward is generated.</summary>
+    /// <remarks>
+    /// Each reward is a separate decision. The same potion can appear more than once on a page.
+    /// Return a canonical instance from the supplied candidates.
+    /// </remarks>
+    public virtual Decision<PotionModel> PickPotionReward(PotionRewardContext context) =>
         Decision<PotionModel>.NotHandled;
 }
 
@@ -59,6 +68,24 @@ public sealed class UniformPotionContext : IDecisionContext<PotionModel>
     internal UniformPotionContext(EventModel source, IReadOnlyList<PotionModel> candidates)
     {
         Source = source;
+        Candidates = candidates;
+    }
+
+    bool IDecisionContext<PotionModel>.IsValidResult(PotionModel result) => Candidates.Contains(result);
+}
+
+/// <summary>Inputs to one random potion reward. Borrow all objects read-only for this call.</summary>
+public sealed class PotionRewardContext : IDecisionContext<PotionModel>
+{
+    /// <summary>The recipient may be a prediction copy with the original player's <see cref="Player.NetId"/>.</summary>
+    public Player Player { get; }
+
+    /// <summary>The full pool of eligible canonical potions before the rarity roll.</summary>
+    public IReadOnlyList<PotionModel> Candidates { get; }
+
+    internal PotionRewardContext(Player player, IReadOnlyList<PotionModel> candidates)
+    {
+        Player = player;
         Candidates = candidates;
     }
 

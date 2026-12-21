@@ -6,7 +6,6 @@ using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Runs;
-using RandomForeseer.Api;
 using RandomForeseer.Common;
 using RandomForeseer.Data;
 using RandomForeseer.HoverTips;
@@ -116,11 +115,7 @@ internal static class MerchantRestockPrediction
             return [];
         }
 
-        // This retry makes a single decision, so fresh providers can be scoped to the offer.
-        var offer = MerchantPotionEntryMirrors.CreateRestockOffer(
-            entry,
-            context.Rng.Shops,
-            PredictionApi.CreateRunProviders(context.RunState));
+        var offer = MerchantPotionEntryMirrors.CreateRestockOffer(entry, context.Rng.Shops, context.DecisionProviders);
         if (offer is not var (potion, price))
         {
             return [];
