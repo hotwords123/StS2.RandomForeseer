@@ -10,16 +10,19 @@
 - 战斗预测现在会计入卡牌获得的能量和辉星对后续 X 费牌和黑洞伤害的影响。<br>
   Combat previews now account for Energy and Stars gained from cards when predicting follow-up effects, including X-cost cards and damage from Black Hole.
 
-- 战斗预测现在会计入拳斗提供的格挡。<br>
-  Combat previews now include Block gained from Fisticuffs.
-
 - 战斗预测现在会计入刀刃陷阱打出的小刀造成的伤害。<br>
   Combat previews now include damage from Shivs played by Knife Trap.
+
+- 战斗预测现在会计入拳斗提供的格挡。<br>
+  Combat previews now include Block gained from Fisticuffs.
 
 ### fix
 
 - 优化了部分场景下的预测提示布局。<br>
   Improved the layout of prediction tooltips in some situations.
+
+- 修复了多人游戏中仍有候补遗物可抽时，玩具盒的预览可能提前显示头环的问题。<br>
+  Fixed Toy Box previews in multiplayer showing a Circlet while relics from earlier treasure rooms were still available.
 
 - 修复了打出暴涨、扩容或模组改造后，连锁预测可能多算或漏算充能球的问题。<br>
   Fixed chained previews showing too many or too few Orbs after Bulk Up, Capacitor, or Modded.

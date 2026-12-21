@@ -33,7 +33,8 @@ using Runtime = RandomForeseer.OutOfCombat.Runtime;
 
 /// <summary>
 /// Verifies choice identity and shared RNG progress across <see cref="RunContext"/> roots, isolated
-/// <see cref="RelicCmdMirrors.Obtain(RunContext, RelicModel, Player, int)"/> and reward history order
+/// <see cref="RelicCmdMirrors.Obtain(RunContext, RelicModel, Player, int)"/>, relic offers without
+/// acquisition in <see cref="RewardsCmdMirrors.OfferCustom"/> and reward history order
 /// through <see cref="Runtime.RunPredictionProjector"/>, unregistered overrides in
 /// <see cref="MethodMirrorRegistry{TDelegate}"/> and whole-attempt fallback in <see cref="Runtime.RunPrediction"/>.
 /// </summary>
@@ -190,6 +191,34 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         Assert.Equal(
             [typeof(Anger), typeof(PommelStrike)],
             bundles.Select(bundle => Assert.Single(bundle.Cards).GetType()));
+    }
+
+    [Fact]
+    public void RelicOffersAdvanceOnlyTheCopiedBagsWithoutGrantingRelics()
+    {
+        var (run, player) = CreateRun();
+        ModelDb.Inject(typeof(Anchor));
+        ModelDb.Inject(typeof(OldCoin));
+        var coin = ModelDb.Relic<OldCoin>();
+        player.RelicGrabBag.Populate([coin], new Rng(1));
+        run.SharedRelicGrabBag.Populate([coin], new Rng(2));
+
+        using var context = new RunContext(run);
+        var copy = context.GetClone(player);
+        var preset = RelicRewardMirrors.Create(ModelDb.Relic<Anchor>().ToMutable(), copy);
+        var drawn = RelicRewardMirrors.Create(coin.Rarity, copy);
+        var expected = copy.PlayerRng.Rewards.Clone();
+
+        RewardsCmdMirrors.OfferCustom(context, copy, [preset, drawn]);
+
+        var offers = context.History.Select(entry => Assert.IsType<RelicRewardOffered>(entry.Event));
+        Assert.Equal([typeof(Anchor), typeof(OldCoin)], offers.Select(offer => offer.Relic.GetType()));
+        Assert.Equal(expected.NextUnsignedLong(), copy.PlayerRng.Rewards.NextUnsignedLong());
+        Assert.Empty(copy.Relics);
+        Assert.False(copy.RelicGrabBag.Contains(coin));
+        Assert.False(context.RunState.SharedRelicGrabBag.Contains(coin));
+        Assert.True(player.RelicGrabBag.Contains(coin));
+        Assert.True(run.SharedRelicGrabBag.Contains(coin));
     }
 
     [Fact]

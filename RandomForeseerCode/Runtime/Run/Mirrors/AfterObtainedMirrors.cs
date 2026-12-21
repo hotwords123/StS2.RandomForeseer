@@ -28,6 +28,8 @@ internal static class AfterObtainedMirrors
         Registry.Register<LostCoffer>(HandleLostCoffer);
         Registry.Register<MassiveScroll>(HandleMassiveScroll);
         Registry.Register<Orrery>(HandleOrrery);
+        Registry.Register<SmallCapsule>(HandleSmallCapsule);
+        Registry.Register<ToyBox>(HandleToyBox);
     }
 
     public static bool IsRegistered(RelicModel relic) =>
@@ -171,6 +173,25 @@ internal static class AfterObtainedMirrors
         for (var i = 0; i < relic.DynamicVars.Cards.IntValue; i++)
         {
             rewards.Add(CardRewardMirrors.Create(context, options, 3, player));
+        }
+
+        RewardsCmdMirrors.OfferCustom(context, player, rewards);
+    }
+
+    private static void HandleSmallCapsule(SmallCapsule relic, RunContext context)
+    {
+        RewardsCmdMirrors.OfferCustom(context, relic.Owner, [RelicRewardMirrors.Create(relic.Owner)]);
+    }
+
+    private static void HandleToyBox(ToyBox relic, RunContext context)
+    {
+        var player = relic.Owner;
+        List<Reward> rewards = [];
+        for (var i = 0; i < relic.DynamicVars[ToyBox._relicsKey].IntValue; i++)
+        {
+            var offer = RelicFactoryMirrors.PullNextRelicForRewardFromFront(context, player).ToMutable();
+            offer.IsWax = true;
+            rewards.Add(RelicRewardMirrors.Create(offer, player));
         }
 
         RewardsCmdMirrors.OfferCustom(context, player, rewards);

@@ -53,10 +53,7 @@ internal static class CardRewardMirrors
 
     private static CardReward CreateEmpty(RunContext context, Player player)
     {
-        if (player.RunState != context.RunState)
-        {
-            throw context.Unsupported("Card rewards require a prediction player.");
-        }
+        context.RequirePredictionPlayer(player);
 
         // Both constructors capture live selection services. Generated rewards also subscribe to RelicObtained.
         var reward = (CardReward)RuntimeHelpers.GetUninitializedObject(typeof(CardReward));
