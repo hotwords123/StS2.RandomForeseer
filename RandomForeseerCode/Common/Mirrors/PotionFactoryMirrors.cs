@@ -14,7 +14,7 @@ namespace RandomForeseer.Common.Mirrors;
 /// </remarks>
 internal static class PotionFactoryMirrors
 {
-    /// <summary>Creates an isolated mutable instance for reward and shop previews.</summary>
+    /// <summary>Creates an isolated mutable potion for prediction.</summary>
     public static PotionModel CreatePreview(PotionModel canonical)
     {
         // ToMutable can retain cached canonical variables. Formatting the tip writes energy icon prefixes.

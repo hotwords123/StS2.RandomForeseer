@@ -27,6 +27,9 @@ internal sealed class RunContext : RuntimeContext
 
     public bool FairModeEnabled { get; set; }
 
+    /// <summary>The copied relic whose reward page still offers another unclaimed reward.</summary>
+    public RelicModel? RelicWithOtherPendingReward { get; set; }
+
     public DecisionProviders<RunDecisionProvider>? DecisionProviders { get; }
 
     /// <summary>Events in simulation order for this prediction only.</summary>

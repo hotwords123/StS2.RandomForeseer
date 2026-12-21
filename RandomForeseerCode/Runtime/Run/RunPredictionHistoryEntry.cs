@@ -11,6 +11,9 @@ internal abstract record RunPredictionEvent;
 /// <summary>A relic added to the inventory, before its pickup effects run.</summary>
 internal sealed record RelicObtained(RelicModel Relic) : RunPredictionEvent;
 
+/// <summary>A potion successfully placed in the player's inventory.</summary>
+internal sealed record PotionProcured(PotionModel Potion) : RunPredictionEvent;
+
 /// <summary>A detached preview of the deck card immediately after the change.</summary>
 internal abstract record DeckCardChanged(CardModel Snapshot) : RunPredictionEvent;
 

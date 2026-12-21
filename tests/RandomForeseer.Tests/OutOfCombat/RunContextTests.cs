@@ -36,7 +36,8 @@ using Runtime = RandomForeseer.OutOfCombat.Runtime;
 /// Verifies shared RNG and choice identity across <see cref="RunContext"/> roots, isolated relic
 /// offers and pickup through <see cref="RewardsCmdMirrors"/> and <see cref="RelicCmdMirrors"/>,
 /// and ordered reward and <see cref="CardCmdMirrors"/> snapshots in <see cref="Runtime.RunPredictionProjector"/>.
-/// Covers unregistered overrides in <see cref="MethodMirrorRegistry{TDelegate}"/>.
+/// Covers isolated potion slots and successful acquisitions through <see cref="PotionCmdMirrors"/>,
+/// and unregistered overrides in <see cref="MethodMirrorRegistry{TDelegate}"/>.
 /// </summary>
 /// <remarks>Uses real run and offer data without starting a network session or opening selection screens.</remarks>
 [Collection(GameTestCollection.Name)]
@@ -239,6 +240,32 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         Assert.False(context.RunState.SharedRelicGrabBag.Contains(coin));
         Assert.True(player.RelicGrabBag.Contains(coin));
         Assert.True(run.SharedRelicGrabBag.Contains(coin));
+    }
+
+    [Fact]
+    public void PotionPickupRespectsSlotsAndRecordsOnlySuccessfulAcquisitionsOnTheCopy()
+    {
+        var (run, player) = CreateRun();
+        ModelDb.Inject(typeof(BlockPotion));
+        ModelDb.Inject(typeof(FirePotion));
+        var block = ModelDb.Potion<BlockPotion>();
+        var fire = ModelDb.Potion<FirePotion>();
+
+        using var context = new RunContext(run);
+        var copy = context.GetClone(player);
+        var newSlot = player.MaxPotionCount;
+        PlayerCmdMirrors.GainMaxPotionCount(context, 1, copy);
+        PotionCmdMirrors.TryToProcure(context, block.ToMutable(), copy, newSlot);
+        var rejected = PotionCmdMirrors.TryToProcure(context, fire.ToMutable(), copy, newSlot);
+        PotionCmdMirrors.TryToProcure(context, fire.ToMutable(), copy);
+
+        Assert.False(rejected.success);
+        Assert.IsType<BlockPotion>(copy.PotionSlots[newSlot]);
+        Assert.IsType<FirePotion>(copy.PotionSlots[0]);
+        var acquired = context.History.Select(entry => entry.Event).OfType<PotionProcured>();
+        Assert.Equal([block.Id, fire.Id], acquired.Select(entry => entry.Potion.Id));
+        Assert.Equal(newSlot, player.MaxPotionCount);
+        Assert.Empty(player.Potions);
     }
 
     [Fact]
