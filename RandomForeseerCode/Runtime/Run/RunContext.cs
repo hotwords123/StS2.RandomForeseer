@@ -3,11 +3,13 @@ using MegaCrit.Sts2.Core.Entities.Merchant;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Api;
 using RandomForeseer.Common;
+using RandomForeseer.Data;
 
 namespace RandomForeseer.Runtime.Run;
 
@@ -21,6 +23,10 @@ internal sealed class RunContext : RuntimeContext
     private readonly List<RunPredictionHistoryEntry> _history = [];
 
     public override IRunState RunState { get; }
+
+    public NetGameType NetGameType { get; init; } = NetGameType.Singleplayer;
+
+    public bool FairModeEnabled { get; set; }
 
     public DecisionProviders<RunDecisionProvider>? DecisionProviders { get; }
 
@@ -38,12 +44,35 @@ internal sealed class RunContext : RuntimeContext
         DecisionProviders = PredictionApi.CreateRunProviders(source);
     }
 
+    public bool Allows(PredictionFairness fairness) => !FairModeEnabled || fairness.IsFair(NetGameType);
+
+    /// <summary>Records a fair-mode skip when the caller must omit the current effect.</summary>
+    public bool AllowOrRecordRisk(PredictionFairness fairness)
+    {
+        if (Allows(fairness))
+        {
+            return true;
+        }
+
+        RecordRisk(PredictionRiskReason.SkippedByFairMode, null);
+        return false;
+    }
+
     /// <summary>Rejects players from the live run or another prediction.</summary>
     public void RequirePredictionPlayer(Player player)
     {
         if (player.RunState != RunState)
         {
             throw Unsupported("Player does not belong to this prediction's run.");
+        }
+    }
+
+    /// <summary>Rejects cards without an owner in this prediction's run.</summary>
+    public void RequirePredictionCard(CardModel card)
+    {
+        if (card.RunState != RunState)
+        {
+            throw Unsupported("Card does not belong to this prediction's run.");
         }
     }
 
@@ -73,11 +102,7 @@ internal sealed class RunContext : RuntimeContext
     /// <summary>Mirrors <see cref="ICardScope.CloneCard"/>.</summary>
     public CardModel CloneCard(CardModel mutableCard)
     {
-        if (mutableCard.RunState != RunState)
-        {
-            throw Unsupported("Cannot clone a card from another run.");
-        }
-
+        RequirePredictionCard(mutableCard);
         return RunState.CloneCard(mutableCard);
     }
 

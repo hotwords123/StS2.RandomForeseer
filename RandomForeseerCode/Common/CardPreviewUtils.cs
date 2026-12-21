@@ -46,13 +46,13 @@ internal static class CardPreviewUtils
 
     /// <summary>
     /// Mirrors <see cref="CardCmd.Enchant(EnchantmentModel, CardModel, decimal)"/>.
-    /// Does nothing if the card cannot be enchanted by the given enchantment.
+    /// Returns the applied enchantment, or null if the card cannot be enchanted.
     /// </summary>
-    public static void EnchantCard(EnchantmentModel enchantment, CardModel card, decimal amount)
+    public static EnchantmentModel? EnchantCard(EnchantmentModel enchantment, CardModel card, decimal amount)
     {
         if (!enchantment.CanEnchant(card))
         {
-            return;
+            return null;
         }
 
         if (card.Enchantment is null)
@@ -67,6 +67,7 @@ internal static class CardPreviewUtils
         }
 
         card.FinalizeUpgradeInternal();
+        return card.Enchantment;
     }
 
     /// <summary>

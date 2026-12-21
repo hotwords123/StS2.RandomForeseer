@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.HoverTips;
@@ -182,7 +181,7 @@ internal static class RuntimeEventOptionPrediction
         {
             foreach (var card in reward.Cards)
             {
-                CardCmd.Upgrade(card);
+                CardCmdMirrors.Upgrade(context, card);
             }
         };
 

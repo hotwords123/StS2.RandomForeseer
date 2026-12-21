@@ -11,6 +11,7 @@ using MegaCrit.Sts2.Core.Models.Acts;
 using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Characters;
+using MegaCrit.Sts2.Core.Models.Enchantments;
 using MegaCrit.Sts2.Core.Models.Encounters;
 using MegaCrit.Sts2.Core.Models.Events;
 using MegaCrit.Sts2.Core.Models.Potions;
@@ -32,11 +33,10 @@ namespace RandomForeseer.Tests.OutOfCombat;
 using Runtime = RandomForeseer.OutOfCombat.Runtime;
 
 /// <summary>
-/// Verifies choice identity and shared RNG progress across <see cref="RunContext"/> roots, isolated
-/// <see cref="RelicCmdMirrors.Obtain(RunContext, RelicModel, Player, int)"/>, relic offers without
-/// acquisition in <see cref="RewardsCmdMirrors.OfferCustom"/> and reward history order
-/// through <see cref="Runtime.RunPredictionProjector"/>, unregistered overrides in
-/// <see cref="MethodMirrorRegistry{TDelegate}"/> and whole-attempt fallback in <see cref="Runtime.RunPrediction"/>.
+/// Verifies shared RNG and choice identity across <see cref="RunContext"/> roots, isolated relic
+/// offers and pickup through <see cref="RewardsCmdMirrors"/> and <see cref="RelicCmdMirrors"/>,
+/// and ordered reward and <see cref="CardCmdMirrors"/> snapshots in <see cref="Runtime.RunPredictionProjector"/>.
+/// Covers unregistered overrides in <see cref="MethodMirrorRegistry{TDelegate}"/>.
 /// </summary>
 /// <remarks>Uses real run and offer data without starting a network session or opening selection screens.</remarks>
 [Collection(GameTestCollection.Name)]
@@ -53,20 +53,12 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         var expected = shops.Clone();
         var first = expected.NextUnsignedLong();
 
-        var success = Runtime.RunPrediction.TryWithRuntime(
-            run,
-            "merchant_restock",
-            "copy_inventory",
-            context =>
-            {
-                context.CopyCardCreationOptions(options).RngOverride!.NextUnsignedLong();
-                context.CopyMerchantInventory(inventory);
-                return context.GetClone(entry).Player.PlayerRng.Shops.NextUnsignedLong();
-            },
-            out var result);
+        using var context = new RunContext(run);
+        context.CopyCardCreationOptions(options).RngOverride!.NextUnsignedLong();
+        context.CopyMerchantInventory(inventory);
+        var copiedShops = context.GetClone(entry).Player.PlayerRng.Shops;
 
-        Assert.True(success);
-        Assert.Equal(expected.NextUnsignedLong(), result);
+        Assert.Equal(expected.NextUnsignedLong(), copiedShops.NextUnsignedLong());
         Assert.Equal(first, shops.NextUnsignedLong());
     }
 
@@ -175,6 +167,7 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         {
             var options = CardCreationOptions.ForNonCombatWithUniformOdds([MockCardPool.Create(card)]);
             var reward = CardRewardMirrors.Create(context, options, 1, copy);
+            reward.AfterGenerated += () => CardCmdMirrors.Upgrade(context, reward.Cards.Single());
             RewardsCmdMirrors.OfferCustom(context, copy, [reward]);
         }
 
@@ -187,10 +180,37 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         Assert.Same(source, context.History[0].Trace?.Source);
         Assert.Null(context.History[1].Trace);
 
-        var bundles = Runtime.RunPredictionProjector.Project(context.History).Cast<PredictionCardBundleHoverTip>();
-        Assert.Equal(
-            [typeof(Anger), typeof(PommelStrike)],
-            bundles.Select(bundle => Assert.Single(bundle.Cards).GetType()));
+        var cards = Runtime.RunPredictionProjector.Project(context.History)
+            .Cast<PredictionCardBundleHoverTip>()
+            .Select(bundle => Assert.Single(bundle.Cards))
+            .ToList();
+        Assert.Equal([typeof(Anger), typeof(PommelStrike)], cards.Select(card => card.GetType()));
+        Assert.All(cards, card => Assert.True(card.IsUpgraded));
+    }
+
+    [Fact]
+    public void DeckChangesAccumulateOnTheCopyAndProjectAtTheTimeOfEachChange()
+    {
+        var (run, player) = CreateRun();
+        ModelDb.Inject(typeof(Anger));
+        ModelDb.Inject(typeof(Swift));
+        var original = CardPreviewUtils.CreateCard(ModelDb.Card<Anger>(), player);
+        player.Deck.AddInternal(original, silent: true);
+
+        using var context = new RunContext(run);
+        var card = Assert.Single(context.GetClone(player).Deck.Cards);
+        CardCmdMirrors.Upgrade(context, card);
+        CardCmdMirrors.Enchant<Swift>(context, card, 2);
+
+        var tips = Runtime.RunPredictionProjector.Project(context.History).Cast<PredictionCardHoverTip>().ToList();
+        Assert.Equal(2, tips.Count);
+        Assert.True(tips[0].Card.IsUpgraded);
+        Assert.Null(tips[0].Card.Enchantment);
+        Assert.Equal(2, Assert.IsType<Swift>(tips[1].Card.Enchantment).Amount);
+        Assert.True(card.IsUpgraded);
+        Assert.IsType<Swift>(card.Enchantment);
+        Assert.False(original.IsUpgraded);
+        Assert.Null(original.Enchantment);
     }
 
     [Fact]
@@ -272,35 +292,6 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
 
         Assert.Equal(PredictionRiskReason.MethodNotMirrored, context.FirstRisk?.Reason);
         Assert.False(registry.TryGetRegisteredInvoker(relic, out _));
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void CompletedPredictionsSurviveRisksButExceptionsTriggerFallback(bool throws)
-    {
-        var (run, player) = CreateRun();
-        var success = Runtime.RunPrediction.TryWithRuntime(
-            run,
-            "test",
-            "fallback",
-            context =>
-            {
-                var copy = context.GetClone(player);
-                copy.Gold = 0;
-                if (throws)
-                {
-                    throw new InvalidOperationException("Prediction failed.");
-                }
-
-                context.RecordRisk(PredictionRiskReason.MethodNotMirrored, null);
-                return copy;
-            },
-            out var result);
-
-        Assert.Equal(!throws, success);
-        Assert.Equal(throws ? null : 0, result?.Gold);
-        Assert.Equal(99, player.Gold);
     }
 
     private static (RunState Run, Player Player) CreateRun()

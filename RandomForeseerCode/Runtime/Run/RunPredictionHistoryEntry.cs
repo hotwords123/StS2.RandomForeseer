@@ -11,6 +11,13 @@ internal abstract record RunPredictionEvent;
 /// <summary>A relic added to the inventory, before its pickup effects run.</summary>
 internal sealed record RelicObtained(RelicModel Relic) : RunPredictionEvent;
 
+/// <summary>A detached preview of the deck card immediately after the change.</summary>
+internal abstract record DeckCardChanged(CardModel Snapshot) : RunPredictionEvent;
+
+internal sealed record DeckCardUpgraded(CardModel Snapshot) : DeckCardChanged(Snapshot);
+
+internal sealed record DeckCardEnchanted(CardModel Snapshot) : DeckCardChanged(Snapshot);
+
 /// <summary>Cards generated directly, before any selection or addition to the deck.</summary>
 internal sealed record CardsGenerated(IReadOnlyList<CardModel> Cards) : RunPredictionEvent;
 
