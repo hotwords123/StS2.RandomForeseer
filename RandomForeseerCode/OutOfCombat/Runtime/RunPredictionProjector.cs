@@ -14,6 +14,11 @@ internal static class RunPredictionProjector
         {
             switch (entry.Event)
             {
+                // Fixed grants already have vanilla tips. Copies repeat the original draw.
+                case DeckCardAdded { IsRandom: true } added:
+                    tips.Add(PredictionHoverTipFactory.Card(added.Snapshot));
+                    break;
+
                 case DeckCardChanged change:
                     tips.Add(PredictionHoverTipFactory.Card(change.Snapshot));
                     break;

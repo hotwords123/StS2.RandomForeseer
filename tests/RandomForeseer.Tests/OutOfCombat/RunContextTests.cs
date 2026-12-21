@@ -36,8 +36,8 @@ using Runtime = RandomForeseer.OutOfCombat.Runtime;
 /// Verifies shared RNG and choice identity across <see cref="RunContext"/> roots, isolated relic
 /// offers and pickup through <see cref="RewardsCmdMirrors"/> and <see cref="RelicCmdMirrors"/>,
 /// and ordered reward and <see cref="CardCmdMirrors"/> snapshots in <see cref="Runtime.RunPredictionProjector"/>.
-/// Covers isolated potion slots and successful acquisitions through <see cref="PotionCmdMirrors"/>,
-/// and unregistered overrides in <see cref="MethodMirrorRegistry{TDelegate}"/>.
+/// Covers isolated acquisition through <see cref="PotionCmdMirrors"/> and <see cref="CardPileCmdMirrors"/>,
+/// including derived deck copies, and unregistered overrides in <see cref="MethodMirrorRegistry{TDelegate}"/>.
 /// </summary>
 /// <remarks>Uses real run and offer data without starting a network session or opening selection screens.</remarks>
 [Collection(GameTestCollection.Name)]
@@ -240,6 +240,29 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         Assert.False(context.RunState.SharedRelicGrabBag.Contains(coin));
         Assert.True(player.RelicGrabBag.Contains(coin));
         Assert.True(run.SharedRelicGrabBag.Contains(coin));
+    }
+
+    [Fact]
+    public void DeckEntryAppliesModifiersAndCopiesButProjectsOnlyTheOriginalDraw()
+    {
+        var (run, player) = CreateRun();
+        ModelDb.Inject(typeof(Anger));
+        ModelDb.Inject(typeof(MoltenEgg));
+        ModelDb.Inject(typeof(BingBong));
+        player.AddRelicInternal(ModelDb.Relic<MoltenEgg>().ToMutable(), silent: true);
+        player.AddRelicInternal(ModelDb.Relic<BingBong>().ToMutable(), silent: true);
+
+        using var context = new RunContext(run);
+        var copy = context.GetClone(player);
+        CardPileCmdMirrors.AddToDeck(context, context.CreateCard<Anger>(copy), isRandom: true);
+
+        Assert.Equal(2, copy.Deck.Cards.Count);
+        Assert.All(copy.Deck.Cards, card => Assert.True(card.IsUpgraded));
+        var additions = context.History.Select(entry => entry.Event).OfType<DeckCardAdded>();
+        Assert.Equal([true, true], additions.Select(entry => entry.Snapshot.IsUpgraded));
+        var tip = Assert.Single(Runtime.RunPredictionProjector.Project(context.History));
+        Assert.True(Assert.IsType<PredictionCardHoverTip>(tip).Card.IsUpgraded);
+        Assert.Empty(player.Deck.Cards);
     }
 
     [Fact]
