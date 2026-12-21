@@ -1,7 +1,9 @@
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.Extensions;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.CardPools;
+using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Enchantments;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Rewards;
@@ -24,8 +26,11 @@ internal static class AfterObtainedMirrors
     static AfterObtainedMirrors()
     {
         Registry.Register<AlchemicalCoffer>(HandleAlchemicalCoffer);
+        Registry.Register<ArcaneScroll>(HandleArcaneScroll);
         Registry.Register<BeautifulBracelet>(HandleBeautifulBracelet);
+        Registry.Register<CallingBell>(HandleCallingBell);
         Registry.Register<Cauldron>(HandleCauldron);
+        Registry.Register<DistinguishedCape>(HandleDistinguishedCape);
         Registry.Register<FragrantMushroom>(HandleFragrantMushroom);
         Registry.Register<GlassEye>(HandleGlassEye);
         Registry.Register<HeftyTablet>(HandleHeftyTablet);
@@ -76,6 +81,25 @@ internal static class AfterObtainedMirrors
         }
     }
 
+    private static void HandleArcaneScroll(ArcaneScroll relic, RunContext context)
+    {
+        if (context.RelicWithOtherPendingReward != relic &&
+            !context.AllowOrRecordRisk(PredictionFairness.UnfairInSingleplayer))
+        {
+            return;
+        }
+
+        var cards = CardFactoryMirrors.CreateForReward(
+            context,
+            relic.Owner,
+            relic.DynamicVars.Cards.IntValue,
+            RareCharacterCardOptions(relic));
+        if (cards.Count > 0)
+        {
+            CardPileCmdMirrors.AddToDeck(context, cards[0].Card, isRandom: true);
+        }
+    }
+
     private static void HandleBeautifulBracelet(BeautifulBracelet relic, RunContext context)
     {
         if (!context.AllowOrRecordRisk(PredictionFairness.UnfairInSingleplayer))
@@ -96,6 +120,19 @@ internal static class AfterObtainedMirrors
         }
     }
 
+    private static void HandleCallingBell(CallingBell relic, RunContext context)
+    {
+        var player = relic.Owner;
+        CardPileCmdMirrors.AddCurseToDeck<CurseOfTheBell>(context, player);
+        List<Reward> rewards =
+        [
+            RelicRewardMirrors.Create(RelicRarity.Common, player),
+            RelicRewardMirrors.Create(RelicRarity.Uncommon, player),
+            RelicRewardMirrors.Create(RelicRarity.Rare, player)
+        ];
+        RewardsCmdMirrors.OfferCustom(context, player, rewards);
+    }
+
     private static void HandleCauldron(Cauldron relic, RunContext context)
     {
         List<Reward> rewards = [];
@@ -105,6 +142,33 @@ internal static class AfterObtainedMirrors
         }
 
         RewardsCmdMirrors.OfferCustom(context, relic.Owner, rewards);
+    }
+
+    private static void HandleDistinguishedCape(DistinguishedCape relic, RunContext context)
+    {
+        if (!context.AllowOrRecordRisk(PredictionFairness.UnfairInSingleplayer))
+        {
+            return;
+        }
+
+        var player = relic.Owner;
+        var curses = ModelDb.CardPool<CurseCardPool>()
+            .GetUnlockedCards(player.UnlockState, context.RunState.CardMultiplayerConstraint)
+            .Where(card => card.CanBeGeneratedByModifiers)
+            .OrderBy(card => card.Id)
+            .ToList();
+        for (var i = 0; i < relic.DynamicVars[DistinguishedCape._cursesKey].IntValue; i++)
+        {
+            var curse = player.PlayerRng.NonCombatGeneration.NextItem(curses)
+                ?? throw context.Unsupported("No eligible curse remains for Distinguished Cape.");
+            curses.Remove(curse);
+            CardPileCmdMirrors.AddToDeck(context, context.CreateCard(curse, player), isRandom: true);
+        }
+
+        for (var i = 0; i < relic.DynamicVars.Cards.IntValue; i++)
+        {
+            CardPileCmdMirrors.AddToDeck(context, context.CreateCard<Apparition>(player));
+        }
     }
 
     private static void HandleFragrantMushroom(FragrantMushroom relic, RunContext context)
@@ -138,16 +202,16 @@ internal static class AfterObtainedMirrors
         RewardsCmdMirrors.OfferCustom(context, player, rewards);
     }
 
-    private static void HandleHeftyTablet(HeftyTablet relic, RunContext context)
-    {
-        var options = new CardCreationOptions(
-                [relic.Owner.Character.CardPool],
-                CardCreationSource.Other,
-                CardRarityOddsType.Uniform,
-                card => card.Rarity == CardRarity.Rare)
+    private static void HandleHeftyTablet(HeftyTablet relic, RunContext context) =>
+        GenerateChoices(context, relic, relic.DynamicVars.Cards.IntValue, RareCharacterCardOptions(relic));
+
+    private static CardCreationOptions RareCharacterCardOptions(RelicModel relic) =>
+        new CardCreationOptions(
+            [relic.Owner.Character.CardPool],
+            CardCreationSource.Other,
+            CardRarityOddsType.Uniform,
+            card => card.Rarity == CardRarity.Rare)
             .WithFlags(CardCreationFlags.NoUpgradeRoll);
-        GenerateChoices(context, relic, relic.DynamicVars.Cards.IntValue, options);
-    }
 
     private static void HandleKaleidoscope(Kaleidoscope relic, RunContext context)
     {

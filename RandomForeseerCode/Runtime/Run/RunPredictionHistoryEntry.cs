@@ -14,6 +14,9 @@ internal sealed record RelicObtained(RelicModel Relic) : RunPredictionEvent;
 /// <summary>A potion successfully placed in the player's inventory.</summary>
 internal sealed record PotionProcured(PotionModel Potion) : RunPredictionEvent;
 
+/// <summary>The card after entry modifiers, before effects triggered by joining the deck.</summary>
+internal sealed record DeckCardAdded(CardModel Snapshot, bool IsRandom) : RunPredictionEvent;
+
 /// <summary>A detached preview of the deck card immediately after the change.</summary>
 internal abstract record DeckCardChanged(CardModel Snapshot) : RunPredictionEvent;
 
