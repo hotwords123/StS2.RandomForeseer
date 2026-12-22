@@ -6,7 +6,9 @@
 
 ## 哪些内容可以复用
 
-同一虚方法共用一张[分发表](../../RandomForeseerCode/Runtime/Mirrors/MirrorRegistry.cs)。定义时约定调用方能够提供的输入和默认行为，处理方法按需使用其中的参数。[签名绑定](../../RandomForeseerCode/Runtime/Mirrors/MirrorSignatureBinder.cs)在注册时检查两者是否匹配。
+同一虚方法共用一张[分发表](../../RandomForeseerCode/Runtime/Mirrors/MirrorRegistry.cs)。定义时约定调用方能够提供的参数和默认行为。处理方法可以按类型取得预测上下文，并从同步委托提供的原方法参数中按需选取。[签名绑定](../../RandomForeseerCode/Runtime/Mirrors/MirrorSignatureBinder.cs)按原参数名、类型和传递方式匹配，允许调整顺序。
+
+同步委托和处理方法都可以省略用不到的普通参数、`in` 和 `ref` 参数，必须保留全部 `out` 参数。省略 `ref` 表示该调用不会通过这个参数修改调用方的变量。分发表直接转发引用，因此两个参数指向同一变量时，通过其中一个参数写入的值可以从另一个参数读到。处理方法抛出异常前的写入也会保留。
 
 各场景在首次调用前完成注册。分发表按模型的实际类型复用已绑定的处理方法，因此处理方法从本次调用取得模型和上下文。不同预测的状态和风险记录各自独立。
 
