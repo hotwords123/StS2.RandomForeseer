@@ -12,6 +12,9 @@
 
 ### fix
 
+- 修复了潘多拉魔盒的预览遗漏卡牌加入牌组时获得的升级和附魔的问题。<br>
+  Fixed Pandora's Box previews missing upgrades and enchantments applied when cards enter the deck.
+
 - 修复了多人游戏中仍有候补遗物可抽时，玩具盒的预览可能提前显示头环的问题。<br>
   Fixed Toy Box previews in multiplayer showing a Circlet while relics from earlier treasure rooms were still available.
 

@@ -14,6 +14,7 @@ using MegaCrit.Sts2.Core.Models.Characters;
 using MegaCrit.Sts2.Core.Models.Enchantments;
 using MegaCrit.Sts2.Core.Models.Encounters;
 using MegaCrit.Sts2.Core.Models.Events;
+using MegaCrit.Sts2.Core.Models.Modifiers;
 using MegaCrit.Sts2.Core.Models.Potions;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Random;
@@ -37,7 +38,7 @@ using Runtime = RandomForeseer.OutOfCombat.Runtime;
 /// offers and pickup through <see cref="RewardsCmdMirrors"/> and <see cref="RelicCmdMirrors"/>,
 /// and ordered reward and <see cref="CardCmdMirrors"/> snapshots in <see cref="Runtime.RunPredictionProjector"/>.
 /// Covers isolated acquisition through <see cref="PotionCmdMirrors"/> and <see cref="CardPileCmdMirrors"/>,
-/// including derived deck copies, nested pickup effects and unregistered overrides in
+/// including derived deck copies, batch transformations, nested pickup effects and unregistered overrides in
 /// <see cref="MethodMirrorRegistry{TDelegate}"/>.
 /// </summary>
 /// <remarks>Uses real run and offer data without starting a network session or opening selection screens.</remarks>
@@ -264,6 +265,42 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         var tip = Assert.Single(Runtime.RunPredictionProjector.Project(context.History));
         Assert.True(Assert.IsType<PredictionCardHoverTip>(tip).Card.IsUpgraded);
         Assert.Empty(player.Deck.Cards);
+    }
+
+    [Fact]
+    public void BatchTransformProjectsModifiedReplacementsInDeckOrderWithoutHoarderCopies()
+    {
+        var (run, player) = CreateRun();
+        ModelDb.Inject(typeof(Hoarder));
+        ModelDb.Inject(typeof(MoltenEgg));
+        ModelDb.Inject(typeof(StrikeIronclad));
+        ModelDb.Inject(typeof(DefendIronclad));
+        ModelDb.Inject(typeof(Anger));
+        ModelDb.Inject(typeof(PommelStrike));
+        run.AddModifierDebug(ModelDb.Modifier<Hoarder>().ToMutable());
+        player.AddRelicInternal(ModelDb.Relic<MoltenEgg>().ToMutable(), silent: true);
+        player.Deck.AddInternal(CardPreviewUtils.CreateCard(ModelDb.Card<DefendIronclad>(), player), silent: true);
+        player.Deck.AddInternal(CardPreviewUtils.CreateCard(ModelDb.Card<StrikeIronclad>(), player), silent: true);
+
+        using var context = new RunContext(run);
+        var copy = context.GetClone(player);
+        var cards = copy.Deck.Cards;
+        CardTransformation[] changes =
+        [
+            new(cards[1], context.CreateCard<Anger>(copy)),
+            new(cards[0], context.CreateCard<PommelStrike>(copy))
+        ];
+        CardCmdMirrors.Transform(context, changes, null);
+
+        var tips = Runtime.RunPredictionProjector.Project(context.History).Cast<PredictionCardHoverTip>();
+        Assert.Equal([typeof(PommelStrike), typeof(Anger)], cards.Select(card => card.GetType()));
+        Assert.All(cards, card => Assert.True(card.IsUpgraded));
+        Assert.Equal(
+            cards.Select(card => (card.Id, card.IsUpgraded)),
+            tips.Select(tip => (tip.Card.Id, tip.Card.IsUpgraded)));
+        Assert.Equal(
+            [typeof(DefendIronclad), typeof(StrikeIronclad)],
+            player.Deck.Cards.Select(card => card.GetType()));
     }
 
     [Fact]

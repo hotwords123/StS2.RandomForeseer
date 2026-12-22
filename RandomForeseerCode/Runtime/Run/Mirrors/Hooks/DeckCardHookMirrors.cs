@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
@@ -10,11 +11,16 @@ namespace RandomForeseer.Runtime.Run.Mirrors.Hooks;
 /// <summary>Mirrors <see cref="Hook"/> for new cards entering the deck outside combat.</summary>
 internal static class DeckCardHookMirrors
 {
-    private delegate void AfterHook(AbstractModel listener, RunContext context, CardModel card, AbstractModel? clonedBy);
+    private delegate void AfterHook(
+        AbstractModel listener,
+        RunContext context,
+        CardModel card,
+        PileType oldPileType,
+        AbstractModel? clonedBy);
 
     private static readonly MethodMirrorRegistry<AfterHook> After = MirrorRegistry.Define<AfterHook>(
         typeof(AbstractModel).GetMethod(nameof(AbstractModel.AfterCardChangedPiles))!,
-        static (_, _, _, _) => { });
+        static (_, _, _, _, _) => { });
 
     static DeckCardHookMirrors()
     {
@@ -61,12 +67,16 @@ internal static class DeckCardHookMirrors
         return card;
     }
 
-    /// <summary>Mirrors <see cref="Hook.AfterCardChangedPiles"/> from no pile to the deck.</summary>
-    public static void AfterCardChangedPiles(RunContext context, CardModel card, AbstractModel? clonedBy)
+    /// <summary>Mirrors <see cref="Hook.AfterCardChangedPiles"/> for additions and transformations in the deck.</summary>
+    public static void AfterCardChangedPiles(
+        RunContext context,
+        CardModel card,
+        PileType oldPileType,
+        AbstractModel? clonedBy)
     {
         foreach (var listener in context.IterateHookListeners())
         {
-            After.GetInvoker(listener)(listener, context, card, clonedBy);
+            After.GetInvoker(listener)(listener, context, card, oldPileType, clonedBy);
         }
 
         // The only vanilla late listener is a monster in combat.
@@ -80,9 +90,14 @@ internal static class DeckCardHookMirrors
         }
     }
 
-    private static void HandleHoarder(Hoarder modifier, RunContext context, CardModel card, AbstractModel? clonedBy)
+    private static void HandleHoarder(
+        Hoarder modifier,
+        RunContext context,
+        CardModel card,
+        PileType oldPileType,
+        AbstractModel? clonedBy)
     {
-        if (clonedBy != null)
+        if (oldPileType != PileType.None || clonedBy != null)
         {
             return;
         }

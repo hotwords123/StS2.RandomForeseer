@@ -8,9 +8,27 @@ using RandomForeseer.Runtime.Run.Mirrors.Hooks;
 
 namespace RandomForeseer.Runtime.Run.Mirrors;
 
-/// <summary>Mirrors <see cref="CardFactory"/> for out-of-combat rewards.</summary>
+/// <summary>Mirrors <see cref="CardFactory"/> outside combat.</summary>
 internal static class CardFactoryMirrors
 {
+    /// <summary>
+    /// Mirrors <see cref="CardFactory.CreateRandomCardForTransform(CardModel, bool, Rng)"/> and
+    /// <see cref="CardFactory.CreateRandomCardForTransform(CardModel, IEnumerable{CardModel}, bool, Rng)"/>.
+    /// </summary>
+    /// <remarks>Supply the prediction's transformation RNG and, if specified, unfiltered candidates.</remarks>
+    public static CardModel CreateRandomCardForTransform(
+        RunContext context,
+        CardModel original,
+        Rng rng,
+        IEnumerable<CardModel>? options = null)
+    {
+        context.RequirePredictionCard(original);
+        var candidates = options == null
+            ? CardFactory.GetDefaultTransformationOptions(original, isInCombat: false)
+            : CardFactory.GetFilteredTransformationOptions(original, options, isInCombat: false);
+        return context.CreateCard(rng.NextItem(candidates)!, original.Owner);
+    }
+
     /// <summary>Mirrors <see cref="CardFactory.CreateForReward(Player, int, CardCreationOptions)"/>.</summary>
     /// <remarks>
     /// Supply the prediction player and prediction-owned options. Only callers mirroring a CardReward
