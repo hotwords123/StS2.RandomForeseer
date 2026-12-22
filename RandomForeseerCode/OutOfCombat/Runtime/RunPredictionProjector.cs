@@ -23,6 +23,10 @@ internal static class RunPredictionProjector
                     tips.Add(PredictionHoverTipFactory.Card(change.Snapshot));
                     break;
 
+                case DeckTransformChoicesGenerated transforms:
+                    AddTransformChoices(tips, transforms.Choices);
+                    break;
+
                 case CardsGenerated generated:
                     tips.AddRange(generated.Cards.ToPredictionHoverTips());
                     break;
@@ -57,5 +61,20 @@ internal static class RunPredictionProjector
         }
 
         return tips;
+    }
+
+    private static void AddTransformChoices(
+        List<IHoverTip> tips,
+        IReadOnlyList<DeckTransformChoice> choices)
+    {
+        var count = choices[0].Replacements.Count;
+        for (var position = 0; position < count; position++)
+        {
+            var cards = choices
+                .Select(choice => choice.Replacements[position])
+                .DistinctBy(card => card.Id)
+                .ToArray();
+            tips.Add(PredictionHoverTipFactory.CardBundle(cards, PredictionCardBundleKind.Transform));
+        }
     }
 }

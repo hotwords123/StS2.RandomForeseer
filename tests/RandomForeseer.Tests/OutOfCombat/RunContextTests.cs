@@ -38,8 +38,9 @@ using Runtime = RandomForeseer.OutOfCombat.Runtime;
 /// offers and pickup through <see cref="RewardsCmdMirrors"/> and <see cref="RelicCmdMirrors"/>,
 /// and ordered reward and <see cref="CardCmdMirrors"/> snapshots in <see cref="Runtime.RunPredictionProjector"/>.
 /// Covers isolated acquisition through <see cref="PotionCmdMirrors"/> and <see cref="CardPileCmdMirrors"/>,
-/// including derived deck copies, batch transformations, nested pickup effects and unregistered overrides in
-/// <see cref="MethodMirrorRegistry{TDelegate}"/>.
+/// including derived deck copies, batch transformations and nested pickup effects. Checks pending choices in
+/// <see cref="CardSelectCmdMirrors"/> and <see cref="DeckTransformPreview"/>, and unregistered overrides
+/// in <see cref="MethodMirrorRegistry{TDelegate}"/>.
 /// </summary>
 /// <remarks>Uses real run and offer data without starting a network session or opening selection screens.</remarks>
 [Collection(GameTestCollection.Name)]
@@ -265,6 +266,54 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         var tip = Assert.Single(Runtime.RunPredictionProjector.Project(context.History));
         Assert.True(Assert.IsType<PredictionCardHoverTip>(tip).Card.IsUpgraded);
         Assert.Empty(player.Deck.Cards);
+    }
+
+    [Fact]
+    public void PendingTransformsGroupModifiedResultsByPickWithoutConsumingCardsOrRolls()
+    {
+        var (run, player) = CreateRun();
+        ModelDb.Inject(typeof(MockCardPool));
+        ModelDb.Inject(typeof(StrikeIronclad));
+        ModelDb.Inject(typeof(Anger));
+        ModelDb.Inject(typeof(PommelStrike));
+        ModelDb.Inject(typeof(MoltenEgg));
+        player.AddRelicInternal(ModelDb.Relic<MoltenEgg>().ToMutable(), silent: true);
+
+        using var context = new RunContext(run);
+        var copy = context.GetClone(player);
+        var pool = MockCardPool.Create(ModelDb.Card<Anger>(), ModelDb.Card<PommelStrike>());
+        CardModel[] originals =
+        [
+            context.CreateCard<StrikeIronclad>(copy),
+            context.CreateCard<StrikeIronclad>(copy),
+            context.CreateCard<Anger>(copy)
+        ];
+        foreach (var card in originals)
+        {
+            card._pool = pool;
+            CardPileMirrors.AddInternal(context, copy.Deck, card);
+        }
+
+        // Rolls two and three give each Strike different results. Anger can only become Pommel Strike.
+        var rng = new Rng(42);
+        rng.Advance(1);
+        var next = rng.Clone().NextUnsignedLong();
+        var cards = CardSelectCmdMirrors.FromDeckForTransformation(context, copy, 2, out var requiresSelection);
+        Assert.True(requiresSelection);
+        Assert.Equal(originals, cards);
+
+        var choices = DeckTransformPreview.Calculate(context, cards, 2, rng);
+        context.Record(new DeckTransformChoicesGenerated(choices));
+        var groups = Runtime.RunPredictionProjector.Project(context.History)
+            .Cast<PredictionCardBundleHoverTip>()
+            .ToList();
+
+        Assert.Equal(originals, copy.Deck.Cards);
+        Assert.Equal(next, rng.NextUnsignedLong());
+        Assert.Equal(2, groups.Count);
+        Assert.Equal([typeof(Anger), typeof(PommelStrike)], groups[0].Cards.Select(card => card.GetType()));
+        Assert.IsType<PommelStrike>(Assert.Single(groups[1].Cards));
+        Assert.All(groups.SelectMany(group => group.Cards), card => Assert.True(card.IsUpgraded));
     }
 
     [Fact]
