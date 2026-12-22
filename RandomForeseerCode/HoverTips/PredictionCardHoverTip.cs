@@ -28,9 +28,8 @@ internal class PredictionCardHoverTip(CardModel card) : CardHoverTip(card), IHov
 /// </summary>
 /// <remarks>
 /// <see cref="Cards"/> remains in prediction/semantic order. Callers must not reverse it for stack rendering;
-/// the layout layer derives visual stacking order from <see cref="Kind"/>. A complete tip set containing exactly
-/// one bundle and no independent card tip may expand it into ordinary card tips; otherwise the bundle remains an
-/// independently laid-out stack.
+/// the layout layer derives visual stacking order from <see cref="Kind"/>. A single bundle expands into individual
+/// cards when there are no other predicted cards. Vanilla card tips do not affect this decision.
 /// </remarks>
 internal class PredictionCardBundleHoverTip(IReadOnlyList<CardModel> cards, PredictionCardBundleKind kind)
     : CardHoverTip(cards[0]), IHoverTip

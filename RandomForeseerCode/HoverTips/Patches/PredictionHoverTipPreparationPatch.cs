@@ -55,17 +55,15 @@ internal static class PredictionHoverTipPreparationPatch
     /// Applies presentation-only bundle decisions to the complete tip set.
     /// </summary>
     /// <remarks>
-    /// Exactly one bundle tip is expanded into individual cards only when the complete set has no independent card
-    /// tip. A bundle remains a stack when another individual card or another bundle is present. One transform
-    /// explanation text tip is added when any transform bundle remains unexpanded. This method must run before
-    /// vanilla <see cref="NHoverTipSet.Init"/> removes duplicates and creates controls.
+    /// A single prediction bundle expands unless an individual predicted card is also present.
+    /// Vanilla card tips do not affect expansion. Any remaining transform bundles share one explanation.
+    /// This method must run before <see cref="NHoverTipSet.Init"/> removes duplicates and creates controls.
     /// </remarks>
     private static void PrepareForPresentation(List<IHoverTip> tips)
     {
         var bundleTips = tips.OfType<PredictionCardBundleHoverTip>().ToList();
 
-        if (bundleTips is [var bundleTip] &&
-            tips.OfType<CardHoverTip>().All(static tip => tip is PredictionCardBundleHoverTip))
+        if (bundleTips is [var bundleTip] && !tips.Any(static tip => tip is PredictionCardHoverTip))
         {
             var index = tips.IndexOf(bundleTip);
             tips.RemoveAt(index);
