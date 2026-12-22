@@ -15,8 +15,11 @@
 - 星盘自动选中全部可变化的牌时，拾取预览现在会按牌组顺序显示实际变化结果。<br>
   When Astrolabe automatically selects all eligible cards, its pickup preview now shows the actual transformations in deck order.
 
-- 修复了潘多拉魔盒和星盘的拾取预览遗漏卡牌加入牌组时获得的升级或附魔的问题。<br>
-  Fixed pickup previews for Pandora's Box and Astrolabe missing upgrades or enchantments applied when cards enter the deck.
+- 修复了局外变牌时，取消部分选择后再悬停其他牌可能高亮错误结果的问题。<br>
+  Fixed out-of-combat transform previews highlighting the wrong result when hovering another card after deselecting one.
+
+- 局外变牌的选牌提示和确认预览，以及潘多拉魔盒和星盘的拾取预览，现在会显示卡牌加入牌组时获得的升级和附魔。<br>
+  Out-of-combat transform previews and pickup previews for Pandora's Box and Astrolabe now show upgrades and enchantments applied when cards enter the deck.
 
 - 修复了多人游戏中仍有候补遗物可抽时，玩具盒的预览可能提前显示头环的问题。<br>
   Fixed Toy Box previews in multiplayer showing a Circlet while relics from earlier treasure rooms were still available.

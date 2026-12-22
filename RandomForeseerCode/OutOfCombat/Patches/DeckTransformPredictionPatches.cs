@@ -16,6 +16,23 @@ namespace RandomForeseer.OutOfCombat.Patches;
 [HarmonyPatch(typeof(NDeckTransformSelectScreen))]
 internal static class DeckTransformSelectionScreenPatches
 {
+    [HarmonyPatch(nameof(NDeckTransformSelectScreen.ShowScreen))]
+    [HarmonyPrefix]
+    [HarmonyPriority(Priority.Last)]
+    private static void InitializePredictor(
+        IReadOnlyList<CardModel> cards,
+        ref Func<CardModel, CardTransformation> cardToTransformation,
+        CardSelectorPrefs prefs)
+    {
+        if (cardToTransformation.Target is not DeckTransformPrediction prediction)
+        {
+            return;
+        }
+
+        var predictor = prediction.CreatePredictor(cards, prefs.MaxSelect);
+        cardToTransformation = predictor.GetTransformation;
+    }
+
     [HarmonyPatch("OnCardClicked")]
     [HarmonyPostfix]
     private static void RefreshHoverTips(NDeckTransformSelectScreen __instance, CardModel card)
@@ -38,7 +55,7 @@ internal static class DeckTransformSelectionScreenPatches
     private static void PreparePreview(NDeckTransformSelectScreen __instance)
     {
         // Patches from other mods may enumerate the preview before vanilla. Freeze results before either reads it.
-        if (__instance._cardToTransformation.Target is DeckTransformPreviewPredictor predictor)
+        if (__instance._cardToTransformation.Target is IDeckTransformPreviewPredictor predictor)
         {
             predictor.PreparePreview(__instance._selectedCards);
         }
@@ -57,9 +74,7 @@ internal static class DeckTransformPredictionInjectionPatch
     // Run after observers such as Skada until the game's bundled Harmony synchronizes these values.
     [HarmonyPrefix]
     [HarmonyPriority(Priority.Last)]
-    private static void InjectPredictor(
-        CardSelectorPrefs prefs,
-        ref Func<CardModel, CardTransformation>? cardToTransformation)
+    private static void InjectPredictor(ref Func<CardModel, CardTransformation>? cardToTransformation)
     {
         // Patch this boundary before vanilla replaces null with its default transformation factory.
         // Explicit factories may implement different transform rules and must remain untouched.
@@ -71,9 +86,9 @@ internal static class DeckTransformPredictionInjectionPatch
 
         try
         {
-            if (DeckTransformPrediction.TryCreatePredictor(prefs, source, out var predictor))
+            if (DeckTransformPrediction.TryResolve(source, out var prediction))
             {
-                cardToTransformation = predictor.GetTransformation;
+                cardToTransformation = prediction.DefaultTransformation;
             }
         }
         catch (Exception ex)

@@ -23,7 +23,7 @@ internal static class OutOfCombatHoverTipProviders
     public static IReadOnlyList<IHoverTip> ForDeckTransform(Control owner) =>
         owner is NGridCardHolder holder &&
         holder.GetAncestorOfType<NDeckTransformSelectScreen>() is { } screen &&
-        screen._cardToTransformation.Target is DeckTransformPreviewPredictor predictor
+        screen._cardToTransformation.Target is IDeckTransformPreviewPredictor predictor
             ? predictor.GetHoverTips(holder.CardModel, screen._selectedCards)
             : [];
 

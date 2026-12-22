@@ -14,19 +14,23 @@ internal sealed class TransformPrediction(
     public IReadOnlyList<IHoverTip> GetHoverTips(CardModel card, IEnumerable<CardModel> selectedCards, Rng previewRng)
     {
         var replacements = PredictReplacements(card, previewRng);
+        var selectedList = selectedCards.ToList();
+        var index = selectedList.IndexOf(card);
+        var isSelected = index >= 0;
+        return CreateHoverTips(replacements, isSelected ? index : selectedList.Count, isSelected);
+    }
+
+    public static IReadOnlyList<IHoverTip> CreateHoverTips(
+        IReadOnlyList<CardModel> replacements,
+        int position,
+        bool isSelected)
+    {
         if (replacements.Count == 0)
         {
             return [];
         }
 
-        var selectedList = selectedCards.ToList();
-        var activeIndex = selectedList.IndexOf(card);
-        var isSelected = activeIndex >= 0;
-        if (!isSelected)
-        {
-            activeIndex = Math.Min(maxSelect - 1, selectedList.Count);
-        }
-
+        var activeIndex = Math.Min(replacements.Count - 1, position);
         var tipKey = isSelected
             ? "transform_selection_selected"
             : "transform_selection_unselected";
