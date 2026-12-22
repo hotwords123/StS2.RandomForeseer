@@ -21,11 +21,27 @@ internal static class DeckTransformPreview
         Rng rng,
         bool upgrade = false)
     {
+        // Vanilla gives the same player identical ordered options for every copy of a card ID.
+        // Mods that vary transformation options by instance would need a more specific cache key.
+        Dictionary<ModelId, IReadOnlyList<CardModel>> replacementsById = [];
         Dictionary<CardModel, CardModel> previews = [];
         List<DeckTransformChoice> choices = [];
         foreach (var original in candidates)
         {
             context.RequirePredictionCard(original);
+            if (!replacementsById.TryGetValue(original.Id, out var replacements))
+            {
+                replacements = CalculateReplacements(original);
+                replacementsById.Add(original.Id, replacements);
+            }
+
+            choices.Add(new DeckTransformChoice(original, replacements));
+        }
+
+        return choices;
+
+        IReadOnlyList<CardModel> CalculateReplacements(CardModel original)
+        {
             var options = CardFactory.GetDefaultTransformationOptions(original, isInCombat: false).ToArray();
             // Each transformation draws once, regardless of which card occupied the previous position.
             var rolls = rng.Clone();
@@ -48,9 +64,7 @@ internal static class DeckTransformPreview
                 replacements[i] = preview;
             }
 
-            choices.Add(new DeckTransformChoice(original, replacements));
+            return replacements;
         }
-
-        return choices;
     }
 }
