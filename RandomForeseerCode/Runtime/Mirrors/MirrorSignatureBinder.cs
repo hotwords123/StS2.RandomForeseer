@@ -6,8 +6,10 @@ namespace RandomForeseer.Runtime.Mirrors;
 
 /// <summary>Binds a model handler and its trace scope into a single typed delegate.</summary>
 /// <remarks>
-/// The synchronous signature starts with the original receiver and a RuntimeContext, followed by
-/// selected original inputs. Only by-value arguments and exact result types are supported.
+/// The synchronous signature starts with the original receiver and a RuntimeContext. Match parameters
+/// by original name, exact type and <c>ref/out/in</c> mode. Both the synchronous delegate and the
+/// handler must preserve every <c>out</c> parameter. Unused inputs and <c>ref</c> parameters may be omitted.
+/// Result types must match exactly.
 /// A vanilla Task represents a synchronous void action in prediction.
 /// </remarks>
 internal static class MirrorSignatureBinder<TDelegate> where TDelegate : Delegate
@@ -29,7 +31,7 @@ internal static class MirrorSignatureBinder<TDelegate> where TDelegate : Delegat
         var result = originalMethod.ReturnType == typeof(Task) ? typeof(void) : originalMethod.ReturnType;
         if (originalMethod.ContainsGenericParameters || originalMethod.DeclaringType!.IsValueType ||
             !IsSupportedType(result) || typeof(Task).IsAssignableFrom(result) ||
-            inputs.Any(parameter => !IsSupportedType(parameter.ParameterType)))
+            inputs.Any(parameter => !IsSupportedParameter(parameter)))
         {
             throw new ArgumentException($"Unsupported mirror signature for {originalMethod}.");
         }
@@ -41,10 +43,11 @@ internal static class MirrorSignatureBinder<TDelegate> where TDelegate : Delegat
             throw new ArgumentException("The synchronous signature must start with the receiver and runtime context.");
         }
 
+        RequireOutputs(inputs, Parameters.Skip(2));
         foreach (var parameter in Parameters.Skip(2))
         {
             var input = inputs.SingleOrDefault(candidate => candidate.Name == parameter.Name);
-            if (input == null || input.ParameterType != parameter.ParameterType)
+            if (input == null || !ParametersMatch(input, parameter))
             {
                 throw new ArgumentException($"Synchronous argument {parameter.Name} does not match {originalMethod}.");
             }
@@ -59,15 +62,39 @@ internal static class MirrorSignatureBinder<TDelegate> where TDelegate : Delegat
     private static bool IsSupportedType(Type type) =>
         !type.IsByRef && !type.IsByRefLike && !type.IsPointer && !type.IsFunctionPointer;
 
+    private static bool IsSupportedParameter(ParameterInfo parameter)
+    {
+        var type = parameter.ParameterType;
+        return IsSupportedType(type.IsByRef ? type.GetElementType()! : type);
+    }
+
+    private static bool ParametersMatch(ParameterInfo left, ParameterInfo right) =>
+        left.ParameterType == right.ParameterType &&
+        (!left.ParameterType.IsByRef || left.IsIn == right.IsIn && left.IsOut == right.IsOut);
+
+    private static bool IsOutParameter(ParameterInfo parameter) => parameter.ParameterType.IsByRef && parameter.IsOut;
+
+    private static void RequireOutputs(IEnumerable<ParameterInfo> source, IEnumerable<ParameterInfo> target)
+    {
+        foreach (var output in source.Where(IsOutParameter))
+        {
+            if (!target.Any(parameter => parameter.Name == output.Name && IsOutParameter(parameter)))
+            {
+                throw new ArgumentException($"Mirror must bind out parameter {output.Name}.");
+            }
+        }
+    }
+
     public static TDelegate Bind(MethodInfo originalMethod, Type receiverType, Delegate handler)
     {
         // Func and Action use placeholder argument names. Read names from the bound method and
         // verify its signature matches the delegate before using those names for argument selection.
         var inputs = handler.Method.GetParameters();
         var handlerInvoke = handler.GetType().GetMethod(nameof(Action.Invoke))!;
-        var argumentTypes = handlerInvoke.GetParameters().Select(parameter => parameter.ParameterType);
+        var invokeParameters = handlerInvoke.GetParameters();
         if (handler.GetInvocationList().Length != 1 ||
-            !inputs.Select(input => input.ParameterType).SequenceEqual(argumentTypes))
+            inputs.Length != invokeParameters.Length ||
+            !inputs.Zip(invokeParameters).All(pair => ParametersMatch(pair.First, pair.Second)))
         {
             throw new ArgumentException("Mirror handlers require a single normally bound method.", nameof(handler));
         }
@@ -82,6 +109,7 @@ internal static class MirrorSignatureBinder<TDelegate> where TDelegate : Delegat
             throw new ArgumentException($"Handler must return {Invoke.ReturnType}.", nameof(handler));
         }
 
+        RequireOutputs(Parameters.Skip(2), inputs.Skip(1));
         var parameters = CreateParameters();
         var arguments = new List<Expression> { Expression.Convert(parameters[0], receiverType) };
         foreach (var input in inputs.Skip(1))
@@ -98,15 +126,18 @@ internal static class MirrorSignatureBinder<TDelegate> where TDelegate : Delegat
             }
 
             // The synchronous signature may omit inputs that are only available in live gameplay.
-            var source = parameters.Skip(2).SingleOrDefault(parameter => parameter.Name == input.Name);
-            if (source == null || source.Type != input.ParameterType)
+            // ParameterExpression.Type exposes the element type for a by-ref argument.
+            var source = Parameters.Skip(2).SingleOrDefault(parameter => parameter.Name == input.Name);
+            if (source == null || !ParametersMatch(source, input))
             {
                 throw new ArgumentException($"Handler parameter {input} does not match an input of {originalMethod}.");
             }
 
-            arguments.Add(source);
+            arguments.Add(parameters[source.Position]);
         }
 
+        // Both Bind and BindUnsupported forward by-ref arguments directly. Copying through locals would break
+        // aliasing and could lose writes made before an exception.
         var call = Expression.Invoke(Expression.Constant(handler), arguments);
         return Compile(originalMethod, parameters, call);
     }
