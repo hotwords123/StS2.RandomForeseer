@@ -11,6 +11,12 @@ namespace RandomForeseer.Runtime.Run.Mirrors.Hooks;
 /// <summary>Mirrors <see cref="Hook"/> for new cards entering the deck outside combat.</summary>
 internal static class DeckCardHookMirrors
 {
+    private delegate bool ModifyHook(
+        AbstractModel listener,
+        RunContext context,
+        CardModel card,
+        out CardModel? newCard);
+
     private delegate void AfterHook(
         AbstractModel listener,
         RunContext context,
@@ -18,12 +24,28 @@ internal static class DeckCardHookMirrors
         PileType oldPileType,
         AbstractModel? clonedBy);
 
+    private static readonly MethodMirrorRegistry<ModifyHook> Modify = MirrorRegistry.Define<ModifyHook>(
+        typeof(AbstractModel).GetMethod(nameof(AbstractModel.TryModifyCardBeingAddedToDeck))!,
+        NoModification);
+
+    private static readonly MethodMirrorRegistry<ModifyHook> ModifyLate = MirrorRegistry.Define<ModifyHook>(
+        typeof(AbstractModel).GetMethod(nameof(AbstractModel.TryModifyCardBeingAddedToDeckLate))!,
+        NoModification);
+
     private static readonly MethodMirrorRegistry<AfterHook> After = MirrorRegistry.Define<AfterHook>(
         typeof(AbstractModel).GetMethod(nameof(AbstractModel.AfterCardChangedPiles))!,
         static (_, _, _, _, _) => { });
 
     static DeckCardHookMirrors()
     {
+        // Mutually exclusive transformation previews share one context.
+        // Before registering a stateful modifier in either phase, isolate its counters and RNG
+        // so one preview cannot consume effects needed by other candidates or later pickups.
+        RegisterModifier<FrozenEgg>();
+        RegisterModifier<MoltenEgg>();
+        RegisterModifier<ToxicEgg>();
+        RegisterModifier<FresnelLens>();
+
         After.Register<BingBong>(HandleBingBong);
         After.Register<Hoarder>(HandleHoarder);
 
@@ -38,33 +60,45 @@ internal static class DeckCardHookMirrors
         After.RegisterIgnored<SpoilsMap>();
     }
 
+    private static bool NoModification(
+        AbstractModel listener,
+        RunContext context,
+        CardModel card,
+        out CardModel? newCard)
+    {
+        newCard = null;
+        return false;
+    }
+
+    private static void RegisterModifier<T>() where T : RelicModel
+    {
+        Modify.Register<T>(static (T model, CardModel card, out CardModel? newCard) =>
+            model.TryModifyCardBeingAddedToDeck(card, out newCard));
+    }
+
     /// <summary>Mirrors <see cref="Hook.ModifyCardBeingAddedToDeck"/>.</summary>
     public static CardModel ModifyCardBeingAddedToDeck(
         RunContext context,
         CardModel card,
         out List<AbstractModel> modifyingModels)
     {
-        // The eggs and Fresnel Lens clone the incoming card before it has a pile.
         modifyingModels = [];
-        foreach (var listener in context.IterateHookListeners())
-        {
-            if (listener.TryModifyCardBeingAddedToDeck(card, out var replacement) && replacement != null)
-            {
-                modifyingModels.Add(listener);
-                card = replacement;
-            }
-        }
-
-        foreach (var listener in context.IterateHookListeners())
-        {
-            if (listener.TryModifyCardBeingAddedToDeckLate(card, out var replacement) && replacement != null)
-            {
-                modifyingModels.Add(listener);
-                card = replacement;
-            }
-        }
-
+        Apply(Modify, modifyingModels);
+        Apply(ModifyLate, modifyingModels);
         return card;
+
+        void Apply(MethodMirrorRegistry<ModifyHook> registry, List<AbstractModel> applied)
+        {
+            foreach (var listener in context.IterateHookListeners())
+            {
+                var invoke = registry.GetInvoker(listener);
+                if (invoke(listener, context, card, out var replacement) && replacement != null)
+                {
+                    applied.Add(listener);
+                    card = replacement;
+                }
+            }
+        }
     }
 
     /// <summary>Mirrors <see cref="Hook.AfterCardChangedPiles"/> for additions and transformations in the deck.</summary>
