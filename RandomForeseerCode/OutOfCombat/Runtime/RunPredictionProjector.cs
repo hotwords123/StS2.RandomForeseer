@@ -27,6 +27,13 @@ internal static class RunPredictionProjector
                     tips.AddRange(generated.Cards.ToPredictionHoverTips());
                     break;
 
+                case CardGroupsGenerated selection:
+                    var kind = selection.ChooseWholeGroup
+                        ? PredictionCardBundleKind.ScrollBoxes
+                        : PredictionCardBundleKind.Regular;
+                    tips.AddRange(selection.Groups.ToPredictionCardBundleHoverTips(kind));
+                    break;
+
                 case CardRewardOffered { Cards.Count: > 0 } offer:
                     tips.Add(PredictionHoverTipFactory.CardBundle(offer.Cards));
                     break;

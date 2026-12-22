@@ -27,6 +27,11 @@ internal sealed record DeckCardEnchanted(CardModel Snapshot) : DeckCardChanged(S
 /// <summary>Cards generated directly, before any selection or addition to the deck.</summary>
 internal sealed record CardsGenerated(IReadOnlyList<CardModel> Cards) : RunPredictionEvent;
 
+/// <summary>Ordered groups of candidates, selected as a whole bundle or as individual cards.</summary>
+internal sealed record CardGroupsGenerated(
+    IReadOnlyList<IReadOnlyList<CardModel>> Groups,
+    bool ChooseWholeGroup) : RunPredictionEvent;
+
 /// <summary>One offered set of card alternatives, in display order, before a player makes a choice.</summary>
 /// <remarks>The list captures membership. Its cards belong to the prediction and may still be mutable.</remarks>
 internal sealed record CardRewardOffered(IReadOnlyList<CardModel> Cards) : RunPredictionEvent;

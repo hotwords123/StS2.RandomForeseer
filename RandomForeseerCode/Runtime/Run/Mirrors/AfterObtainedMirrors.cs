@@ -1,16 +1,20 @@
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.Extensions;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.Models.Cards;
+using MegaCrit.Sts2.Core.Models.Characters;
 using MegaCrit.Sts2.Core.Models.Enchantments;
 using MegaCrit.Sts2.Core.Models.Relics;
+using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
 using RandomForeseer.Runtime.Mirrors;
+using RandomForeseer.Runtime.Run.Mirrors.Hooks;
 
 namespace RandomForeseer.Runtime.Run.Mirrors;
 
@@ -42,6 +46,8 @@ internal static class AfterObtainedMirrors
         Registry.Register<Orrery>(HandleOrrery);
         Registry.Register<PhialHolster>(HandlePhialHolster);
         Registry.Register<SandCastle>(HandleSandCastle);
+        Registry.Register<ScrollBoxes>(HandleScrollBoxes);
+        Registry.Register<SeaGlass>(HandleSeaGlass);
         Registry.Register<SmallCapsule>(HandleSmallCapsule);
         Registry.Register<ToyBox>(HandleToyBox);
         Registry.Register<WarPaint>(HandleWarPaint);
@@ -161,7 +167,7 @@ internal static class AfterObtainedMirrors
         for (var i = 0; i < relic.DynamicVars[DistinguishedCape._cursesKey].IntValue; i++)
         {
             var curse = player.PlayerRng.NonCombatGeneration.NextItem(curses)
-                ?? throw context.Unsupported("No eligible curse remains for Distinguished Cape.");
+                        ?? throw context.Unsupported("No eligible curse remains for Distinguished Cape.");
             curses.Remove(curse);
             CardPileCmdMirrors.AddToDeck(context, context.CreateCard(curse, player), isRandom: true);
         }
@@ -208,10 +214,10 @@ internal static class AfterObtainedMirrors
 
     private static CardCreationOptions RareCharacterCardOptions(RelicModel relic) =>
         new CardCreationOptions(
-            [relic.Owner.Character.CardPool],
-            CardCreationSource.Other,
-            CardRarityOddsType.Uniform,
-            card => card.Rarity == CardRarity.Rare)
+                [relic.Owner.Character.CardPool],
+                CardCreationSource.Other,
+                CardRarityOddsType.Uniform,
+                card => card.Rarity == CardRarity.Rare)
             .WithFlags(CardCreationFlags.NoUpgradeRoll);
 
     private static void HandleKaleidoscope(Kaleidoscope relic, RunContext context)
@@ -353,6 +359,80 @@ internal static class AfterObtainedMirrors
         }
 
         UpgradeRandomCards(context, relic);
+    }
+
+    private static void HandleScrollBoxes(ScrollBoxes relic, RunContext context)
+    {
+        var player = relic.Owner;
+        var bundles = GenerateRandomBundles(context, player, player.PlayerRng.Rewards)
+            .ConvertAll(IReadOnlyList<CardModel> (bundle) =>
+                [.. bundle.Select(card => context.CreateCard(card, player))]);
+
+        context.Record(new CardGroupsGenerated(bundles, ChooseWholeGroup: true));
+    }
+
+    /// <summary>Mirrors <see cref="ScrollBoxes.GenerateRandomBundles"/>.</summary>
+    private static List<IReadOnlyList<CardModel>> GenerateRandomBundles(RunContext context, Player player, Rng rng)
+    {
+        // The vanilla generator calls Hook directly, bypassing the prediction listener filter and registry.
+        var pool = ScrollBoxes.GetCardPool(player.Character);
+        var commonOptions = CreateOptions(CardRarity.Common);
+        var uncommonOptions = CreateOptions(CardRarity.Uncommon);
+        var commons = commonOptions.GetPossibleCards(player).ToList();
+        var uncommons = uncommonOptions.GetPossibleCards(player).ToList();
+
+        HashSet<ModelId> used = [];
+        List<IReadOnlyList<CardModel>> bundles = [];
+        for (var i = 0; i < 2; i++)
+        {
+            if (player.Character is Defect && rng.NextInt(100) < ScrollBoxes._clawBundleChancePercent)
+            {
+                var claw = ModelDb.Card<Claw>();
+                bundles.Add([claw, claw, claw]);
+                continue;
+            }
+
+            var available = commons.Where(card => !used.Contains(card.Id)).ToList();
+            var first = Draw(available);
+            var second = Draw(available);
+            var uncommon = Draw(uncommons.Where(card => !used.Contains(card.Id)).ToList());
+            bundles.Add([first, second, uncommon]);
+        }
+
+        return bundles;
+
+        CardCreationOptions CreateOptions(CardRarity rarity)
+        {
+            var options = CardCreationOptions.ForNonCombatWithUniformOdds([pool], card => card.Rarity == rarity)
+                .WithFlags(CardCreationFlags.NoRarityModification);
+            return CardRewardHookMirrors.ModifyCardRewardCreationOptions(context, player, options);
+        }
+
+        CardModel Draw(List<CardModel> candidates)
+        {
+            var card = rng.NextItem(candidates)
+                       ?? throw context.Unsupported("No eligible card remains for Scroll Boxes.");
+            candidates.Remove(card);
+            used.Add(card.Id);
+            return card;
+        }
+    }
+
+    private static void HandleSeaGlass(SeaGlass relic, RunContext context)
+    {
+        var pool = (relic.Character ?? ModelDb.Character<Ironclad>()).CardPool;
+        var count = relic.DynamicVars.Cards.IntValue / 3;
+        List<IReadOnlyList<CardModel>> groups = [];
+        foreach (var rarity in new[] { CardRarity.Common, CardRarity.Uncommon, CardRarity.Rare })
+        {
+            var options = CardCreationOptions.ForNonCombatWithUniformOdds([pool], card => card.Rarity == rarity)
+                .WithFlags(CardCreationFlags.NoRarityModification | CardCreationFlags.NoCardPoolModifications);
+            var cards = CardFactoryMirrors.CreateForReward(context, relic.Owner, count, options);
+            groups.Add([.. cards.Select(result => result.Card)]);
+        }
+
+        // The grid allows individual picks from all three groups.
+        context.Record(new CardGroupsGenerated(groups, ChooseWholeGroup: false));
     }
 
     private static void HandleSmallCapsule(SmallCapsule relic, RunContext context)
