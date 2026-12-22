@@ -41,9 +41,11 @@ internal static class AfterObtainedMirrors
         Registry.Register<Kaleidoscope>(HandleKaleidoscope);
         Registry.Register<LargeCapsule>(HandleLargeCapsule);
         Registry.Register<LeadPaperweight>(HandleLeadPaperweight);
+        Registry.Register<LeafyPoultice>(HandleLeafyPoultice);
         Registry.Register<LostCoffer>(HandleLostCoffer);
         Registry.Register<MassiveScroll>(HandleMassiveScroll);
         Registry.Register<Orrery>(HandleOrrery);
+        Registry.Register<PandorasBox>(HandlePandorasBox);
         Registry.Register<PhialHolster>(HandlePhialHolster);
         Registry.Register<SandCastle>(HandleSandCastle);
         Registry.Register<ScrollBoxes>(HandleScrollBoxes);
@@ -279,6 +281,31 @@ internal static class AfterObtainedMirrors
         GenerateChoices(context, relic, 2, options);
     }
 
+    private static void HandleLeafyPoultice(LeafyPoultice relic, RunContext context)
+    {
+        if (context.RelicWithOtherPendingReward != relic &&
+            !context.AllowOrRecordRisk(PredictionFairness.UnfairInSingleplayer))
+        {
+            return;
+        }
+
+        // Skip max HP loss and any resulting damage. Assume the player survives to transform the cards.
+        var player = relic.Owner;
+        var basics = player.Deck.Cards.Where(card => card.Rarity == CardRarity.Basic).ToList();
+        List<CardTransformation> changes = [];
+        if (basics.FirstOrDefault(card => card.Tags.Contains(CardTag.Strike)) is { } strike)
+        {
+            changes.Add(new CardTransformation(strike));
+        }
+
+        if (basics.FirstOrDefault(card => card.Tags.Contains(CardTag.Defend)) is { } defend)
+        {
+            changes.Add(new CardTransformation(defend));
+        }
+
+        CardCmdMirrors.Transform(context, changes, player.PlayerRng.Transformations);
+    }
+
     private static void HandleLostCoffer(LostCoffer relic, RunContext context)
     {
         var player = relic.Owner;
@@ -327,6 +354,23 @@ internal static class AfterObtainedMirrors
         }
 
         RewardsCmdMirrors.OfferCustom(context, player, rewards);
+    }
+
+    private static void HandlePandorasBox(PandorasBox relic, RunContext context)
+    {
+        if (!context.AllowOrRecordRisk(PredictionFairness.UnfairInSingleplayer))
+        {
+            return;
+        }
+
+        var player = relic.Owner;
+        var originals = player.Deck.Cards
+            .Where(card => card.IsBasicStrikeOrDefend && card.IsRemovable)
+            .ToList();
+        var changes = originals.Select(card => new CardTransformation(
+            card,
+            CardFactoryMirrors.CreateRandomCardForTransform(context, card, player.PlayerRng.Transformations)));
+        CardCmdMirrors.Transform(context, changes, null);
     }
 
     private static void HandlePhialHolster(PhialHolster relic, RunContext context)

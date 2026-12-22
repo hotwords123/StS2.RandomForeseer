@@ -24,6 +24,9 @@ internal sealed record DeckCardUpgraded(CardModel Snapshot) : DeckCardChanged(Sn
 
 internal sealed record DeckCardEnchanted(CardModel Snapshot) : DeckCardChanged(Snapshot);
 
+/// <summary>The original deck card and its replacement after entry modifiers.</summary>
+internal sealed record DeckCardTransformed(CardModel Original, CardModel Snapshot) : DeckCardChanged(Snapshot);
+
 /// <summary>Cards generated directly, before any selection or addition to the deck.</summary>
 internal sealed record CardsGenerated(IReadOnlyList<CardModel> Cards) : RunPredictionEvent;
 

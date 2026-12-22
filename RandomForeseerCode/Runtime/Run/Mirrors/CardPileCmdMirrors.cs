@@ -57,7 +57,7 @@ internal static class CardPileCmdMirrors
         result.modifyingModels = modifiers.Count > 0 ? modifiers : null;
 
         context.Record(new DeckCardAdded(ModelSnapshotCopier.Copy(added), isRandom));
-        DeckCardHookMirrors.AfterCardChangedPiles(context, added, clonedBy);
+        DeckCardHookMirrors.AfterCardChangedPiles(context, added, PileType.None, clonedBy);
         return result;
     }
 }
