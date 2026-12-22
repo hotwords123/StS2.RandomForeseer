@@ -27,6 +27,10 @@ internal sealed record DeckCardEnchanted(CardModel Snapshot) : DeckCardChanged(S
 /// <summary>The original deck card and its replacement after entry modifiers.</summary>
 internal sealed record DeckCardTransformed(CardModel Original, CardModel Snapshot) : DeckCardChanged(Snapshot);
 
+/// <summary>Alternatives at a pending transform selection. No deck change has been applied.</summary>
+/// <remarks>At least one candidate, with the same number of pick positions for every candidate.</remarks>
+internal sealed record DeckTransformChoicesGenerated(IReadOnlyList<DeckTransformChoice> Choices) : RunPredictionEvent;
+
 /// <summary>Cards generated directly, before any selection or addition to the deck.</summary>
 internal sealed record CardsGenerated(IReadOnlyList<CardModel> Cards) : RunPredictionEvent;
 

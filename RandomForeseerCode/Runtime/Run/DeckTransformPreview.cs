@@ -1,0 +1,56 @@
+using MegaCrit.Sts2.Core.Factories;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Random;
+using RandomForeseer.Common;
+using RandomForeseer.Runtime.Run.Mirrors;
+using RandomForeseer.Runtime.Run.Mirrors.Hooks;
+
+namespace RandomForeseer.Runtime.Run;
+
+/// <summary>Possible replacements of one deck card, indexed by its position in the selection order.</summary>
+internal sealed record DeckTransformChoice(CardModel Original, IReadOnlyList<CardModel> Replacements);
+
+internal static class DeckTransformPreview
+{
+    /// <summary>Predicts each candidate at every pick position without consuming the selection's RNG.</summary>
+    /// <remarks>Supply cards from one prediction player. Repeated results share a read-only preview.</remarks>
+    public static IReadOnlyList<DeckTransformChoice> Calculate(
+        RunContext context,
+        IReadOnlyList<CardModel> candidates,
+        int count,
+        Rng rng,
+        bool upgrade = false)
+    {
+        Dictionary<CardModel, CardModel> previews = [];
+        List<DeckTransformChoice> choices = [];
+        foreach (var original in candidates)
+        {
+            context.RequirePredictionCard(original);
+            var options = CardFactory.GetDefaultTransformationOptions(original, isInCombat: false).ToArray();
+            // Each transformation draws once, regardless of which card occupied the previous position.
+            var rolls = rng.Clone();
+            var replacements = new CardModel[count];
+            for (var i = 0; i < count; i++)
+            {
+                var result = rolls.NextItem(options)!;
+                if (!previews.TryGetValue(result, out var preview))
+                {
+                    preview = CardPreviewUtils.CreateCard(result, original.Owner);
+                    if (upgrade)
+                    {
+                        CardCmdMirrors.Upgrade(context, preview);
+                    }
+
+                    preview = DeckCardHookMirrors.ModifyCardBeingAddedToDeck(context, preview, out _);
+                    previews.Add(result, preview);
+                }
+
+                replacements[i] = preview;
+            }
+
+            choices.Add(new DeckTransformChoice(original, replacements));
+        }
+
+        return choices;
+    }
+}

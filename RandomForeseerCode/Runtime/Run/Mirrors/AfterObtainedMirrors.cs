@@ -31,6 +31,7 @@ internal static class AfterObtainedMirrors
     {
         Registry.Register<AlchemicalCoffer>(HandleAlchemicalCoffer);
         Registry.Register<ArcaneScroll>(HandleArcaneScroll);
+        Registry.Register<Astrolabe>(HandleAstrolabe);
         Registry.Register<BeautifulBracelet>(HandleBeautifulBracelet);
         Registry.Register<CallingBell>(HandleCallingBell);
         Registry.Register<Cauldron>(HandleCauldron);
@@ -44,6 +45,7 @@ internal static class AfterObtainedMirrors
         Registry.Register<LeafyPoultice>(HandleLeafyPoultice);
         Registry.Register<LostCoffer>(HandleLostCoffer);
         Registry.Register<MassiveScroll>(HandleMassiveScroll);
+        Registry.Register<NewLeaf>(HandleNewLeaf);
         Registry.Register<Orrery>(HandleOrrery);
         Registry.Register<PandorasBox>(HandlePandorasBox);
         Registry.Register<PhialHolster>(HandlePhialHolster);
@@ -106,6 +108,32 @@ internal static class AfterObtainedMirrors
         if (cards.Count > 0)
         {
             CardPileCmdMirrors.AddToDeck(context, cards[0].Card, isRandom: true);
+        }
+    }
+
+    private static void HandleAstrolabe(Astrolabe relic, RunContext context)
+    {
+        if (!context.AllowOrRecordRisk(PredictionFairness.UnfairInSingleplayer))
+        {
+            return;
+        }
+
+        var player = relic.Owner;
+        var rng = player.PlayerRng.Transformations;
+        var count = relic.DynamicVars.Cards.IntValue;
+        var cards = CardSelectCmdMirrors.FromDeckForTransformation(context, player, count, out var requiresSelection);
+        if (requiresSelection)
+        {
+            var choices = DeckTransformPreview.Calculate(context, cards, count, rng, upgrade: true);
+            context.Record(new DeckTransformChoicesGenerated(choices));
+            return;
+        }
+
+        foreach (var card in cards)
+        {
+            var replacement = CardFactoryMirrors.CreateRandomCardForTransform(context, card, rng);
+            CardCmdMirrors.Upgrade(context, replacement);
+            CardCmdMirrors.Transform(context, [new CardTransformation(card, replacement)], rng: null);
         }
     }
 
@@ -338,6 +366,31 @@ internal static class AfterObtainedMirrors
     {
         var cards = CardFactoryMirrors.CreateForReward(context, relic.Owner, count, options);
         context.Record(new CardsGenerated([.. cards.Select(result => result.Card)]));
+    }
+
+    private static void HandleNewLeaf(NewLeaf relic, RunContext context)
+    {
+        if (context.RelicWithOtherPendingReward != relic &&
+            !context.AllowOrRecordRisk(PredictionFairness.UnfairInSingleplayer))
+        {
+            return;
+        }
+
+        var player = relic.Owner;
+        var rng = player.PlayerRng.Transformations;
+        var count = relic.DynamicVars.Cards.IntValue;
+        var cards = CardSelectCmdMirrors.FromDeckForTransformation(context, player, count, out var requiresSelection);
+        if (requiresSelection)
+        {
+            var choices = DeckTransformPreview.Calculate(context, cards, count, rng);
+            context.Record(new DeckTransformChoicesGenerated(choices));
+            return;
+        }
+
+        foreach (var card in cards)
+        {
+            CardCmdMirrors.Transform(context, [new CardTransformation(card)], rng);
+        }
     }
 
     private static void HandleOrrery(Orrery relic, RunContext context)
