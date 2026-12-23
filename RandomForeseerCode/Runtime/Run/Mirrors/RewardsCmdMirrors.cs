@@ -44,6 +44,11 @@ internal static class RewardsCmdMirrors
             }
         }
 
+        if (set.Rewards.Count > 0)
+        {
+            context.Record(new PlayerDecisionPoint());
+        }
+
         return set.Rewards;
     }
 }

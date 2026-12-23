@@ -1,7 +1,9 @@
+using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.Extensions;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.Models.Cards;
@@ -80,11 +82,6 @@ internal static class AfterObtainedMirrors
 
     private static void HandleAlchemicalCoffer(AlchemicalCoffer relic, RunContext context)
     {
-        if (!context.AllowOrRecordRisk(PredictionFairness.UnfairInSingleplayer))
-        {
-            return;
-        }
-
         var player = relic.Owner;
         var originalSlotCount = player.MaxPotionCount;
         var slots = relic.DynamicVars[AlchemicalCoffer._potionSlotsKey].IntValue;
@@ -103,12 +100,6 @@ internal static class AfterObtainedMirrors
 
     private static void HandleArcaneScroll(ArcaneScroll relic, RunContext context)
     {
-        if (context.RelicWithOtherPendingReward != relic &&
-            !context.AllowOrRecordRisk(PredictionFairness.UnfairInSingleplayer))
-        {
-            return;
-        }
-
         var cards = CardFactoryMirrors.CreateForReward(
             context,
             relic.Owner,
@@ -122,18 +113,13 @@ internal static class AfterObtainedMirrors
 
     private static void HandleAstrolabe(Astrolabe relic, RunContext context)
     {
-        if (!context.AllowOrRecordRisk(PredictionFairness.UnfairInSingleplayer))
-        {
-            return;
-        }
-
         var player = relic.Owner;
         var rng = player.PlayerRng.Transformations;
         var count = relic.DynamicVars.Cards.IntValue;
         var cards = CardSelectCmdMirrors.FromDeckForTransformation(
             context,
             player,
-            count,
+            new CardSelectorPrefs(CardSelectorPrefs.TransformSelectionPrompt, count),
             out var isSelectionDetermined);
         if (!isSelectionDetermined)
         {
@@ -152,11 +138,6 @@ internal static class AfterObtainedMirrors
 
     private static void HandleBeautifulBracelet(BeautifulBracelet relic, RunContext context)
     {
-        if (!context.AllowOrRecordRisk(PredictionFairness.UnfairInSingleplayer))
-        {
-            return;
-        }
-
         var player = relic.Owner;
         var swift = ModelDb.Enchantment<Swift>();
         var cards = player.Deck.Cards
@@ -202,11 +183,6 @@ internal static class AfterObtainedMirrors
 
     private static void HandleDistinguishedCape(DistinguishedCape relic, RunContext context)
     {
-        if (!context.AllowOrRecordRisk(PredictionFairness.UnfairInSingleplayer))
-        {
-            return;
-        }
-
         var player = relic.Owner;
         AddRandomCurses(context, player, relic.DynamicVars[DistinguishedCape._cursesKey].IntValue);
 
@@ -316,12 +292,6 @@ internal static class AfterObtainedMirrors
 
     private static void HandleLargeCapsule(LargeCapsule relic, RunContext context)
     {
-        if (context.RelicWithOtherPendingReward != relic &&
-            !context.AllowOrRecordRisk(PredictionFairness.UnfairInSingleplayer))
-        {
-            return;
-        }
-
         var player = relic.Owner;
         for (var i = 0; i < relic.DynamicVars[LargeCapsule._relicKey].IntValue; i++)
         {
@@ -346,12 +316,6 @@ internal static class AfterObtainedMirrors
 
     private static void HandleLeafyPoultice(LeafyPoultice relic, RunContext context)
     {
-        if (context.RelicWithOtherPendingReward != relic &&
-            !context.AllowOrRecordRisk(PredictionFairness.UnfairInSingleplayer))
-        {
-            return;
-        }
-
         // Skip max HP loss and any resulting damage. Assume the player survives to transform the cards.
         // Assume earlier unresolved picks leave enough basic Strikes and Defends.
         var player = relic.Owner;
@@ -401,7 +365,7 @@ internal static class AfterObtainedMirrors
         CardCreationOptions options)
     {
         var cards = CardFactoryMirrors.CreateForReward(context, relic.Owner, count, options);
-        context.Record(new DeckCardChoicesGenerated([.. cards.Select(result => result.Card)]));
+        CardSelectCmdMirrors.FromChooseACardScreen(context, [.. cards.Select(result => result.Card)]);
     }
 
     private static void HandleNeowsSacrifice(NeowsSacrifice relic, RunContext context)
@@ -434,19 +398,13 @@ internal static class AfterObtainedMirrors
 
     private static void HandleNewLeaf(NewLeaf relic, RunContext context)
     {
-        if (context.RelicWithOtherPendingReward != relic &&
-            !context.AllowOrRecordRisk(PredictionFairness.UnfairInSingleplayer))
-        {
-            return;
-        }
-
         var player = relic.Owner;
         var rng = player.PlayerRng.Transformations;
         var count = relic.DynamicVars.Cards.IntValue;
         var cards = CardSelectCmdMirrors.FromDeckForTransformation(
             context,
             player,
-            count,
+            new CardSelectorPrefs(CardSelectorPrefs.TransformSelectionPrompt, count),
             out var isSelectionDetermined);
         if (!isSelectionDetermined)
         {
@@ -482,11 +440,6 @@ internal static class AfterObtainedMirrors
 
     private static void HandlePandorasBox(PandorasBox relic, RunContext context)
     {
-        if (!context.AllowOrRecordRisk(PredictionFairness.UnfairInSingleplayer))
-        {
-            return;
-        }
-
         var player = relic.Owner;
         var originals = player.Deck.Cards
             .Where(card => card.IsBasicStrikeOrDefend && card.IsRemovable)
@@ -499,12 +452,6 @@ internal static class AfterObtainedMirrors
 
     private static void HandlePhialHolster(PhialHolster relic, RunContext context)
     {
-        if (context.RelicWithOtherPendingReward != relic &&
-            !context.AllowOrRecordRisk(PredictionFairness.UnfairInSingleplayer))
-        {
-            return;
-        }
-
         var player = relic.Owner;
         var slots = relic.DynamicVars[PhialHolster._potionSlotsKey].IntValue;
         PlayerCmdMirrors.GainMaxPotionCount(context, slots, player);
@@ -521,7 +468,8 @@ internal static class AfterObtainedMirrors
 
     private static void HandlePomander(Pomander relic, RunContext context)
     {
-        var cards = CardSelectCmdMirrors.FromDeckForUpgrade(context, relic.Owner, relic.DynamicVars.Cards.IntValue);
+        var prefs = new CardSelectorPrefs(CardSelectorPrefs.UpgradeSelectionPrompt, relic.DynamicVars.Cards.IntValue);
+        var cards = CardSelectCmdMirrors.FromDeckForUpgrade(context, relic.Owner, prefs);
         foreach (var card in cards)
         {
             CardCmdMirrors.Upgrade(context, card);
@@ -541,7 +489,8 @@ internal static class AfterObtainedMirrors
 
     private static void RemoveFromDeck(RelicModel relic, RunContext context)
     {
-        var cards = CardSelectCmdMirrors.FromDeckForRemoval(context, relic.Owner, relic.DynamicVars.Cards.IntValue);
+        var prefs = new CardSelectorPrefs(CardSelectorPrefs.RemoveSelectionPrompt, relic.DynamicVars.Cards.IntValue);
+        var cards = CardSelectCmdMirrors.FromDeckForRemoval(context, relic.Owner, prefs);
         foreach (var card in cards)
         {
             // Mirrors CardPileCmd.RemoveFromDeck.
@@ -552,11 +501,6 @@ internal static class AfterObtainedMirrors
 
     private static void HandleSandCastle(SandCastle relic, RunContext context)
     {
-        if (!context.AllowOrRecordRisk(PredictionFairness.UnfairInSingleplayer))
-        {
-            return;
-        }
-
         UpgradeRandomCards(context, relic);
     }
 
@@ -567,7 +511,7 @@ internal static class AfterObtainedMirrors
             .ConvertAll(IReadOnlyList<CardModel> (bundle) =>
                 [.. bundle.Select(card => context.CreateCard(card, player))]);
 
-        context.Record(new DeckCardChoicesGenerated(bundles, ChooseWholeGroup: true));
+        CardSelectCmdMirrors.FromChooseABundleScreen(context, bundles);
     }
 
     /// <summary>Mirrors <see cref="ScrollBoxes.GenerateRandomBundles"/>.</summary>
@@ -621,17 +565,17 @@ internal static class AfterObtainedMirrors
     {
         var pool = (relic.Character ?? ModelDb.Character<Ironclad>()).CardPool;
         var count = relic.DynamicVars.Cards.IntValue / 3;
-        List<IReadOnlyList<CardModel>> groups = [];
+        List<IReadOnlyList<CardCreationResult>> groups = [];
         foreach (var rarity in new[] { CardRarity.Common, CardRarity.Uncommon, CardRarity.Rare })
         {
             var options = CardCreationOptions.ForNonCombatWithUniformOdds([pool], card => card.Rarity == rarity)
                 .WithFlags(CardCreationFlags.NoRarityModification | CardCreationFlags.NoCardPoolModifications);
-            var cards = CardFactoryMirrors.CreateForReward(context, relic.Owner, count, options);
-            groups.Add([.. cards.Select(result => result.Card)]);
+            groups.Add(CardFactoryMirrors.CreateForReward(context, relic.Owner, count, options));
         }
 
         // The grid allows individual picks from all three groups.
-        context.Record(new DeckCardChoicesGenerated(groups));
+        var prefs = new CardSelectorPrefs(new LocString("", ""), 0, groups.Sum(group => group.Count));
+        CardSelectCmdMirrors.FromSimpleGridForRewards(context, groups, prefs);
     }
 
     private static void HandleSmallCapsule(SmallCapsule relic, RunContext context)

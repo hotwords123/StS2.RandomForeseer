@@ -1,7 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 using MegaCrit.Sts2.Core.Runs;
-using RandomForeseer.Common;
-using RandomForeseer.Data;
 using RandomForeseer.Runtime.Run;
 using RandomForeseer.Telemetry;
 
@@ -33,13 +31,7 @@ internal static class RunPrediction
                 return false;
             }
 
-            var netGameType = RunManager.Instance.GetCurrentNetGameType();
-            var settings = ModData.Settings;
-            using var context = new RunContext(source)
-            {
-                NetGameType = netGameType,
-                FairModeEnabled = settings.FairModeEnabled
-            };
+            using var context = new RunContext(source);
             result = predict(context);
             return true;
         }
