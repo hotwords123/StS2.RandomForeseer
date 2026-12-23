@@ -31,13 +31,22 @@ internal sealed record DeckCardTransformed(CardModel Original, CardModel Snapsho
 /// <remarks>At least one candidate, with the same number of pick positions for every candidate.</remarks>
 internal sealed record DeckTransformChoicesGenerated(IReadOnlyList<DeckTransformChoice> Choices) : RunPredictionEvent;
 
-/// <summary>Cards offered for selection into the deck, before the player chooses.</summary>
-internal sealed record DeckCardChoicesGenerated(IReadOnlyList<CardModel> Cards) : RunPredictionEvent;
+/// <summary>A manual removal whose targets are not yet known.</summary>
+internal sealed record DeckRemovalPending : RunPredictionEvent;
 
-/// <summary>Ordered groups of candidates, selected as a whole bundle or as individual cards.</summary>
-internal sealed record CardGroupsGenerated(
+internal sealed record DeckUpgradePending : RunPredictionEvent;
+
+/// <summary>Ordered candidates for the deck, selectable as individual cards or whole groups.</summary>
+internal sealed record DeckCardChoicesGenerated(
     IReadOnlyList<IReadOnlyList<CardModel>> Groups,
-    bool ChooseWholeGroup) : RunPredictionEvent;
+    bool ChooseWholeGroup = false) : RunPredictionEvent
+{
+    public DeckCardChoicesGenerated(IReadOnlyList<CardModel> cards) : this([cards])
+    {
+    }
+
+    public IEnumerable<CardModel> Cards => Groups.SelectMany(group => group);
+}
 
 /// <summary>One offered set of card alternatives, in display order, before a player makes a choice.</summary>
 /// <remarks>The list captures membership. Its cards belong to the prediction and may still be mutable.</remarks>
