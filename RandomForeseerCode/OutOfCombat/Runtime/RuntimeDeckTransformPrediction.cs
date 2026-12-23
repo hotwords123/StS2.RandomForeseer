@@ -20,7 +20,7 @@ internal sealed class RuntimeDeckTransformPrediction(
         bool upgradePreview,
         [NotNullWhen(true)] out RuntimeDeckTransformPrediction? predictor)
     {
-        return RunPrediction.TryWithRuntime<RuntimeDeckTransformPrediction>(
+        return RunPrediction.TryWithRuntime(
             cards[0].Owner.RunState,
             "deck_transform_prediction",
             "initialize",

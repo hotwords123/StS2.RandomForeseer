@@ -32,7 +32,7 @@ internal static class RuntimeEventOptionPrediction
             return false;
         }
 
-        return RunPrediction.TryWithRuntime<IReadOnlyList<IHoverTip>>(
+        return RunPrediction.TryWithRuntime(
             source.Owner!.RunState,
             "event_option_prediction",
             option.TextKey,

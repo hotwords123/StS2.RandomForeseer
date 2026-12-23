@@ -21,7 +21,7 @@ internal static class RunPrediction
         string subsystem,
         string operation,
         Func<RunContext, TResult> predict,
-        [MaybeNullWhen(false)] out TResult result,
+        [NotNullWhen(true)] out TResult? result,
         Func<bool>? canPredict = null)
         where TResult : notnull
     {
