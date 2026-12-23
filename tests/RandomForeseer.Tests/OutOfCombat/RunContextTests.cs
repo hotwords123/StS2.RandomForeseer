@@ -317,32 +317,48 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         ModelDb.Inject(typeof(MoltenEgg));
         player.AddRelicInternal(ModelDb.Relic<MoltenEgg>().ToMutable(), silent: true);
 
+        // A single optional addition is still uncertain until the player takes it.
+        using (var empty = new RunContext(run))
+        {
+            var owner = empty.GetClone(player);
+            empty.Record(new DeckCardChoicesGenerated([empty.CreateCard<Anger>(owner)]));
+            var optional = CardSelectCmdMirrors.FromDeckForTransformation(empty, owner, 1, out var determined);
+            Assert.False(determined);
+            Assert.IsType<Anger>(Assert.Single(optional));
+        }
+
         using var context = new RunContext(run);
         var copy = context.GetClone(player);
         var pool = MockCardPool.Create(ModelDb.Card<Anger>(), ModelDb.Card<PommelStrike>());
-        CardModel[] originals =
-        [
-            context.CreateCard<StrikeIronclad>(copy),
-            context.CreateCard<StrikeIronclad>(copy),
-            context.CreateCard<Anger>(copy)
-        ];
+        CardModel[] originals = [context.CreateCard<StrikeIronclad>(copy), context.CreateCard<StrikeIronclad>(copy)];
         foreach (var card in originals)
         {
             card._pool = pool;
             CardPileMirrors.AddInternal(context, copy.Deck, card);
         }
 
-        // Rolls two and three give each Strike different results. Anger can only become Pommel Strike.
+        CardSelectCmdMirrors.FromDeckForTransformation(context, copy, 1, out var isSelectionDetermined);
+        Assert.False(isSelectionDetermined);
+        var all = CardSelectCmdMirrors.FromDeckForTransformation(context, copy, 2, out isSelectionDetermined);
+        Assert.True(isSelectionDetermined);
+        Assert.Equal(originals, all);
+
+        // Taking Anger allows either pick position. It can only become Pommel Strike.
+        var anger = context.CreateCard<Anger>(copy);
+        anger._pool = pool;
+        context.Record(new CardRewardOffered([anger]));
+
         var rng = new Rng(42);
         rng.Advance(1);
         var next = rng.Clone().NextUnsignedLong();
-        var cards = CardSelectCmdMirrors.FromDeckForTransformation(context, copy, 2, out var requiresSelection);
-        Assert.True(requiresSelection);
-        Assert.Equal(originals, cards);
+        var cards = CardSelectCmdMirrors.FromDeckForTransformation(context, copy, 2, out isSelectionDetermined);
+        Assert.False(isSelectionDetermined);
+        Assert.Equal([.. originals, anger], cards);
 
+        var start = context.History.Count;
         var choices = DeckTransformPreview.Calculate(context, cards, 2, rng);
         context.Record(new DeckTransformChoicesGenerated(choices));
-        var groups = Runtime.RunPredictionProjector.Project(context.History)
+        var groups = Runtime.RunPredictionProjector.Project(context.History.Skip(start))
             .Cast<PredictionCardBundleHoverTip>()
             .ToList();
 

@@ -29,15 +29,11 @@ internal static class RunPredictionProjector
                     AddTransformChoices(tips, transforms.Choices);
                     break;
 
-                case DeckCardChoicesGenerated generated:
-                    tips.AddRange(generated.Cards.ToPredictionHoverTips());
-                    break;
-
-                case CardGroupsGenerated selection:
-                    var kind = selection.ChooseWholeGroup
+                case DeckCardChoicesGenerated choices:
+                    var kind = choices.ChooseWholeGroup
                         ? PredictionCardBundleKind.ScrollBoxes
                         : PredictionCardBundleKind.Regular;
-                    tips.AddRange(selection.Groups.ToPredictionCardBundleHoverTips(kind));
+                    tips.AddRange(choices.Groups.ToPredictionCardBundleHoverTips(kind));
                     break;
 
                 case CardRewardOffered { Cards.Count: > 0 } offer:

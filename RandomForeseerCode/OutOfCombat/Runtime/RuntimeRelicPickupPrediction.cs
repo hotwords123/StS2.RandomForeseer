@@ -17,8 +17,9 @@ internal static class RuntimeRelicPickupPrediction
         RelicModel relic,
         [NotNullWhen(true)] out IReadOnlyList<IHoverTip>? tips)
     {
-        // These fixed effects matter to subsequent pickups but have no standalone prediction.
-        if (relic is CursedPearl or DowsingRod or NeowsSacrifice or NeowsTalisman or NeowsTorment)
+        // These effects matter to subsequent pickups but have no standalone prediction.
+        if (relic is CursedPearl or DowsingRod or NeowsSacrifice or NeowsTalisman or NeowsTorment or
+            Pomander or PrecariousShears or PreciseScissors)
         {
             tips = [];
             return true;

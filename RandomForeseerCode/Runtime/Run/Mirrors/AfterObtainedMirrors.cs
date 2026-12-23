@@ -55,6 +55,9 @@ internal static class AfterObtainedMirrors
         Registry.Register<Orrery>(HandleOrrery);
         Registry.Register<PandorasBox>(HandlePandorasBox);
         Registry.Register<PhialHolster>(HandlePhialHolster);
+        Registry.Register<Pomander>(HandlePomander);
+        Registry.Register<PrecariousShears>(HandlePrecariousShears);
+        Registry.Register<PreciseScissors>(HandlePreciseScissors);
         Registry.Register<SandCastle>(HandleSandCastle);
         Registry.Register<ScrollBoxes>(HandleScrollBoxes);
         Registry.Register<SeaGlass>(HandleSeaGlass);
@@ -127,8 +130,12 @@ internal static class AfterObtainedMirrors
         var player = relic.Owner;
         var rng = player.PlayerRng.Transformations;
         var count = relic.DynamicVars.Cards.IntValue;
-        var cards = CardSelectCmdMirrors.FromDeckForTransformation(context, player, count, out var requiresSelection);
-        if (requiresSelection)
+        var cards = CardSelectCmdMirrors.FromDeckForTransformation(
+            context,
+            player,
+            count,
+            out var isSelectionDetermined);
+        if (!isSelectionDetermined)
         {
             var choices = DeckTransformPreview.Calculate(context, cards, count, rng, upgrade: true);
             context.Record(new DeckTransformChoicesGenerated(choices));
@@ -201,22 +208,31 @@ internal static class AfterObtainedMirrors
         }
 
         var player = relic.Owner;
+        AddRandomCurses(context, player, relic.DynamicVars[DistinguishedCape._cursesKey].IntValue);
+
+        for (var i = 0; i < relic.DynamicVars.Cards.IntValue; i++)
+        {
+            CardPileCmdMirrors.AddToDeck(context, context.CreateCard<Apparition>(player));
+        }
+    }
+
+    /// <summary>
+    /// Shared draw without replacement in <see cref="DistinguishedCape.AfterObtained"/> and <see cref="NeowsBones.AfterObtained"/>.
+    /// </summary>
+    public static void AddRandomCurses(RunContext context, Player player, int count)
+    {
+        context.RequirePredictionPlayer(player);
         var curses = ModelDb.CardPool<CurseCardPool>()
             .GetUnlockedCards(player.UnlockState, context.RunState.CardMultiplayerConstraint)
             .Where(card => card.CanBeGeneratedByModifiers)
             .OrderBy(card => card.Id)
             .ToList();
-        for (var i = 0; i < relic.DynamicVars[DistinguishedCape._cursesKey].IntValue; i++)
+        for (var i = 0; i < count; i++)
         {
             var curse = player.PlayerRng.NonCombatGeneration.NextItem(curses)
-                        ?? throw context.Unsupported("No eligible curse remains for Distinguished Cape.");
+                        ?? throw context.Unsupported("No eligible curse remains.");
             curses.Remove(curse);
             CardPileCmdMirrors.AddToDeck(context, context.CreateCard(curse, player), isRandom: true);
-        }
-
-        for (var i = 0; i < relic.DynamicVars.Cards.IntValue; i++)
-        {
-            CardPileCmdMirrors.AddToDeck(context, context.CreateCard<Apparition>(player));
         }
     }
 
@@ -337,6 +353,7 @@ internal static class AfterObtainedMirrors
         }
 
         // Skip max HP loss and any resulting damage. Assume the player survives to transform the cards.
+        // Assume earlier unresolved picks leave enough basic Strikes and Defends.
         var player = relic.Owner;
         var basics = player.Deck.Cards.Where(card => card.Rarity == CardRarity.Basic).ToList();
         List<CardTransformation> changes = [];
@@ -426,11 +443,18 @@ internal static class AfterObtainedMirrors
         var player = relic.Owner;
         var rng = player.PlayerRng.Transformations;
         var count = relic.DynamicVars.Cards.IntValue;
-        var cards = CardSelectCmdMirrors.FromDeckForTransformation(context, player, count, out var requiresSelection);
-        if (requiresSelection)
+        var cards = CardSelectCmdMirrors.FromDeckForTransformation(
+            context,
+            player,
+            count,
+            out var isSelectionDetermined);
+        if (!isSelectionDetermined)
         {
             var choices = DeckTransformPreview.Calculate(context, cards, count, rng);
             context.Record(new DeckTransformChoicesGenerated(choices));
+
+            // The preview uses cloned rolls. New Leaf itself consumes one roll for its mandatory pick.
+            rng.Advance(count);
             return;
         }
 
@@ -495,6 +519,37 @@ internal static class AfterObtainedMirrors
         }
     }
 
+    private static void HandlePomander(Pomander relic, RunContext context)
+    {
+        var cards = CardSelectCmdMirrors.FromDeckForUpgrade(context, relic.Owner, relic.DynamicVars.Cards.IntValue);
+        foreach (var card in cards)
+        {
+            CardCmdMirrors.Upgrade(context, card);
+        }
+    }
+
+    private static void HandlePrecariousShears(PrecariousShears relic, RunContext context)
+    {
+        // Skip the damage after removal. Assume the player survives.
+        RemoveFromDeck(relic, context);
+    }
+
+    private static void HandlePreciseScissors(PreciseScissors relic, RunContext context)
+    {
+        RemoveFromDeck(relic, context);
+    }
+
+    private static void RemoveFromDeck(RelicModel relic, RunContext context)
+    {
+        var cards = CardSelectCmdMirrors.FromDeckForRemoval(context, relic.Owner, relic.DynamicVars.Cards.IntValue);
+        foreach (var card in cards)
+        {
+            // Mirrors CardPileCmd.RemoveFromDeck.
+            CardPileMirrors.RemoveInternal(context, relic.Owner.Deck, card);
+            card.HasBeenRemovedFromState = true;
+        }
+    }
+
     private static void HandleSandCastle(SandCastle relic, RunContext context)
     {
         if (!context.AllowOrRecordRisk(PredictionFairness.UnfairInSingleplayer))
@@ -512,7 +567,7 @@ internal static class AfterObtainedMirrors
             .ConvertAll(IReadOnlyList<CardModel> (bundle) =>
                 [.. bundle.Select(card => context.CreateCard(card, player))]);
 
-        context.Record(new CardGroupsGenerated(bundles, ChooseWholeGroup: true));
+        context.Record(new DeckCardChoicesGenerated(bundles, ChooseWholeGroup: true));
     }
 
     /// <summary>Mirrors <see cref="ScrollBoxes.GenerateRandomBundles"/>.</summary>
@@ -576,7 +631,7 @@ internal static class AfterObtainedMirrors
         }
 
         // The grid allows individual picks from all three groups.
-        context.Record(new CardGroupsGenerated(groups, ChooseWholeGroup: false));
+        context.Record(new DeckCardChoicesGenerated(groups));
     }
 
     private static void HandleSmallCapsule(SmallCapsule relic, RunContext context)
@@ -620,6 +675,12 @@ internal static class AfterObtainedMirrors
             .ToList()
             .StableShuffle(player.PlayerRng.NonCombatGeneration)
             .Take(relic.DynamicVars.Cards.IntValue);
+
+        // The shuffle still consumes one seed, even when an earlier choice makes the targets uncertain.
+        if (context.PendingDeckChoice != null)
+        {
+            return;
+        }
 
         foreach (var card in cards)
         {

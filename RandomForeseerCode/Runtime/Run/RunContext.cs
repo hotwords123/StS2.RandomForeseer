@@ -30,6 +30,10 @@ internal sealed class RunContext : RuntimeContext
     /// <summary>The copied relic whose reward page still offers another unclaimed reward.</summary>
     public RelicModel? RelicWithOtherPendingReward { get; set; }
 
+    /// <summary>Deck choices still open in this prediction, including those from nested effects.</summary>
+    /// <remarks>Current sequences simulate choices for one player and leave them unresolved.</remarks>
+    public PendingDeckChoice? PendingDeckChoice => PendingDeckChoice.FromHistory(History);
+
     public DecisionProviders<RunDecisionProvider>? DecisionProviders { get; }
 
     /// <summary>Events in simulation order for this prediction only.</summary>
@@ -204,6 +208,35 @@ internal sealed class RunContext : RuntimeContext
         string? detail)
     {
         FirstRisk ??= new RunPredictionRisk(reason, trace, method, detail);
+    }
+}
+
+/// <summary>An unresolved deck change. Possible additions need not be obtainable together.</summary>
+internal sealed record PendingDeckChoice(IReadOnlyList<CardModel> PossibleAdditions)
+{
+    public static PendingDeckChoice? FromHistory(IReadOnlyList<RunPredictionHistoryEntry> history)
+    {
+        var hasPendingChange = false;
+        List<CardModel> additions = [];
+        foreach (var entry in history)
+        {
+            switch (entry.Event)
+            {
+                case DeckRemovalPending or DeckUpgradePending or DeckTransformChoicesGenerated:
+                    hasPendingChange = true;
+                    break;
+
+                case DeckCardChoicesGenerated choices:
+                    additions.AddRange(choices.Cards);
+                    break;
+
+                case CardRewardOffered reward:
+                    additions.AddRange(reward.Cards);
+                    break;
+            }
+        }
+
+        return hasPendingChange || additions.Count > 0 ? new PendingDeckChoice(additions) : null;
     }
 }
 
