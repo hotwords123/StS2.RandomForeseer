@@ -22,6 +22,21 @@ internal static class PredictionHoverTipFactory
     public const string HoverTipIdPrefix = $"{Entry.ModId}:Prediction";
 
     /// <summary>
+    /// Groups already generated alternatives for one hover. Only the first group is displayed.
+    /// Each page contains ordinary tips, including any label or switching hint. Shared tips stay outside the group.
+    /// </summary>
+    public static IHoverTip Pages(params IReadOnlyList<IHoverTip>[] pages)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(pages.Length, 2);
+        if (pages.Any(page => page.Any(tip => tip is PredictionHoverTipPages)))
+        {
+            throw new ArgumentException("Hover tip page groups cannot be nested.", nameof(pages));
+        }
+
+        return new PredictionHoverTipPages(pages);
+    }
+
+    /// <summary>
     /// Creates a prediction tip for one card.
     /// </summary>
     public static IHoverTip Card(CardModel card, bool isDimmed = false, AbstractModel? source = null)

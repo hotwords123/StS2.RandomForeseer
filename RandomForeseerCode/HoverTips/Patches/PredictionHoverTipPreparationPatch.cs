@@ -12,71 +12,28 @@ namespace RandomForeseer.HoverTips.Patches;
 internal static class PredictionHoverTipPreparationPatch
 {
     [HarmonyPriority(Priority.First)]
-    private static void Prefix(Control owner, ref IEnumerable<IHoverTip> hoverTips)
+    private static void Prefix(NHoverTipSet __instance, Control owner, ref IEnumerable<IHoverTip> hoverTips)
     {
+        // The pager reuses Init to populate a new pair of containers with an already prepared page.
+        if (NPredictionHoverTipPager.Find(__instance) != null)
+        {
+            return;
+        }
+
         var tips = hoverTips.ToList();
         var predictions = ControlHoverTipPredictionRegistry.GetHoverTips(owner);
         if (owner is NEventOptionButton button)
         {
-            // Event options may reuse a model's HoverTips, which can already include predictions from global patches.
-            // Remove those nested prediction tips here so the option only shows its own event prediction and avoids
-            // confusing mixed results.
-            tips.RemoveAll(static tip => tip.IsPredictionHoverTip());
             TinkerTimePrediction.RemoveRedundantBaseCardTip(button.Option, tips, predictions);
         }
 
         tips.AddRange(predictions);
-        PrepareForPresentation(tips);
-        hoverTips = ApplyPredictionOrder(tips, ModData.Settings);
-    }
-
-    /// <summary>
-    /// Stably orders prediction text and card tips around other tips according to their independent settings.
-    /// </summary>
-    private static List<IHoverTip> ApplyPredictionOrder(List<IHoverTip> tips, ModSettings settings)
-    {
-        return [.. tips.OrderBy(tip =>
+        var presentation = new PredictionHoverTipPresentation(tips, ModData.Settings);
+        if (presentation.Count > 1)
         {
-            if (tip.IsPredictionTextHoverTip())
-            {
-                return settings.PredictionTextHoverTipOrder == PredictionHoverTipOrder.BeforeVanilla ? 0 : 2;
-            }
-
-            if (tip.IsPredictionCardHoverTip())
-            {
-                return settings.PredictionCardHoverTipOrder == PredictionHoverTipOrder.BeforeVanilla ? 0 : 2;
-            }
-
-            return 1;
-        })];
-    }
-
-    /// <summary>
-    /// Applies presentation-only bundle decisions to the complete tip set.
-    /// </summary>
-    /// <remarks>
-    /// A single prediction bundle expands unless an individual predicted card is also present.
-    /// Vanilla card tips do not affect expansion. Any remaining transform bundles share one explanation.
-    /// This method must run before <see cref="NHoverTipSet.Init"/> removes duplicates and creates controls.
-    /// </remarks>
-    private static void PrepareForPresentation(List<IHoverTip> tips)
-    {
-        var bundleTips = tips.OfType<PredictionCardBundleHoverTip>().ToList();
-
-        if (bundleTips is [var bundleTip] && !tips.Any(static tip => tip is PredictionCardHoverTip))
-        {
-            var index = tips.IndexOf(bundleTip);
-            tips.RemoveAt(index);
-            tips.InsertRange(index, bundleTip.Cards.Select(card =>
-                PredictionHoverTipFactory.Card(card, bundleTip.IsDimmed, bundleTip.Source)));
-            bundleTips.Clear();
+            NPredictionHoverTipPager.Attach(__instance, presentation);
         }
 
-        var transformBundle = bundleTips.Find(static tip => tip.Kind is PredictionCardBundleKind.Transform);
-        if (transformBundle is not null)
-        {
-            var index = tips.IndexOf(transformBundle);
-            tips.Insert(index, PredictionHoverTipFactory.Text("transform_bundle_explanation"));
-        }
+        hoverTips = presentation.Current;
     }
 }

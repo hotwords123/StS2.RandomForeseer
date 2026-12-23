@@ -160,6 +160,10 @@ internal static class PredictionCardHoverTipSetAlignmentPatches
     [HarmonyPrefix]
     private static void RecordCardHolderSourceRect(NHoverTipSet __instance, NCardHolder holder)
     {
+        NPredictionHoverTipPager.Find(__instance)?.RememberAlignment(
+            holder,
+            static (tipSet, target) => tipSet.SetAlignmentForCardHolder(target));
+
         var container = __instance._cardHoverTipContainer;
         if (ShouldRecordSourceRect(container))
         {
@@ -190,6 +194,10 @@ internal static class PredictionCardHoverTipSetAlignmentPatches
     [HarmonyPrefix]
     private static void RecordRelicSourceRect(NHoverTipSet __instance, NRelic relic)
     {
+        NPredictionHoverTipPager.Find(__instance)?.RememberAlignment(
+            relic,
+            static (tipSet, target) => tipSet.SetAlignmentForRelic(target));
+
         var container = __instance._cardHoverTipContainer;
         if (ShouldRecordSourceRect(container))
         {
@@ -215,8 +223,10 @@ internal static class PredictionCardHoverTipSetAlignmentPatches
     /// </summary>
     [HarmonyPatch(nameof(NHoverTipSet.SetAlignmentBelow))]
     [HarmonyPrefix]
-    private static void RecordBelowSourceRect(NHoverTipSet __instance)
+    private static void RecordBelowSourceRect(NHoverTipSet __instance, Vector2 globalPosition)
     {
+        NPredictionHoverTipPager.Find(__instance)?.RememberAlignmentBelow(globalPosition);
+
         var container = __instance._cardHoverTipContainer;
         if (ShouldRecordSourceRect(container))
         {
@@ -245,6 +255,8 @@ internal static class PredictionCardHoverTipSetAlignmentPatches
         Rect2 globalRect,
         HoverTipAlignment alignment)
     {
+        NPredictionHoverTipPager.Find(__instance)?.RememberAlignment(globalRect, alignment);
+
         var container = __instance._cardHoverTipContainer;
         if (ShouldRecordSourceRect(container))
         {
