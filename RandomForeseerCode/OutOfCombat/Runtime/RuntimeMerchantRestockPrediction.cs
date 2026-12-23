@@ -20,7 +20,7 @@ internal static class RuntimeMerchantRestockPrediction
             return false;
         }
 
-        return RunPrediction.TryWithRuntime<IReadOnlyList<IHoverTip>>(
+        return RunPrediction.TryWithRuntime(
             entry.Player.RunState,
             "merchant_restock_prediction",
             "predict_potion_with_runtime",

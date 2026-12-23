@@ -25,7 +25,7 @@ internal static class RuntimeRelicPickupPrediction
             return true;
         }
 
-        return RunPrediction.TryWithRuntime<IReadOnlyList<IHoverTip>>(
+        return RunPrediction.TryWithRuntime(
             player.RunState,
             "relic_pickup_prediction",
             relic.Id.Entry,
