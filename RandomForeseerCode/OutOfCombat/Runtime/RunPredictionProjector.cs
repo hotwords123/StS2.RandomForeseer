@@ -1,4 +1,5 @@
 using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Models;
 using RandomForeseer.HoverTips;
 using RandomForeseer.Runtime.Run;
 
@@ -10,6 +11,7 @@ internal static class RunPredictionProjector
     public static IReadOnlyList<IHoverTip> Project(IEnumerable<RunPredictionHistoryEntry> history)
     {
         List<IHoverTip> tips = [];
+        List<RelicModel> offeredRelics = [];
         foreach (var entry in history)
         {
             switch (entry.Event)
@@ -50,11 +52,13 @@ internal static class RunPredictionProjector
                     tips.Add(PredictionHoverTipFactory.Potion(offer.Potion));
                     break;
 
-                case RelicObtained obtained:
+                // A simulated claim can follow its own offer. Keep its effects and any other copy.
+                case RelicObtained obtained when !offeredRelics.Contains(obtained.Relic):
                     tips.Add(PredictionHoverTipFactory.Relic(obtained.Relic));
                     break;
 
                 case RelicRewardOffered offer:
+                    offeredRelics.Add(offer.Relic);
                     tips.Add(PredictionHoverTipFactory.Relic(offer.Relic));
                     break;
             }
