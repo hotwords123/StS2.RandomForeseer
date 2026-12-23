@@ -3,7 +3,6 @@ using MegaCrit.Sts2.Core.Entities.Merchant;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Runs;
@@ -23,13 +22,6 @@ internal sealed class RunContext : RuntimeContext
 
     public override IRunState RunState { get; }
 
-    public NetGameType NetGameType { get; init; } = NetGameType.Singleplayer;
-
-    public bool FairModeEnabled { get; set; }
-
-    /// <summary>The copied relic whose reward page still offers another unclaimed reward.</summary>
-    public RelicModel? RelicWithOtherPendingReward { get; set; }
-
     /// <summary>Deck choices still open in this prediction, including those from nested effects.</summary>
     /// <remarks>Current sequences simulate choices for one player and leave them unresolved.</remarks>
     public PendingDeckChoice? PendingDeckChoice => PendingDeckChoice.FromHistory(History);
@@ -48,20 +40,6 @@ internal sealed class RunContext : RuntimeContext
 
         RunState = Copy(source, "$run");
         DecisionProviders = PredictionApi.CreateRunProviders(source);
-    }
-
-    public bool Allows(PredictionFairness fairness) => !FairModeEnabled || fairness.IsFair(NetGameType);
-
-    /// <summary>Records a fair-mode skip when the caller must omit the current effect.</summary>
-    public bool AllowOrRecordRisk(PredictionFairness fairness)
-    {
-        if (Allows(fairness))
-        {
-            return true;
-        }
-
-        RecordRisk(PredictionRiskReason.SkippedByFairMode, null);
-        return false;
     }
 
     /// <summary>Rejects players from the live run or another prediction.</summary>

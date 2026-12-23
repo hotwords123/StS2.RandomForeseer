@@ -8,6 +8,12 @@ internal readonly record struct RunPredictionHistoryEntry(RunPredictionEvent Eve
 
 internal abstract record RunPredictionEvent;
 
+/// <summary>The player can inspect the results so far before continuing.</summary>
+internal sealed record PlayerDecisionPoint : RunPredictionEvent;
+
+/// <summary>Reloading will no longer return to the start of this prediction.</summary>
+internal sealed record RunSavePoint : RunPredictionEvent;
+
 /// <summary>A relic added to the inventory, before its pickup effects run.</summary>
 internal sealed record RelicObtained(RelicModel Relic) : RunPredictionEvent;
 

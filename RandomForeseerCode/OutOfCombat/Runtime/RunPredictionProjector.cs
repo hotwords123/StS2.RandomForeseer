@@ -8,6 +8,34 @@ namespace RandomForeseer.OutOfCombat.Runtime;
 /// <summary>Builds tips from the selected history in simulation order, within the current prediction attempt.</summary>
 internal static class RunPredictionProjector
 {
+    /// <summary>Filter the complete simulation before splitting it by source or pickup order.</summary>
+    /// <remarks>Without a save, the caller must end the simulation where the player can inspect the result.</remarks>
+    public static IEnumerable<RunPredictionHistoryEntry> GetVisibleHistory(
+        IReadOnlyList<RunPredictionHistoryEntry> history,
+        bool fairModeEnabled)
+    {
+        if (!fairModeEnabled)
+        {
+            return history;
+        }
+
+        var visibleCount = 0;
+        for (var i = 0; i < history.Count; i++)
+        {
+            switch (history[i].Event)
+            {
+                case PlayerDecisionPoint:
+                    visibleCount = i + 1;
+                    break;
+
+                case RunSavePoint:
+                    return history.Take(visibleCount);
+            }
+        }
+
+        return history;
+    }
+
     public static IReadOnlyList<IHoverTip> Project(IEnumerable<RunPredictionHistoryEntry> history)
     {
         List<IHoverTip> tips = [];

@@ -1,13 +1,16 @@
 using System.Diagnostics.CodeAnalysis;
+using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.Models.Events;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Common;
+using RandomForeseer.Data;
 using RandomForeseer.OutOfCombat.Events;
 using RandomForeseer.Runtime.Run;
 using RandomForeseer.Runtime.Run.Mirrors;
@@ -44,7 +47,8 @@ internal static class RuntimeEventOptionPrediction
                     handler(context, eventModel, context.CopyEventOption(option));
                 }
 
-                return RunPredictionProjector.Project(context.History);
+                return RunPredictionProjector.Project(
+                    RunPredictionProjector.GetVisibleHistory(context.History, ModData.Settings.FairModeEnabled));
             },
             out tips);
     }
@@ -59,6 +63,7 @@ internal static class RuntimeEventOptionPrediction
                 context,
                 leech,
                 leech.DynamicVars["FromCardChoiceCount"].IntValue,
+                new CardSelectorPrefs(new LocString("", ""), 1),
                 CardCreationOptions.ForNonCombatWithDefaultOdds([leech.Owner!.Character.CardPool])));
         registry.Register<BrainLeech>("BRAIN_LEECH.pages.INITIAL.options.RIP", Rip);
 
@@ -97,6 +102,7 @@ internal static class RuntimeEventOptionPrediction
                 context,
                 room,
                 8,
+                new CardSelectorPrefs(new LocString("", ""), 2),
                 CardCreationOptions.ForNonCombatWithUniformOdds(
                         [room.Owner!.Character.CardPool],
                         card => card.Rarity == CardRarity.Common)
@@ -133,10 +139,11 @@ internal static class RuntimeEventOptionPrediction
         RunContext context,
         EventModel eventModel,
         int count,
+        CardSelectorPrefs prefs,
         CardCreationOptions options)
     {
         var cards = CardFactoryMirrors.CreateForReward(context, eventModel.Owner!, count, options);
-        context.Record(new DeckCardChoicesGenerated([.. cards.Select(result => result.Card)]));
+        CardSelectCmdMirrors.FromSimpleGridForRewards(context, [cards], prefs);
     }
 
     private static void Rip(RunContext context, BrainLeech leech, EventOption _)

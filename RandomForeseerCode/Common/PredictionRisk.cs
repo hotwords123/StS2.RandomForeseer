@@ -12,8 +12,7 @@ internal enum PredictionRiskReason
     OrbChannelLimitExceeded,
     ChainedCardEffectOmitted,
     RandomTargetEffectOmitted,
-    RandomOrbChannelOmitted,
-    SkippedByFairMode
+    RandomOrbChannelOmitted
 }
 
 internal interface IPredictionRisk

@@ -39,6 +39,7 @@ using Runtime = RandomForeseer.OutOfCombat.Runtime;
 /// offers and pickup through <see cref="RewardsCmdMirrors"/> and <see cref="RelicCmdMirrors"/>,
 /// monster card offers through <see cref="RewardsSetMirrors"/>, and ordered reward and
 /// <see cref="CardCmdMirrors"/> snapshots in <see cref="Runtime.RunPredictionProjector"/>.
+/// Checks fair-mode visibility through <see cref="Runtime.RunPredictionProjector.GetVisibleHistory"/>.
 /// Covers isolated acquisition through <see cref="PotionCmdMirrors"/> and <see cref="CardPileCmdMirrors"/>,
 /// including derived deck copies, batch transformations and nested pickup effects. Checks pending choices in
 /// <see cref="CardSelectCmdMirrors"/> and <see cref="DeckTransformPreview"/>, and unregistered overrides
@@ -219,8 +220,11 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         }
         Offer(ModelDb.Card<PommelStrike>());
 
-        Assert.Same(source, context.History[0].Trace?.Source);
-        Assert.Null(context.History[1].Trace);
+        var pages = context.History.Where(entry => entry.Event is CardRewardOffered);
+        Assert.Collection(
+            pages,
+            page => Assert.Same(source, page.Trace?.Source),
+            page => Assert.Null(page.Trace));
 
         var cards = Runtime.RunPredictionProjector.Project(context.History)
             .Cast<PredictionCardBundleHoverTip>()
@@ -228,6 +232,34 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
             .ToList();
         Assert.Equal([typeof(Anger), typeof(PommelStrike)], cards.Select(card => card.GetType()));
         Assert.All(cards, card => Assert.True(card.IsUpgraded));
+    }
+
+    [Fact]
+    public void FairModeKeepsOnlyResultsObservableBeforeTheFirstSave()
+    {
+        var (run, player) = CreateRun();
+        ModelDb.Inject(typeof(Anger));
+        ModelDb.Inject(typeof(PommelStrike));
+        using var context = new RunContext(run);
+        var copy = context.GetClone(player);
+
+        context.Record(new PlayerDecisionPoint());
+        CardSelectCmdMirrors.FromChooseACardScreen(context, [context.CreateCard<Anger>(copy)]);
+        CardPileCmdMirrors.AddToDeck(context, context.CreateCard<PommelStrike>(copy), isRandom: true);
+        // The optional card alone cannot guarantee a selection screen after the grant.
+        var prefs = new CardSelectorPrefs(CardSelectorPrefs.TransformSelectionPrompt, 1);
+        CardSelectCmdMirrors.FromDeckForTransformation(context, copy, prefs, out _);
+        context.Record(new RunSavePoint());
+        context.Record(new PlayerDecisionPoint());
+
+        var visible = Runtime.RunPredictionProjector.GetVisibleHistory(context.History, fairModeEnabled: true);
+        var tip = Assert.Single(Runtime.RunPredictionProjector.Project(visible));
+        var offer = Assert.IsType<PredictionCardBundleHoverTip>(tip);
+        Assert.IsType<Anger>(Assert.Single(offer.Cards));
+
+        Assert.IsType<PommelStrike>(Assert.Single(copy.Deck.Cards));
+        var full = Runtime.RunPredictionProjector.GetVisibleHistory(context.History, fairModeEnabled: false);
+        Assert.Contains(full, entry => entry.Event is DeckCardAdded);
     }
 
     [Fact]
@@ -273,7 +305,7 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
 
         RewardsCmdMirrors.OfferCustom(context, copy, [preset, drawn]);
 
-        var offers = context.History.Select(entry => Assert.IsType<RelicRewardOffered>(entry.Event));
+        var offers = context.History.Select(entry => entry.Event).OfType<RelicRewardOffered>();
         Assert.Equal([typeof(Anchor), typeof(OldCoin)], offers.Select(offer => offer.Relic.GetType()));
         Assert.Equal(expected.NextUnsignedLong(), copy.PlayerRng.Rewards.NextUnsignedLong());
         Assert.Empty(copy.Relics);
@@ -317,12 +349,15 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         ModelDb.Inject(typeof(MoltenEgg));
         player.AddRelicInternal(ModelDb.Relic<MoltenEgg>().ToMutable(), silent: true);
 
+        var pickOne = new CardSelectorPrefs(CardSelectorPrefs.TransformSelectionPrompt, 1);
+        var pickTwo = new CardSelectorPrefs(CardSelectorPrefs.TransformSelectionPrompt, 2);
+
         // A single optional addition is still uncertain until the player takes it.
         using (var empty = new RunContext(run))
         {
             var owner = empty.GetClone(player);
-            empty.Record(new DeckCardChoicesGenerated([empty.CreateCard<Anger>(owner)]));
-            var optional = CardSelectCmdMirrors.FromDeckForTransformation(empty, owner, 1, out var determined);
+            CardSelectCmdMirrors.FromChooseACardScreen(empty, [empty.CreateCard<Anger>(owner)]);
+            var optional = CardSelectCmdMirrors.FromDeckForTransformation(empty, owner, pickOne, out var determined);
             Assert.False(determined);
             Assert.IsType<Anger>(Assert.Single(optional));
         }
@@ -337,9 +372,9 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
             CardPileMirrors.AddInternal(context, copy.Deck, card);
         }
 
-        CardSelectCmdMirrors.FromDeckForTransformation(context, copy, 1, out var isSelectionDetermined);
+        CardSelectCmdMirrors.FromDeckForTransformation(context, copy, pickOne, out var isSelectionDetermined);
         Assert.False(isSelectionDetermined);
-        var all = CardSelectCmdMirrors.FromDeckForTransformation(context, copy, 2, out isSelectionDetermined);
+        var all = CardSelectCmdMirrors.FromDeckForTransformation(context, copy, pickTwo, out isSelectionDetermined);
         Assert.True(isSelectionDetermined);
         Assert.Equal(originals, all);
 
@@ -351,7 +386,7 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         var rng = new Rng(42);
         rng.Advance(1);
         var next = rng.Clone().NextUnsignedLong();
-        var cards = CardSelectCmdMirrors.FromDeckForTransformation(context, copy, 2, out isSelectionDetermined);
+        var cards = CardSelectCmdMirrors.FromDeckForTransformation(context, copy, pickTwo, out isSelectionDetermined);
         Assert.False(isSelectionDetermined);
         Assert.Equal([.. originals, anger], cards);
 
