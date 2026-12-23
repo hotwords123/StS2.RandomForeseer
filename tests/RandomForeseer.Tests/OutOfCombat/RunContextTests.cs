@@ -21,6 +21,7 @@ using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.Timeline;
 using MegaCrit.Sts2.Core.Unlocks;
 using RandomForeseer.Common;
 using RandomForeseer.HoverTips;
@@ -36,7 +37,8 @@ using Runtime = RandomForeseer.OutOfCombat.Runtime;
 /// <summary>
 /// Verifies shared RNG and choice identity across <see cref="RunContext"/> roots, isolated relic
 /// offers and pickup through <see cref="RewardsCmdMirrors"/> and <see cref="RelicCmdMirrors"/>,
-/// and ordered reward and <see cref="CardCmdMirrors"/> snapshots in <see cref="Runtime.RunPredictionProjector"/>.
+/// monster card offers through <see cref="RewardsSetMirrors"/>, and ordered reward and
+/// <see cref="CardCmdMirrors"/> snapshots in <see cref="Runtime.RunPredictionProjector"/>.
 /// Covers isolated acquisition through <see cref="PotionCmdMirrors"/> and <see cref="CardPileCmdMirrors"/>,
 /// including derived deck copies, batch transformations and nested pickup effects. Checks pending choices in
 /// <see cref="CardSelectCmdMirrors"/> and <see cref="DeckTransformPreview"/>, and unregistered overrides
@@ -153,6 +155,42 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
 
         Assert.Equal([true, true, false], page.Select(reward => Assert.Single(reward.Cards).IsUpgraded));
         Assert.Equal(2, crucible.DisplayAmount);
+    }
+
+    [Fact]
+    public void MonsterCardOfferFollowsPotionAndGoldRollsAndConsumesOnlyTheCopiedModifier()
+    {
+        var (run, player) = CreateRun();
+        ModelDb.Inject(typeof(IroncladCardPool));
+        ModelDb.Inject(typeof(Anger));
+        ModelDb.Inject(typeof(PommelStrike));
+        ModelDb.Inject(typeof(ShrugItOff));
+        ModelDb.Inject(typeof(SilkenTress));
+        ModelDb.Inject(typeof(Glam));
+        player.UnlockState._unlockedEpochIds.UnionWith(EpochModel.AllEpochIds);
+        var pool = player.Character.CardPool;
+        pool._allCards = [ModelDb.Card<Anger>(), ModelDb.Card<PommelStrike>(), ModelDb.Card<ShrugItOff>()];
+        player.PlayerOdds.PotionReward.OverrideCurrentValue(0f);
+        var relic = ModelDb.Relic<SilkenTress>().ToMutable();
+        player.AddRelicInternal(relic, silent: true);
+
+        // No potion drops. The potion check, gold and first rarity roll precede the first card pick.
+        var rewards = player.PlayerRng.Rewards.Clone();
+        var untouched = rewards.Clone().NextUnsignedLong();
+        rewards.Advance(3);
+        var first = rewards.NextItem(pool.AllCards)!;
+
+        using var context = new RunContext(run);
+        var copy = context.GetClone(player);
+        var offer = RewardsSetMirrors.GenerateMonsterCardReward(context, copy);
+
+        Assert.Equal(0.1f, copy.PlayerOdds.PotionReward.CurrentValue);
+        Assert.Equal(first.Id, offer.Cards.First().Id);
+        Assert.All(offer.Cards, card => Assert.IsType<Glam>(card.Enchantment));
+        Assert.True(context.GetClone(relic).IsUsedUp);
+        Assert.False(relic.IsUsedUp);
+        Assert.Equal(untouched, player.PlayerRng.Rewards.NextUnsignedLong());
+        Assert.Equal(0f, player.PlayerOdds.PotionReward.CurrentValue);
     }
 
     [Fact]

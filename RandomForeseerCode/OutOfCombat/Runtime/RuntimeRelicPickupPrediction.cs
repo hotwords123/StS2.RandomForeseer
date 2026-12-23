@@ -2,6 +2,9 @@ using System.Diagnostics.CodeAnalysis;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Relics;
+using RandomForeseer.Common;
+using RandomForeseer.HoverTips;
 using RandomForeseer.Runtime.Run;
 using RandomForeseer.Runtime.Run.Mirrors;
 
@@ -27,6 +30,10 @@ internal static class RuntimeRelicPickupPrediction
                 }
 
                 RelicCmdMirrors.Obtain(context, copy, context.GetClone(player));
+                if (copy is SilkenTress tress)
+                {
+                    return PredictSilkenTressReward(context, tress);
+                }
 
                 // The hovered relic already has a tip. Keep the full chain of pickup effects.
                 var effects = context.History.Where(entry =>
@@ -34,6 +41,26 @@ internal static class RuntimeRelicPickupPrediction
                 return RunPredictionProjector.Project(effects);
             },
             out tips,
-            canPredict: () => AfterObtainedMirrors.IsRegistered(relic));
+            canPredict: () => relic is SilkenTress || AfterObtainedMirrors.IsRegistered(relic));
+    }
+
+    private static IReadOnlyList<IHoverTip> PredictSilkenTressReward(RunContext context, SilkenTress relic)
+    {
+        if (!context.AllowOrRecordRisk(PredictionFairness.UnfairInAllModes))
+        {
+            return [];
+        }
+
+        if (context.RelicWithOtherPendingReward == relic)
+        {
+            return [PredictionHoverTipFactory.Text("silken_tress_reward_offset")];
+        }
+
+        // AfterObtained only loses gold, which doesn't affect this roll. Simulate the next reward
+        // here so a nested pickup never spends the relic's charge or draws future rewards.
+        var start = context.History.Count;
+        var reward = RewardsSetMirrors.GenerateMonsterCardReward(context, relic.Owner);
+        context.Record(new CardRewardOffered([.. reward.Cards]));
+        return RunPredictionProjector.Project(context.History.Skip(start));
     }
 }
