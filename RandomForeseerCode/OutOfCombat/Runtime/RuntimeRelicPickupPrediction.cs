@@ -17,6 +17,13 @@ internal static class RuntimeRelicPickupPrediction
         RelicModel relic,
         [NotNullWhen(true)] out IReadOnlyList<IHoverTip>? tips)
     {
+        // These fixed effects matter to subsequent pickups but have no standalone prediction.
+        if (relic is CursedPearl or DowsingRod or NeowsSacrifice or NeowsTalisman or NeowsTorment)
+        {
+            tips = [];
+            return true;
+        }
+
         return RunPrediction.TryWithRuntime<IReadOnlyList<IHoverTip>>(
             player.RunState,
             "relic_pickup_prediction",

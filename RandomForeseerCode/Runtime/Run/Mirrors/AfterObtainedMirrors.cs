@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Characters;
 using MegaCrit.Sts2.Core.Models.Enchantments;
+using MegaCrit.Sts2.Core.Models.Potions;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Rewards;
@@ -35,7 +36,9 @@ internal static class AfterObtainedMirrors
         Registry.Register<BeautifulBracelet>(HandleBeautifulBracelet);
         Registry.Register<CallingBell>(HandleCallingBell);
         Registry.Register<Cauldron>(HandleCauldron);
+        Registry.Register<CursedPearl>(HandleCursedPearl);
         Registry.Register<DistinguishedCape>(HandleDistinguishedCape);
+        Registry.Register<DowsingRod>(HandleDowsingRod);
         Registry.Register<FragrantMushroom>(HandleFragrantMushroom);
         Registry.Register<GlassEye>(HandleGlassEye);
         Registry.Register<HeftyTablet>(HandleHeftyTablet);
@@ -45,6 +48,9 @@ internal static class AfterObtainedMirrors
         Registry.Register<LeafyPoultice>(HandleLeafyPoultice);
         Registry.Register<LostCoffer>(HandleLostCoffer);
         Registry.Register<MassiveScroll>(HandleMassiveScroll);
+        Registry.Register<NeowsSacrifice>(HandleNeowsSacrifice);
+        Registry.Register<NeowsTalisman>(HandleNeowsTalisman);
+        Registry.Register<NeowsTorment>(HandleNeowsTorment);
         Registry.Register<NewLeaf>(HandleNewLeaf);
         Registry.Register<Orrery>(HandleOrrery);
         Registry.Register<PandorasBox>(HandlePandorasBox);
@@ -181,6 +187,12 @@ internal static class AfterObtainedMirrors
         RewardsCmdMirrors.OfferCustom(context, relic.Owner, rewards);
     }
 
+    private static void HandleCursedPearl(CursedPearl relic, RunContext context)
+    {
+        // The subsequent gold gain does not affect the remaining Neow pickups.
+        CardPileCmdMirrors.AddCurseToDeck<Greed>(context, relic.Owner);
+    }
+
     private static void HandleDistinguishedCape(DistinguishedCape relic, RunContext context)
     {
         if (!context.AllowOrRecordRisk(PredictionFairness.UnfairInSingleplayer))
@@ -207,6 +219,9 @@ internal static class AfterObtainedMirrors
             CardPileCmdMirrors.AddToDeck(context, context.CreateCard<Apparition>(player));
         }
     }
+
+    private static void HandleDowsingRod(DowsingRod relic, RunContext context) =>
+        CardPileCmdMirrors.AddToDeck(context, context.CreateCard<Dowsing>(relic.Owner));
 
     private static void HandleFragrantMushroom(FragrantMushroom relic, RunContext context)
     {
@@ -239,8 +254,12 @@ internal static class AfterObtainedMirrors
         RewardsCmdMirrors.OfferCustom(context, player, rewards);
     }
 
-    private static void HandleHeftyTablet(HeftyTablet relic, RunContext context) =>
+    private static void HandleHeftyTablet(HeftyTablet relic, RunContext context)
+    {
         GenerateChoices(context, relic, relic.DynamicVars.Cards.IntValue, RareCharacterCardOptions(relic));
+        // Injury enters the deck even if the player skips the rare card.
+        CardPileCmdMirrors.AddToDeck(context, context.CreateCard<Injury>(relic.Owner));
+    }
 
     private static CardCreationOptions RareCharacterCardOptions(RelicModel relic) =>
         new CardCreationOptions(
@@ -357,7 +376,7 @@ internal static class AfterObtainedMirrors
         GenerateChoices(context, relic, 3, options);
     }
 
-    // These relics open a card selector directly. Stop before the choice and subsequent deck changes.
+    // The selector leaves the chosen card unresolved. Callers can still apply guaranteed deck changes.
     private static void GenerateChoices(
         RunContext context,
         RelicModel relic,
@@ -367,6 +386,34 @@ internal static class AfterObtainedMirrors
         var cards = CardFactoryMirrors.CreateForReward(context, relic.Owner, count, options);
         context.Record(new CardsGenerated([.. cards.Select(result => result.Card)]));
     }
+
+    private static void HandleNeowsSacrifice(NeowsSacrifice relic, RunContext context)
+    {
+        var player = relic.Owner;
+        var potion = PotionFactoryMirrors.CreatePreview(ModelDb.Potion<Ambergris>());
+        PotionCmdMirrors.TryToProcure(context, potion, player);
+        CardPileCmdMirrors.AddToDeck(context, context.CreateCard<Guilty>(player));
+    }
+
+    private static void HandleNeowsTalisman(NeowsTalisman relic, RunContext context)
+    {
+        // Vanilla picks the last matching basics even if an earlier copy is still upgradable.
+        var basics = relic.Owner.Deck.Cards.Where(card => card.Rarity == CardRarity.Basic).ToList();
+        var strike = basics.LastOrDefault(card => card.Tags.Contains(CardTag.Strike));
+        var defend = basics.LastOrDefault(card => card.Tags.Contains(CardTag.Defend));
+        if (strike != null)
+        {
+            CardCmdMirrors.Upgrade(context, strike);
+        }
+
+        if (defend != null)
+        {
+            CardCmdMirrors.Upgrade(context, defend);
+        }
+    }
+
+    private static void HandleNeowsTorment(NeowsTorment relic, RunContext context) =>
+        CardPileCmdMirrors.AddToDeck(context, context.CreateCard<NeowsFury>(relic.Owner));
 
     private static void HandleNewLeaf(NewLeaf relic, RunContext context)
     {
@@ -534,7 +581,15 @@ internal static class AfterObtainedMirrors
 
     private static void HandleSmallCapsule(SmallCapsule relic, RunContext context)
     {
-        RewardsCmdMirrors.OfferCustom(context, relic.Owner, [RelicRewardMirrors.Create(relic.Owner)]);
+        var player = relic.Owner;
+        var reward = RelicRewardMirrors.Create(player);
+        RewardsCmdMirrors.OfferCustom(context, player, [reward]);
+
+        // The offer can be skipped. Predict taking the already rolled relic and its pickup effects.
+        if (reward.Relic is { } offered)
+        {
+            RelicCmdMirrors.Obtain(context, offered, player);
+        }
     }
 
     private static void HandleToyBox(ToyBox relic, RunContext context)
