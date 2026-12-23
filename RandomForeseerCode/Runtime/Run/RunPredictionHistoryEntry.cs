@@ -31,8 +31,8 @@ internal sealed record DeckCardTransformed(CardModel Original, CardModel Snapsho
 /// <remarks>At least one candidate, with the same number of pick positions for every candidate.</remarks>
 internal sealed record DeckTransformChoicesGenerated(IReadOnlyList<DeckTransformChoice> Choices) : RunPredictionEvent;
 
-/// <summary>Cards generated directly, before any selection or addition to the deck.</summary>
-internal sealed record CardsGenerated(IReadOnlyList<CardModel> Cards) : RunPredictionEvent;
+/// <summary>Cards offered for selection into the deck, before the player chooses.</summary>
+internal sealed record DeckCardChoicesGenerated(IReadOnlyList<CardModel> Cards) : RunPredictionEvent;
 
 /// <summary>Ordered groups of candidates, selected as a whole bundle or as individual cards.</summary>
 internal sealed record CardGroupsGenerated(

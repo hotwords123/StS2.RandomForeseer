@@ -384,7 +384,7 @@ internal static class AfterObtainedMirrors
         CardCreationOptions options)
     {
         var cards = CardFactoryMirrors.CreateForReward(context, relic.Owner, count, options);
-        context.Record(new CardsGenerated([.. cards.Select(result => result.Card)]));
+        context.Record(new DeckCardChoicesGenerated([.. cards.Select(result => result.Card)]));
     }
 
     private static void HandleNeowsSacrifice(NeowsSacrifice relic, RunContext context)

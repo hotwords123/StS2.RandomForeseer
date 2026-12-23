@@ -29,7 +29,7 @@ internal static class RunPredictionProjector
                     AddTransformChoices(tips, transforms.Choices);
                     break;
 
-                case CardsGenerated generated:
+                case DeckCardChoicesGenerated generated:
                     tips.AddRange(generated.Cards.ToPredictionHoverTips());
                     break;
 
