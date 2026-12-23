@@ -55,7 +55,7 @@ internal static class RuntimeEventOptionPrediction
 
         registry.Register<BrainLeech>(
             "BRAIN_LEECH.pages.INITIAL.options.SHARE_KNOWLEDGE",
-            static (context, leech, _) => CreateForReward(
+            static (context, leech, _) => GenerateChoices(
                 context,
                 leech,
                 leech.DynamicVars["FromCardChoiceCount"].IntValue,
@@ -68,27 +68,24 @@ internal static class RuntimeEventOptionPrediction
 
         registry.Register<EndlessConveyor>(
             "ENDLESS_CONVEYOR.pages.ALL.options.FRIED_EEL",
-            static (context, conveyor, _) => CreateForReward(
+            static (context, conveyor, _) => GenerateAndAddToDeck(
                 context,
                 conveyor,
-                1,
                 CardCreationOptions.ForNonCombatWithDefaultOdds([ModelDb.CardPool<ColorlessCardPool>()])));
 
         registry.Register<InfestedAutomaton>(
             "INFESTED_AUTOMATON.pages.INITIAL.options.STUDY",
-            static (context, automaton, _) => CreateForReward(
+            static (context, automaton, _) => GenerateAndAddToDeck(
                 context,
                 automaton,
-                1,
                 CardCreationOptions.ForNonCombatWithDefaultOdds(
                     [automaton.Owner!.Character.CardPool],
                     card => card.Type == CardType.Power)));
         registry.Register<InfestedAutomaton>(
             "INFESTED_AUTOMATON.pages.INITIAL.options.TOUCH_CORE",
-            static (context, automaton, _) => CreateForReward(
+            static (context, automaton, _) => GenerateAndAddToDeck(
                 context,
                 automaton,
-                1,
                 CardCreationOptions.ForNonCombatWithDefaultOdds(
                         [automaton.Owner!.Character.CardPool],
                         card => card.EnergyCost is { Canonical: 0, CostsX: false })
@@ -96,7 +93,7 @@ internal static class RuntimeEventOptionPrediction
 
         registry.Register<RoomFullOfCheese>(
             "ROOM_FULL_OF_CHEESE.pages.INITIAL.options.GORGE",
-            static (context, room, _) => CreateForReward(
+            static (context, room, _) => GenerateChoices(
                 context,
                 room,
                 8,
@@ -110,10 +107,9 @@ internal static class RuntimeEventOptionPrediction
 
         registry.Register<WaterfallOfObviousSecrets>(
             "WATERFALL_OF_OBVIOUS_SECRETS.pages.ENTER.options.NEGOTIATE",
-            static (context, waterfall, _) => CreateForReward(
+            static (context, waterfall, _) => GenerateAndAddToDeck(
                 context,
                 waterfall,
-                1,
                 new CardCreationOptions(
                         [waterfall.Owner!.Character.CardPool],
                         CardCreationSource.Other,
@@ -124,15 +120,23 @@ internal static class RuntimeEventOptionPrediction
         return registry;
     }
 
-    // Record direct draws here. The same factory also runs inside reward pages and their hooks.
-    private static void CreateForReward(
+    private static void GenerateAndAddToDeck(RunContext context, EventModel eventModel, CardCreationOptions options)
+    {
+        var cards = CardFactoryMirrors.CreateForReward(context, eventModel.Owner!, 1, options);
+        if (cards.Count > 0)
+        {
+            CardPileCmdMirrors.AddToDeck(context, cards[0].Card, isRandom: true);
+        }
+    }
+
+    private static void GenerateChoices(
         RunContext context,
         EventModel eventModel,
         int count,
         CardCreationOptions options)
     {
         var cards = CardFactoryMirrors.CreateForReward(context, eventModel.Owner!, count, options);
-        context.Record(new CardsGenerated([.. cards.Select(result => result.Card)]));
+        context.Record(new DeckCardChoicesGenerated([.. cards.Select(result => result.Card)]));
     }
 
     private static void Rip(RunContext context, BrainLeech leech, EventOption _)
