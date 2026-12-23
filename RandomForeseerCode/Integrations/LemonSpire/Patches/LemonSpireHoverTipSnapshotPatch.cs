@@ -10,7 +10,9 @@ namespace RandomForeseer.Integrations.LemonSpire.Patches;
 
 internal sealed class LemonSpireHoverTipSnapshotPatch : IPatchMethod
 {
-    private static readonly ConditionalWeakTable<NHoverTipSet, IHoverTip[]> Snapshots = [];
+    // Each page owns both containers, even when empty. Either identifies the full page snapshot.
+    // Switching back to a cached page restores its containers without calling Init again.
+    private static readonly ConditionalWeakTable<NHoverTipCardContainer, IHoverTip[]> Snapshots = [];
 
     public static string PatchId => "lemon_spire_hover_tip_snapshot";
 
@@ -26,11 +28,11 @@ internal sealed class LemonSpireHoverTipSnapshotPatch : IPatchMethod
         hoverTips = tips;
         if (tips.Any(static tip => tip.IsPredictionHoverTip()))
         {
-            Snapshots.AddOrUpdate(__instance, [.. IHoverTip.RemoveDupes(tips)]);
+            Snapshots.AddOrUpdate(__instance._cardHoverTipContainer, [.. IHoverTip.RemoveDupes(tips)]);
         }
         else
         {
-            Snapshots.Remove(__instance);
+            Snapshots.Remove(__instance._cardHoverTipContainer);
         }
     }
 
@@ -38,5 +40,5 @@ internal sealed class LemonSpireHoverTipSnapshotPatch : IPatchMethod
     /// Gets the complete displayed tip list for a set that includes predictions.
     /// </summary>
     public static IHoverTip[]? GetSnapshot(NHoverTipSet tipSet) =>
-        Snapshots.TryGetValue(tipSet, out var tips) ? tips : null;
+        Snapshots.TryGetValue(tipSet._cardHoverTipContainer, out var tips) ? tips : null;
 }
