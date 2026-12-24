@@ -37,7 +37,7 @@ internal static class PredictionPageInput
             {
                 const int height = 24;
                 var width = Mathf.RoundToInt(height * icon.GetWidth() / (float)icon.GetHeight());
-                return $"[img={width}x{height}]{path}[/img]";
+                return $"[img={width}x{height}]{path}[/img] ";
             }
 
             // Steam Input can generate a texture at runtime without a path usable by BBCode.

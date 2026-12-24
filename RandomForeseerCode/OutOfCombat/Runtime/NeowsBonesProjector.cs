@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Godot;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using RandomForeseer.HoverTips;
@@ -78,18 +79,23 @@ internal static class NeowsBonesProjector
 
     private static IHoverTip OrderTip(Outcome outcome, int? page = null)
     {
-        var key = page.HasValue ? "neows_bones_order" : "neows_bones_reward_order";
-        return PredictionHoverTipFactory.Text(key, description =>
+        return PredictionHoverTipFactory.Text("neows_bones_order", description =>
         {
-            if (page is { } number)
-            {
-                description.Add("Page", number);
-                description.Add("PageInput", PredictionPageInput.GetHint());
-            }
-
-            description.Add("FirstRelic", outcome.First.Relic.Title.GetFormattedText());
-            description.Add("SecondRelic", outcome.Second.Relic.Title.GetFormattedText());
+            description.Add("FirstIcon", IconPrefix(outcome.First.Relic));
+            description.Add("FirstRelic", outcome.First.Relic.Title);
+            description.Add("SecondIcon", IconPrefix(outcome.Second.Relic));
+            description.Add("SecondRelic", outcome.Second.Relic.Title);
+            description.Add("PageInput", page.HasValue ? PredictionPageInput.GetHint() : string.Empty);
+            description.Add("Page", page.GetValueOrDefault());
         });
+
+        static string IconPrefix(RelicModel relic)
+        {
+            var path = relic.IconPath;
+            return !string.IsNullOrEmpty(path) && ResourceLoader.Exists(path)
+                ? $"[img=24x24]{path}[/img] "
+                : string.Empty;
+        }
     }
 
     private static readonly IEqualityComparer<IHoverTip> TipComparer =

@@ -144,5 +144,6 @@ internal sealed partial class NPredictionHoverTipPager(
         }
 
         _align?.Invoke();
+        GetViewport().SetInputAsHandled();
     }
 }
