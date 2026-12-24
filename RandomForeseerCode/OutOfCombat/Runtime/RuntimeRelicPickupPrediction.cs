@@ -4,11 +4,11 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
+using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Common;
 using RandomForeseer.Data;
-using RandomForeseer.HoverTips;
 using RandomForeseer.Runtime.Run;
 using RandomForeseer.Runtime.Run.Mirrors;
 
@@ -21,6 +21,17 @@ internal static class RuntimeRelicPickupPrediction
         RelicModel relic,
         [NotNullWhen(true)] out IReadOnlyList<IHoverTip>? tips)
     {
+        // Even a relic with no standalone prediction can change the other pickup or the final curse.
+        if (RewardPagePredictionContext.GetNeowsBonesReward(player, relic) is { } reward)
+        {
+            return RunPrediction.TryWithRuntime(
+                player.RunState,
+                "relic_pickup_prediction",
+                "neows_bones_reward",
+                context => PredictNeowsBonesReward(context, reward.Bones, relic, reward.Other),
+                out tips);
+        }
+
         // These effects matter to subsequent pickups but have no standalone prediction.
         if (relic is CursedPearl or DowsingRod or NeowsSacrifice or NeowsTalisman or NeowsTorment or
             Pomander or PrecariousShears or PreciseScissors)
@@ -36,6 +47,31 @@ internal static class RuntimeRelicPickupPrediction
             context => Predict(context, player, relic),
             out tips,
             canPredict: () => relic is NeowsBones or SilkenTress || AfterObtainedMirrors.IsRegistered(relic));
+    }
+
+    private static IReadOnlyList<IHoverTip> PredictNeowsBonesReward(
+        RunContext context,
+        NeowsBones bones,
+        RelicModel hovered,
+        RelicReward other)
+    {
+        // The live run already includes the draw and any completed pickup.
+        var bonesCopy = context.GetClone(bones);
+        var current = context.CopyRelicForPickup(hovered);
+        var fairModeEnabled = ModData.Settings.FairModeEnabled;
+        if (other.SuccessfullySelected)
+        {
+            RuntimeNeowsBonesPrediction.SimulateLastReward(context, bonesCopy, current, SavesAfterAncientEvent);
+            return RunPredictionProjector.Project(context.History.GetVisibleHistory(fairModeEnabled), current);
+        }
+
+        var outcome = RuntimeNeowsBonesPrediction.SimulateOrder(
+            context,
+            bonesCopy,
+            current,
+            context.CopyRelicForPickup(other.Relic!),
+            SavesAfterAncientEvent);
+        return NeowsBonesProjector.Project(outcome, fairModeEnabled);
     }
 
     private static IReadOnlyList<IHoverTip> Predict(RunContext context, Player player, RelicModel relic)
@@ -61,15 +97,9 @@ internal static class RuntimeRelicPickupPrediction
             context.Record(new RunSavePoint());
         }
 
-        if (copy is SilkenTress tress)
+        // Neow's Bones is handled above. Other pending rewards could still spend the effect.
+        if (copy is SilkenTress tress && !returnsToRewards)
         {
-            if (returnsToRewards)
-            {
-                return fairModeEnabled
-                    ? []
-                    : [PredictionHoverTipFactory.Text("silken_tress_reward_offset")];
-            }
-
             PredictNextCombatReward(context, tress);
         }
 

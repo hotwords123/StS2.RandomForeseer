@@ -16,7 +16,7 @@ namespace RandomForeseer.OutOfCombat;
 internal sealed class DeckTransformPrediction(Rng realRng, bool upgradePreview = false)
 {
     public static bool TryResolve(
-        DeckTransformPredictionSource source,
+        PredictionSource source,
         [NotNullWhen(true)] out DeckTransformPrediction? prediction)
     {
         var settings = ModData.Settings;
@@ -28,51 +28,51 @@ internal sealed class DeckTransformPrediction(Rng realRng, bool upgradePreview =
 
         prediction = source switch
         {
-            DeckTransformPredictionSource.Relic { Model: Astrolabe relic }
+            PredictionSource.Relic { Model: Astrolabe relic }
                 when IsPredictionAllowedForRelic(settings, relic) =>
                 new DeckTransformPrediction(relic.Owner.PlayerRng.Transformations, upgradePreview: true),
 
-            DeckTransformPredictionSource.Relic { Model: NewLeaf relic }
+            PredictionSource.Relic { Model: NewLeaf relic }
                 when IsPredictionAllowedForRelic(settings, relic) =>
                 new DeckTransformPrediction(relic.Owner.PlayerRng.Transformations),
 
-            DeckTransformPredictionSource.Event
+            PredictionSource.Event
             {
                 Model: AromaOfChaos eventModel,
                 Option.TextKey: "AROMA_OF_CHAOS.pages.INITIAL.options.LET_GO"
             } => new DeckTransformPrediction(eventModel.Rng),
 
-            DeckTransformPredictionSource.Event
+            PredictionSource.Event
             {
                 Model: EndlessConveyor eventModel,
                 Option.TextKey: "ENDLESS_CONVEYOR.pages.ALL.options.JELLY_LIVER"
             } => new DeckTransformPrediction(eventModel.Rng),
 
-            DeckTransformPredictionSource.Event
+            PredictionSource.Event
             {
                 Model: MorphicGrove eventModel,
                 Option.TextKey: "MORPHIC_GROVE.pages.INITIAL.options.GROUP"
             } => new DeckTransformPrediction(eventModel.Rng),
 
-            DeckTransformPredictionSource.Event
+            PredictionSource.Event
             {
                 Model: Symbiote eventModel,
                 Option.TextKey: "SYMBIOTE.pages.INITIAL.options.KILL_WITH_FIRE"
             } => new DeckTransformPrediction(eventModel.Rng),
 
-            DeckTransformPredictionSource.Event
+            PredictionSource.Event
             {
                 Model: Trial eventModel,
                 Option.TextKey: "TRIAL.pages.NONDESCRIPT.options.INNOCENT"
             } => new DeckTransformPrediction(eventModel.Rng),
 
-            DeckTransformPredictionSource.Event
+            PredictionSource.Event
             {
                 Model: WhisperingHollow eventModel,
                 Option.TextKey: "WHISPERING_HOLLOW.pages.INITIAL.options.HUG"
             } => new DeckTransformPrediction(eventModel.Rng),
 
-            DeckTransformPredictionSource.BlitzMerchant { Entry: var entry }
+            PredictionSource.BlitzMerchant { Entry: var entry }
                 when settings.BlitzMerchantPredictionEnabled =>
                 new DeckTransformPrediction(entry.Player.PlayerRng.Transformations),
 

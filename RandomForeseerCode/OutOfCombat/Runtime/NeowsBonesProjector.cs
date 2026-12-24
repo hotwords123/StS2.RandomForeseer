@@ -31,6 +31,16 @@ internal static class NeowsBonesProjector
             _ => throw new UnreachableException()
         };
 
+    /// <summary>Show the order selected by the hover, without repeating the offers already on screen.</summary>
+    public static IReadOnlyList<IHoverTip> Project(Outcome outcome, bool fairModeEnabled)
+    {
+        var visible = outcome.History.GetVisibleHistory(fairModeEnabled).ToArray();
+        var effects = ProjectEffects(outcome, visible);
+        return effects is { Second.Count: 0, Remaining.Count: 0 }
+            ? effects.First
+            : [OrderTip(outcome), .. effects.All];
+    }
+
     private static IReadOnlyList<IHoverTip> ProjectOrders(Outcome forward, Outcome reverse, bool fairModeEnabled)
     {
         // Keep both offers in their original positions when switching pickup order.
@@ -52,8 +62,8 @@ internal static class NeowsBonesProjector
         [
             .. shared,
             PredictionHoverTipFactory.Pages(
-                [OrderTip(1, forward), .. forwardTips.All],
-                [OrderTip(2, reverse), .. reverseTips.All])
+                [OrderTip(forward, 1), .. forwardTips.All],
+                [OrderTip(reverse, 2), .. reverseTips.All])
         ];
     }
 
@@ -66,13 +76,20 @@ internal static class NeowsBonesProjector
             RunPredictionProjector.Project(visible.Take(outcome.Second.Range.End..)));
     }
 
-    private static IHoverTip OrderTip(int page, Outcome outcome) =>
-        PredictionHoverTipFactory.Text("neows_bones_order", description =>
+    private static IHoverTip OrderTip(Outcome outcome, int? page = null)
+    {
+        var key = page.HasValue ? "neows_bones_order" : "neows_bones_reward_order";
+        return PredictionHoverTipFactory.Text(key, description =>
         {
-            description.Add("Page", page);
+            if (page is { } number)
+            {
+                description.Add("Page", number);
+            }
+
             description.Add("FirstRelic", outcome.First.Relic.Title.GetFormattedText());
             description.Add("SecondRelic", outcome.Second.Relic.Title.GetFormattedText());
         });
+    }
 
     private static readonly IEqualityComparer<IHoverTip> TipComparer =
         EqualityComparer<IHoverTip>.Create(static (left, right) => (left, right) switch

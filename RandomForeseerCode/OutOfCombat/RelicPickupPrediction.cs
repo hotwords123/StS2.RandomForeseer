@@ -68,10 +68,9 @@ internal static class RelicPickupPrediction
                 ScrollBoxes =>
                     [.. PredictScrollBoxes(context)
                         .ToPredictionCardBundleHoverTips(PredictionCardBundleKind.ScrollBoxes)],
-                SilkenTress silkenTress when IsAllModesUnfairPredictionAllowed() =>
-                    RewardPagePredictionContext.HasOtherPendingReward(player)
-                        ? [PredictionHoverTipFactory.Text("silken_tress_reward_offset")]
-                        : PredictSilkenTressRewardTips(context, silkenTress),
+                SilkenTress silkenTress when IsAllModesUnfairPredictionAllowed() &&
+                                             !RewardPagePredictionContext.HasOtherPendingReward(player) =>
+                    PredictSilkenTressRewardTips(context, silkenTress),
                 SmallCapsule =>
                     [.. OutOfCombatPredictionUtils.PredictRelicRewards(context, 1).ToPredictionHoverTips()],
 

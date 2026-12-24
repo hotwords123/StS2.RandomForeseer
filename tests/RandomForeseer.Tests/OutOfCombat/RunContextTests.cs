@@ -340,8 +340,10 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         CardModel[] curses = [ModelDb.Card<Clumsy>(), ModelDb.Card<Injury>()];
         ModelDb.CardPool<CurseCardPool>()._allCards = curses;
         var original = player.PlayerRng.NonCombatGeneration.Clone();
-        var torment = ModelDb.Relic<NeowsTorment>();
-        var capsule = ModelDb.Relic<SmallCapsule>();
+        var bones = (NeowsBones)ModelDb.Relic<NeowsBones>().ToMutable();
+        player.AddRelicInternal(bones, silent: true);
+        var torment = ModelDb.Relic<NeowsTorment>().ToMutable();
+        var capsule = ModelDb.Relic<SmallCapsule>().ToMutable();
 
         var forward = Simulate(torment, capsule);
         var reverse = Simulate(capsule, torment);
@@ -351,19 +353,20 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
             entry => entry.Event is DeckCardUpgraded { Snapshot: NeowsFury });
         Assert.DoesNotContain(reverse.History.Take(reverse.First.Range), entry => entry.Event is DeckCardUpgraded);
         Assert.Empty(player.Deck.Cards);
-        Assert.Empty(player.Relics);
+        Assert.IsType<NeowsBones>(Assert.Single(player.Relics));
+        Assert.Null(torment.Owner);
+        Assert.Null(capsule.Owner);
         Assert.Equal(original.NextUnsignedLong(), player.PlayerRng.NonCombatGeneration.NextUnsignedLong());
 
         Runtime.RuntimeNeowsBonesPrediction.Outcome Simulate(RelicModel first, RelicModel second)
         {
             using var context = new RunContext(run);
             var copy = context.GetClone(player);
-            var bones = RelicCmdMirrors.Obtain<NeowsBones>(context, copy);
             var outcome = Runtime.RuntimeNeowsBonesPrediction.SimulateOrder(
                 context,
-                bones,
-                first.ToMutable(),
-                second.ToMutable(),
+                context.GetClone(bones),
+                context.CopyRelicForPickup(first),
+                context.CopyRelicForPickup(second),
                 saveAfterEvent: true);
 
             var rolls = original.Clone();

@@ -8,7 +8,7 @@ using RandomForeseer.Runtime.Run.Mirrors;
 
 namespace RandomForeseer.OutOfCombat.Runtime;
 
-/// <summary>Mirrors <see cref="NeowsBones.AfterObtained"/> for both orders of the same two rewards.</summary>
+/// <summary>Mirrors <see cref="NeowsBones.AfterObtained"/> before the draw or from the open reward page.</summary>
 internal static class RuntimeNeowsBonesPrediction
 {
     /// <summary>Only a pair of offers has an alternative pickup order.</summary>
@@ -70,17 +70,28 @@ internal static class RuntimeNeowsBonesPrediction
     }
 
     /// <summary>Resolve two unclaimed mutable offers using the bones already obtained in this branch.</summary>
-    internal static Outcome SimulateOrder(
+    public static Outcome SimulateOrder(
         RunContext context,
         NeowsBones bones,
         RelicModel first,
         RelicModel second,
         bool saveAfterEvent)
     {
-        var player = bones.Owner;
-        var firstPickup = Obtain(first);
+        var firstPickup = Obtain(context, bones.Owner, first);
         context.Record(new PlayerDecisionPoint()); // Return to the other unclaimed reward.
-        var secondPickup = Obtain(second);
+        var secondPickup = SimulateLastReward(context, bones, second, saveAfterEvent);
+        return new Outcome(bones, context.History, firstPickup, secondPickup);
+    }
+
+    /// <summary>Take the final offer and finish the event using the state after the first pickup.</summary>
+    public static Pickup SimulateLastReward(
+        RunContext context,
+        NeowsBones bones,
+        RelicModel last,
+        bool saveAfterEvent)
+    {
+        var player = bones.Owner;
+        var pickup = Obtain(context, player, last);
 
         using (context.BeginAction(bones, PredictionActionKind.RelicEffect))
         {
@@ -97,19 +108,19 @@ internal static class RuntimeNeowsBonesPrediction
             context.Record(new PlayerDecisionPoint());
         }
 
-        // A custom reward from the other pickup may already have spent Silken Tress.
-        if ((first as SilkenTress ?? second as SilkenTress) is { IsUsedUp: false } tress)
+        // Silken Tress may already have been claimed on the live page or spent on a custom reward.
+        if (player.GetRelic<SilkenTress>() is { IsUsedUp: false } tress)
         {
             RuntimeRelicPickupPrediction.PredictNextCombatReward(context, tress);
         }
 
-        return new Outcome(bones, context.History, firstPickup, secondPickup);
+        return pickup;
+    }
 
-        Pickup Obtain(RelicModel relic)
-        {
-            var start = context.History.Count;
-            RelicCmdMirrors.Obtain(context, relic, player);
-            return new Pickup(relic, start..context.History.Count);
-        }
+    private static Pickup Obtain(RunContext context, Player player, RelicModel relic)
+    {
+        var start = context.History.Count;
+        RelicCmdMirrors.Obtain(context, relic, player);
+        return new Pickup(relic, start..context.History.Count);
     }
 }
