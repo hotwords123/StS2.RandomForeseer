@@ -6,6 +6,41 @@ namespace RandomForeseer.Runtime.Run;
 /// <summary>One occurrence and the active source chain at the time it was recorded.</summary>
 internal readonly record struct RunPredictionHistoryEntry(RunPredictionEvent Event, PredictionTraceFrame? Trace);
 
+internal static class RunPredictionHistoryExtensions
+{
+    extension(IReadOnlyList<RunPredictionHistoryEntry> history)
+    {
+        /// <summary>Returns the portion of the simulation visible under the selected fair mode setting.</summary>
+        /// <remarks>
+        /// Apply to the complete history before splitting it by source or pickup order.
+        /// Without a save, the simulation must end where the player can inspect the result.
+        /// </remarks>
+        public IEnumerable<RunPredictionHistoryEntry> GetVisibleHistory(bool fairModeEnabled)
+        {
+            if (!fairModeEnabled)
+            {
+                return history;
+            }
+
+            var visibleCount = 0;
+            for (var i = 0; i < history.Count; i++)
+            {
+                switch (history[i].Event)
+                {
+                    case PlayerDecisionPoint:
+                        visibleCount = i + 1;
+                        break;
+
+                    case RunSavePoint:
+                        return history.Take(visibleCount);
+                }
+            }
+
+            return history;
+        }
+    }
+}
+
 internal abstract record RunPredictionEvent;
 
 /// <summary>The player can inspect the results so far before continuing.</summary>
