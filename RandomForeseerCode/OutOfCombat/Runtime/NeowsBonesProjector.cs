@@ -84,6 +84,7 @@ internal static class NeowsBonesProjector
             if (page is { } number)
             {
                 description.Add("Page", number);
+                description.Add("PageInput", PredictionPageInput.GetHint());
             }
 
             description.Add("FirstRelic", outcome.First.Relic.Title.GetFormattedText());
