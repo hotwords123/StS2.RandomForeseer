@@ -4,8 +4,8 @@
 
 ### feat
 
-- 涅奥骨骰现在会预览两件遗物的拾取效果。若拾取顺序会改变可见的预测结果，按 Shift 可切换查看两种顺序。<br>
-  Neow's Bones now previews the pickup effects of both relics. If pickup order changes the visible results, press Shift to switch between the two orders.
+- 涅奥骨骰现在会预览两件遗物的拾取效果。若拾取顺序会改变可见的预测结果，按 Shift 可切换查看两种顺序。在涅奥骨骰的奖励页悬停待领遗物，可以预览从它开始的后续结果。<br>
+  Neow's Bones now previews the pickup effects of both relics. If pickup order changes the visible results, press Shift to switch between the two orders. On the Neow's Bones reward screen, hover over an unclaimed relic to preview what happens if you take it next.
 
 - 小型扭蛋和巨大扭蛋的预览现在会显示磨刀石和战纹涂料将升级的卡牌。小型扭蛋按领取遗物奖励预测。<br>
   Small Capsule and Large Capsule previews now show which cards Whetstone and War Paint will upgrade. Small Capsule assumes you take the offered relic.

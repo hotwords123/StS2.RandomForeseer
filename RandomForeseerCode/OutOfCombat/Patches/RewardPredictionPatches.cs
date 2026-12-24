@@ -7,7 +7,8 @@ namespace RandomForeseer.OutOfCombat.Patches;
 [HarmonyPatch(typeof(NRewardsScreen), nameof(NRewardsScreen.ShowScreen))]
 internal static class RewardScreenPredictionContextPatch
 {
-    private static void Postfix(RewardsSet set)
+    // Initial focus can request hover tips while ShowScreen is still opening the page.
+    private static void Prefix(RewardsSet set)
     {
         RewardPagePredictionContext.Register(set);
     }

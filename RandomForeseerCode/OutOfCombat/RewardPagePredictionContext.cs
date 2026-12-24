@@ -1,5 +1,7 @@
 using System.Runtime.CompilerServices;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Runs;
 
@@ -9,9 +11,17 @@ namespace RandomForeseer.OutOfCombat;
 internal static class RewardPagePredictionContext
 {
     private static readonly ConditionalWeakTable<CardReward, RewardsSet> CardRewardSets = [];
+    private static readonly ConditionalWeakTable<RewardsSet, NeowsBones> BonesSources = [];
 
     public static void Register(RewardsSet rewardsSet)
     {
+        // Hover callbacks run outside the action that opened the page. Nested pickups have their own source.
+        if (PredictionSourceContext.CurrentSource is PredictionSource.Relic { Model: NeowsBones bones } &&
+            bones.Owner == rewardsSet.Player)
+        {
+            BonesSources.AddOrUpdate(rewardsSet, bones);
+        }
+
         foreach (var reward in FlattenRewards(rewardsSet.Rewards).OfType<CardReward>())
         {
             CardRewardSets.AddOrUpdate(reward, rewardsSet);
@@ -46,6 +56,30 @@ internal static class RewardPagePredictionContext
         // Reward.SelectUnsynchronized sets SuccessfullySelected only after OnSelect returns.
         // The current choice and each claim awaiting a child page still count as pending on their own pages.
         return stack.Any(state => state.set.Rewards.Count(reward => !reward.SuccessfullySelected) > 1);
+    }
+
+    /// <summary>Resolves the source and sibling reward for an unclaimed relic on a mandatory two-relic page.</summary>
+    public static (NeowsBones Bones, RelicReward Other)? GetNeowsBonesReward(Player player, RelicModel hovered)
+    {
+        var page = RunManager.Instance.RewardsSetSynchronizer
+            .GetRewardStateForPlayer(player).rewardsStack.LastOrDefault()?.set;
+        if (page == null || !BonesSources.TryGetValue(page, out var bones) ||
+            page is not { DisallowSkipping: true, Rewards: [RelicReward first, RelicReward second] })
+        {
+            return null;
+        }
+
+        if (first.Relic == hovered && !first.SuccessfullySelected)
+        {
+            return (bones, second);
+        }
+
+        if (second.Relic == hovered && !second.SuccessfullySelected)
+        {
+            return (bones, first);
+        }
+
+        return null;
     }
 
     private static IEnumerable<Reward> FlattenRewards(IEnumerable<Reward> rewards)
