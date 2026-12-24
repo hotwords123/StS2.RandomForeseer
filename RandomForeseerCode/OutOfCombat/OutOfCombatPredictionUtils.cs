@@ -295,15 +295,12 @@ internal static class OutOfCombatPredictionUtils
     public static void FastForwardBeforeMonsterCardReward(RunPredictionContext context)
     {
         // RewardsSet decides whether to offer a potion before populating gold and then the optional potion.
-        var shouldAddPotionReward = PotionRewardOddsMirrors.Roll(
-            context.PotionRewardOdds,
-            context.Player,
-            RoomType.Monster);
+        var shouldAddPotionReward = PotionRewardOddsMirrors.Roll(context, RoomType.Monster);
 
         _ = context.Rng.Rewards.NextInt(1);
         if (shouldAddPotionReward)
         {
-            _ = PotionFactoryMirrors.CreateRandomPotionOutOfCombat(context.Player, context.Rng.Rewards);
+            _ = PotionRewardPrediction.PickPotion(context);
         }
     }
 }

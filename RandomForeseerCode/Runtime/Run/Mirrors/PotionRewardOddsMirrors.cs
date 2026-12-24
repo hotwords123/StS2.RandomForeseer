@@ -1,6 +1,7 @@
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Odds;
 using MegaCrit.Sts2.Core.Rooms;
+using RandomForeseer.Api;
 
 namespace RandomForeseer.Runtime.Run.Mirrors;
 
@@ -19,8 +20,20 @@ internal static class PotionRewardOddsMirrors
             return true;
         }
 
-        var bonus = roomType == RoomType.Elite ? PotionRewardOdds.eliteBonus * 0.5f : 0f;
-        var dropped = odds._rng.NextFloat() < chance + bonus;
+        chance += roomType == RoomType.Elite ? PotionRewardOdds.eliteBonus * 0.5f : 0f;
+        var decision = context.DecisionProviders?.Invoke(
+            new PotionRewardRollContext(player, chance),
+            static (provider, roll) => provider.RollPotionReward(roll)) ?? default;
+
+        if (decision.Kind == DecisionKind.Unsupported)
+        {
+            // Skipping the roll must not count as a failed drop for the next combat.
+            return false;
+        }
+
+        var dropped = decision.Kind == DecisionKind.Handled
+            ? decision.Value
+            : odds._rng.NextFloat() < chance;
         odds.CurrentValue += dropped ? -0.1f : 0.1f;
         return dropped;
     }
