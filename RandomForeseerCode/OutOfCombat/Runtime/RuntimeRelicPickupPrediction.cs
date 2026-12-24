@@ -50,7 +50,7 @@ internal static class RuntimeRelicPickupPrediction
         var copy = context.CopyRelicForPickup(relic);
         RelicCmdMirrors.Obtain(context, copy, context.GetClone(player));
 
-        var returnsToRewards = RewardPagePredictionContext.HasOtherPendingReward(relic);
+        var returnsToRewards = RewardPagePredictionContext.HasOtherPendingReward(player);
         if (returnsToRewards)
         {
             context.Record(new PlayerDecisionPoint());

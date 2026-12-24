@@ -43,24 +43,24 @@ internal static class RelicPickupPrediction
             return relic switch
             {
                 // Neow
-                ArcaneScroll when IsSingleplayerUnfairPredictionAllowed(relic) =>
+                ArcaneScroll when IsSingleplayerUnfairPredictionAllowed(player) =>
                     [.. PredictRareCharacterCards(context, 1).ToPredictionHoverTips()],
                 HeftyTablet => [.. PredictRareCharacterCards(context, 3).ToPredictionHoverTips()],
                 Kaleidoscope =>
                     [.. PredictKaleidoscopeBundles(context).ToPredictionCardBundleHoverTips()],
-                LargeCapsule when IsSingleplayerUnfairPredictionAllowed(relic) =>
+                LargeCapsule when IsSingleplayerUnfairPredictionAllowed(player) =>
                     [.. OutOfCombatPredictionUtils.PredictRelicRewards(
                         context,
                         relic.DynamicVars["Relics"].IntValue).ToPredictionHoverTips()],
                 LeadPaperweight => [.. PredictColorlessCards(context, 2).ToPredictionHoverTips()],
-                LeafyPoultice when IsSingleplayerUnfairPredictionAllowed(relic) =>
+                LeafyPoultice when IsSingleplayerUnfairPredictionAllowed(player) =>
                     [.. PredictLeafyPoultice(player).ToPredictionHoverTips()],
                 LostCoffer => PredictLostCofferTips(context),
                 MassiveScroll => [.. PredictMultiplayerCards(context, 3).ToPredictionHoverTips()],
                 NeowsBones => PredictNeowsBonesTips(context, relic),
-                NewLeaf when IsSingleplayerUnfairPredictionAllowed(relic) =>
+                NewLeaf when IsSingleplayerUnfairPredictionAllowed(player) =>
                     [.. PredictNewLeaf(player).ToPredictionHoverTips()],
-                PhialHolster when IsSingleplayerUnfairPredictionAllowed(relic) =>
+                PhialHolster when IsSingleplayerUnfairPredictionAllowed(player) =>
                     [.. PotionFactoryMirrors.CreateRandomPotionsOutOfCombat(
                         player,
                         relic.DynamicVars["Potions"].IntValue,
@@ -69,7 +69,7 @@ internal static class RelicPickupPrediction
                     [.. PredictScrollBoxes(context)
                         .ToPredictionCardBundleHoverTips(PredictionCardBundleKind.ScrollBoxes)],
                 SilkenTress silkenTress when IsAllModesUnfairPredictionAllowed() =>
-                    RewardPagePredictionContext.HasOtherPendingReward(silkenTress)
+                    RewardPagePredictionContext.HasOtherPendingReward(player)
                         ? [PredictionHoverTipFactory.Text("silken_tress_reward_offset")]
                         : PredictSilkenTressRewardTips(context, silkenTress),
                 SmallCapsule =>
@@ -594,10 +594,10 @@ internal static class RelicPickupPrediction
         }
     }
 
-    private static bool IsSingleplayerUnfairPredictionAllowed(RelicModel? relicSource = null)
+    private static bool IsSingleplayerUnfairPredictionAllowed(Player? player = null)
     {
         return ModData.Settings.Allows(PredictionFairness.UnfairInSingleplayer) ||
-            (relicSource is not null && RewardPagePredictionContext.HasOtherPendingReward(relicSource));
+            (player is not null && RewardPagePredictionContext.HasOtherPendingReward(player));
     }
 
     private static bool IsAllModesUnfairPredictionAllowed()
