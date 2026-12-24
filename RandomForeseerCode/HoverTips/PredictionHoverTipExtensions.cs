@@ -54,11 +54,12 @@ internal static class PredictionHoverTipExtensions
     /// </remarks>
     public static IEnumerable<IHoverTip> ToPredictionCardBundleHoverTips(
         this IEnumerable<IReadOnlyList<CardModel>> bundles,
-        PredictionCardBundleKind kind = PredictionCardBundleKind.Regular)
+        PredictionCardBundleKind kind = PredictionCardBundleKind.Regular,
+        AbstractModel? source = null)
     {
         return bundles
             .Where(cards => cards.Count > 0)
-            .Select(cards => PredictionHoverTipFactory.CardBundle(cards, kind));
+            .Select(cards => PredictionHoverTipFactory.CardBundle(cards, kind, source: source));
     }
 
     /// <summary>

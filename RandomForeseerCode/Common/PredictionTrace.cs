@@ -20,7 +20,10 @@ internal enum PredictionActionKind
     MonsterAttack,
 
     /// <summary>Resolution of one out-of-combat event choice.</summary>
-    EventOption
+    EventOption,
+
+    /// <summary>A relic effect resolved outside a registered hook.</summary>
+    RelicEffect
 }
 
 /// <summary>Identifies either one mirrored model method or one higher-level prediction action.</summary>

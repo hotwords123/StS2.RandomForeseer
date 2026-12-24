@@ -35,11 +35,18 @@ internal static class RuntimeRelicPickupPrediction
             relic.Id.Entry,
             context => Predict(context, player, relic),
             out tips,
-            canPredict: () => relic is SilkenTress || AfterObtainedMirrors.IsRegistered(relic));
+            canPredict: () => relic is NeowsBones or SilkenTress || AfterObtainedMirrors.IsRegistered(relic));
     }
 
     private static IReadOnlyList<IHoverTip> Predict(RunContext context, Player player, RelicModel relic)
     {
+        var fairModeEnabled = ModData.Settings.FairModeEnabled;
+        if (relic is NeowsBones bones)
+        {
+            var result = RuntimeNeowsBonesPrediction.Simulate(context, player, bones);
+            return NeowsBonesProjector.Project(result, fairModeEnabled);
+        }
+
         var copy = context.CopyRelicForPickup(relic);
         RelicCmdMirrors.Obtain(context, copy, context.GetClone(player));
 
@@ -54,7 +61,6 @@ internal static class RuntimeRelicPickupPrediction
             context.Record(new RunSavePoint());
         }
 
-        var fairModeEnabled = ModData.Settings.FairModeEnabled;
         if (copy is SilkenTress tress)
         {
             if (returnsToRewards)
@@ -64,14 +70,12 @@ internal static class RuntimeRelicPickupPrediction
                     : [PredictionHoverTipFactory.Text("silken_tress_reward_offset")];
             }
 
-            PredictNextCombatReward(context, tress.Owner);
+            PredictNextCombatReward(context, tress);
         }
 
-        // The hovered relic already has a tip. Keep the full chain of pickup effects.
-        var visible = RunPredictionProjector.GetVisibleHistory(context.History, fairModeEnabled);
-        var effects = visible.Where(entry =>
-            entry.Event is not RelicObtained obtained || obtained.Relic != copy);
-        return RunPredictionProjector.Project(effects);
+        return RunPredictionProjector.Project(
+            RunPredictionProjector.GetVisibleHistory(context.History, fairModeEnabled),
+            rootRelic: copy);
     }
 
     /// <summary>See <see cref="EventRoom.OnEventStateChanged"/> after the entire ancient option resolves.</summary>
@@ -79,11 +83,12 @@ internal static class RuntimeRelicPickupPrediction
     internal static bool SavesAfterAncientEvent =>
         RunManager.Instance.GetCurrentNetGameType() == NetGameType.Singleplayer;
 
-    internal static void PredictNextCombatReward(RunContext context, Player player)
+    internal static void PredictNextCombatReward(RunContext context, SilkenTress tress)
     {
         // Entering the next room saves in every mode. Silken Tress only loses gold on pickup.
         context.Record(new RunSavePoint());
-        var reward = RewardsSetMirrors.GenerateMonsterCardReward(context, player);
+        using var action = context.BeginAction(tress, PredictionActionKind.RelicEffect);
+        var reward = RewardsSetMirrors.GenerateMonsterCardReward(context, tress.Owner);
         context.Record(new CardRewardOffered([.. reward.Cards]));
         context.Record(new PlayerDecisionPoint());
     }

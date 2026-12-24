@@ -36,36 +36,51 @@ internal static class RunPredictionProjector
         return history;
     }
 
-    public static IReadOnlyList<IHoverTip> Project(IEnumerable<RunPredictionHistoryEntry> history)
+    /// <summary>Builds prediction hover tips in the order the effects were recorded.</summary>
+    /// <param name="history">The visible history entries to display.</param>
+    /// <param name="rootRelic">
+    /// Pass the simulated relic instance if its tip is already shown elsewhere.
+    /// This omits its acquisition tip while keeping its pickup effects.
+    /// </param>
+    public static IReadOnlyList<IHoverTip> Project(
+        IEnumerable<RunPredictionHistoryEntry> history,
+        RelicModel? rootRelic = null)
     {
         List<IHoverTip> tips = [];
-        List<RelicModel> offeredRelics = [];
+        List<RelicModel> shownRelics = [];
+        if (rootRelic != null)
+        {
+            shownRelics.Add(rootRelic);
+        }
+
         foreach (var entry in history)
         {
+            // Event options also have a trace, but only relics have source icons here.
+            var source = entry.Trace?.Source as RelicModel;
             switch (entry.Event)
             {
                 // Fixed grants already have vanilla tips. Copies repeat the original draw.
                 case DeckCardAdded { IsRandom: true } added:
-                    tips.Add(PredictionHoverTipFactory.Card(added.Snapshot));
+                    tips.Add(PredictionHoverTipFactory.Card(added.Snapshot, source: source));
                     break;
 
                 case DeckCardChanged change:
-                    tips.Add(PredictionHoverTipFactory.Card(change.Snapshot));
+                    tips.Add(PredictionHoverTipFactory.Card(change.Snapshot, source: source));
                     break;
 
                 case DeckTransformChoicesGenerated transforms:
-                    AddTransformChoices(tips, transforms.Choices);
+                    AddTransformChoices(tips, transforms.Choices, source);
                     break;
 
                 case DeckCardChoicesGenerated choices:
                     var kind = choices.ChooseWholeGroup
                         ? PredictionCardBundleKind.ScrollBoxes
                         : PredictionCardBundleKind.Regular;
-                    tips.AddRange(choices.Groups.ToPredictionCardBundleHoverTips(kind));
+                    tips.AddRange(choices.Groups.ToPredictionCardBundleHoverTips(kind, source));
                     break;
 
                 case CardRewardOffered { Cards.Count: > 0 } offer:
-                    tips.Add(PredictionHoverTipFactory.CardBundle(offer.Cards));
+                    tips.Add(PredictionHoverTipFactory.CardBundle(offer.Cards, source: source));
                     break;
 
                 case PotionProcured procured:
@@ -77,13 +92,13 @@ internal static class RunPredictionProjector
                     break;
 
                 // A simulated claim can follow its own offer. Keep its effects and any other copy.
-                case RelicObtained obtained when !offeredRelics.Contains(obtained.Relic):
+                case RelicObtained obtained when !shownRelics.Contains(obtained.Relic):
                     tips.Add(PredictionHoverTipFactory.Relic(obtained.Relic));
                     break;
 
                 case RelicRewardOffered offer:
-                    offeredRelics.Add(offer.Relic);
-                    tips.Add(PredictionHoverTipFactory.Relic(offer.Relic));
+                    shownRelics.Add(offer.Relic);
+                    tips.Add(PredictionHoverTipFactory.Relic(offer.Snapshot));
                     break;
             }
         }
@@ -93,7 +108,8 @@ internal static class RunPredictionProjector
 
     private static void AddTransformChoices(
         List<IHoverTip> tips,
-        IReadOnlyList<DeckTransformChoice> choices)
+        IReadOnlyList<DeckTransformChoice> choices,
+        RelicModel? source)
     {
         var count = choices[0].Replacements.Count;
         for (var position = 0; position < count; position++)
@@ -102,7 +118,7 @@ internal static class RunPredictionProjector
                 .Select(choice => choice.Replacements[position])
                 .DistinctBy(card => card.Id)
                 .ToArray();
-            tips.Add(PredictionHoverTipFactory.CardBundle(cards, PredictionCardBundleKind.Transform));
+            tips.Add(PredictionHoverTipFactory.CardBundle(cards, PredictionCardBundleKind.Transform, source: source));
         }
     }
 }

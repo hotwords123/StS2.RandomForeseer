@@ -88,7 +88,7 @@ internal static class PredictionHoverTipControlFactory
         return stack;
     }
 
-    /// <summary>Adds an optional combat source badge inside the card frame.</summary>
+    /// <summary>Adds an optional prediction source badge inside the card frame.</summary>
     public static void AddSourceIcon(NCard card, AbstractModel? source)
     {
         if (source is null || !ModData.Settings.PredictionCardHoverTipSourceIconsEnabled)
