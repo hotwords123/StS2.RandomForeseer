@@ -7,6 +7,13 @@ namespace RandomForeseer.Api;
 /// <summary>Maintains private decision state across one out-of-combat prediction.</summary>
 public abstract class RunDecisionProvider
 {
+    /// <summary>Returns a provider at the current prediction point, or <see langword="null"/> if this provider cannot fork.</summary>
+    /// <remarks>
+    /// Leave this provider unchanged. Both paths may continue independently and fork again.
+    /// Copy all mutable decision state. Stateless or immutable providers may return this instance.
+    /// </remarks>
+    public virtual RunDecisionProvider? Fork() => null;
+
     /// <summary>Chooses the replacement potion and its price in a single decision.</summary>
     /// <remarks>Random Foreseer applies merchant price modifiers after accepting the result.</remarks>
     public virtual Decision<PotionRestockResult> RestockPotion(PotionRestockContext context) =>

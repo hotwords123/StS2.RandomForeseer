@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using RandomForeseer.Api;
 using RandomForeseer.Telemetry;
 
@@ -6,10 +7,9 @@ namespace RandomForeseer.Common;
 /// <summary>Ordered, prediction-local instances of the factories registered at the start of an attempt.</summary>
 internal sealed class DecisionProviders<TProvider> where TProvider : class
 {
-    private readonly List<Lazy<TProvider?>> _providers;
-    private HashSet<Lazy<TProvider?>>? _failedFactories;
+    private readonly List<ProviderSlot> _providers;
 
-    private DecisionProviders(List<Lazy<TProvider?>> providers)
+    private DecisionProviders(List<ProviderSlot> providers)
     {
         _providers = providers;
     }
@@ -26,8 +26,37 @@ internal sealed class DecisionProviders<TProvider> where TProvider : class
         return new DecisionProviders<TProvider>(BindAll(factories, source));
 
         // Keep the capture inside BindAll so the empty path allocates no closure.
-        static List<Lazy<TProvider?>> BindAll(List<Func<TState, TProvider?>> factories, TState state) =>
-            factories.ConvertAll(factory => new Lazy<TProvider?>(() => factory(state), LazyThreadSafetyMode.None));
+        static List<ProviderSlot> BindAll(List<Func<TState, TProvider?>> factories, TState state) =>
+            factories.ConvertAll(factory => new ProviderSlot(() => factory(state)));
+    }
+
+    /// <summary>Captures all active providers at this point or abandons the new branch as a whole.</summary>
+    public bool TryFork(
+        Func<TProvider, TProvider?> fork,
+        [NotNullWhen(true)] out DecisionProviders<TProvider>? branch)
+    {
+        branch = null;
+        List<ProviderSlot> copies = new(_providers.Count);
+        foreach (var instance in _providers)
+        {
+            try
+            {
+                if (instance.Fork(fork) is not { } copy)
+                {
+                    return false;
+                }
+
+                copies.Add(copy);
+            }
+            catch (Exception ex)
+            {
+                ReportFailure(ex, $"{typeof(TProvider).Name}.Fork");
+                return false;
+            }
+        }
+
+        branch = new DecisionProviders<TProvider>(copies);
+        return true;
     }
 
     public Decision<T> Invoke<TContext, T>(
@@ -38,14 +67,14 @@ internal sealed class DecisionProviders<TProvider> where TProvider : class
         foreach (var instance in _providers)
         {
             // A failed factory still blocks a decision if no earlier provider handled it.
-            if (_failedFactories?.Contains(instance) == true)
+            if (instance.FactoryFailed)
             {
                 return Decision<T>.Unsupported;
             }
 
             try
             {
-                if (instance.Value is not { } provider)
+                if (instance.GetOrCreate() is not { } provider)
                 {
                     continue;
                 }
@@ -67,7 +96,7 @@ internal sealed class DecisionProviders<TProvider> where TProvider : class
             catch (Exception ex)
             {
                 // Provider failures must not trigger a backend retry or a default RNG draw.
-                ReportFailure(instance, ex, typeof(TContext).Name);
+                ReportFailure(ex, typeof(TContext).Name);
                 return Decision<T>.Unsupported;
             }
         }
@@ -84,7 +113,7 @@ internal sealed class DecisionProviders<TProvider> where TProvider : class
         var success = true;
         foreach (var instance in _providers)
         {
-            if (_failedFactories?.Contains(instance) == true)
+            if (instance.FactoryFailed)
             {
                 success = false;
                 continue;
@@ -93,14 +122,14 @@ internal sealed class DecisionProviders<TProvider> where TProvider : class
             try
             {
                 // An earlier provider may have handled every decision so far.
-                if (instance.Value is { } provider)
+                if (instance.GetOrCreate() is { } provider)
                 {
                     notify(provider, context, value);
                 }
             }
             catch (Exception ex)
             {
-                ReportFailure(instance, ex, $"{typeof(TContext).Name}.Notify");
+                ReportFailure(ex, $"{typeof(TContext).Name}.Notify");
                 success = false;
             }
         }
@@ -108,16 +137,53 @@ internal sealed class DecisionProviders<TProvider> where TProvider : class
         return success;
     }
 
-    private void ReportFailure(Lazy<TProvider?> instance, Exception ex, string operation)
+    private static void ReportFailure(Exception ex, string operation)
     {
-        // Lazy caches factory exceptions. A broadcast can reach multiple failing factories,
-        // so remember each one without suppressing later calls to successfully created providers.
-        if (!instance.IsValueCreated)
-        {
-            (_failedFactories ??= []).Add(instance);
-        }
-
         Entry.Logger.Warn($"Decision provider failed for {operation}: {ex}");
         ModTelemetry.CaptureException(ex, "prediction_api", operation);
+    }
+
+    private sealed class ProviderSlot(Func<TProvider?>? factory, TProvider? provider = null)
+    {
+        private Func<TProvider?>? _factory = factory;
+        private TProvider? _provider = provider;
+
+        public bool FactoryFailed { get; private set; }
+
+        public TProvider? GetOrCreate()
+        {
+            if (_factory is { } create)
+            {
+                _factory = null;
+                try
+                {
+                    _provider = create();
+                }
+                catch
+                {
+                    FactoryFailed = true;
+                    throw;
+                }
+            }
+
+            return _provider;
+        }
+
+        public ProviderSlot? Fork(Func<TProvider, TProvider?> fork)
+        {
+            if (FactoryFailed)
+            {
+                return null;
+            }
+
+            if (_provider == null)
+            {
+                // A pending factory stays lazy on both paths. A null factory here means it opted out.
+                return new ProviderSlot(_factory);
+            }
+
+            // Deferring this call would let later decisions on the parent change the snapshot.
+            return fork(_provider) is { } copy ? new ProviderSlot(null, copy) : null;
+        }
     }
 }
