@@ -1,29 +1,20 @@
 using System.Runtime.CompilerServices;
-using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Rewards;
+using MegaCrit.Sts2.Core.Runs;
 
 namespace RandomForeseer.OutOfCombat;
 
-/// <summary>Tracks the reward page that owns each relic or card reward used by prediction.</summary>
+/// <summary>Queries pending rewards across a player's active pages or on a specific card reward's page.</summary>
 internal static class RewardPagePredictionContext
 {
-    private static readonly ConditionalWeakTable<RelicModel, RewardsSet> RewardsSets = [];
     private static readonly ConditionalWeakTable<CardReward, RewardsSet> CardRewardSets = [];
 
     public static void Register(RewardsSet rewardsSet)
     {
-        foreach (var reward in FlattenRewards(rewardsSet.Rewards))
+        foreach (var reward in FlattenRewards(rewardsSet.Rewards).OfType<CardReward>())
         {
-            switch (reward)
-            {
-                case RelicReward { Relic: { } relic }:
-                    RewardsSets.AddOrUpdate(relic, rewardsSet);
-                    break;
-
-                case CardReward cardReward:
-                    CardRewardSets.AddOrUpdate(cardReward, rewardsSet);
-                    break;
-            }
+            CardRewardSets.AddOrUpdate(reward, rewardsSet);
         }
     }
 
@@ -46,16 +37,15 @@ internal static class RewardPagePredictionContext
         ];
     }
 
-    public static bool HasOtherPendingReward(RelicModel relic)
+    /// <summary>Whether taking the current reward leaves another reward on any active page.</summary>
+    public static bool HasOtherPendingReward(Player player)
     {
-        if (!RewardsSets.TryGetValue(relic, out var rewardsSet))
-        {
-            return false;
-        }
+        var stack = RunManager.Instance.RewardsSetSynchronizer
+            .GetRewardStateForPlayer(player).rewardsStack;
 
-        return FlattenRewards(rewardsSet.Rewards).Any(other =>
-            !other.SuccessfullySelected &&
-            !(other is RelicReward relicReward && ReferenceEquals(relicReward.Relic, relic)));
+        // Reward.SelectUnsynchronized sets SuccessfullySelected only after OnSelect returns.
+        // The current choice and each claim awaiting a child page still count as pending on their own pages.
+        return stack.Any(state => state.set.Rewards.Count(reward => !reward.SuccessfullySelected) > 1);
     }
 
     private static IEnumerable<Reward> FlattenRewards(IEnumerable<Reward> rewards)

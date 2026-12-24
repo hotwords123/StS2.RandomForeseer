@@ -121,7 +121,7 @@ internal sealed class DeckTransformPrediction(Rng realRng, bool upgradePreview =
     private static bool IsPredictionAllowedForRelic(ModSettings settings, RelicModel relic)
     {
         return settings.Allows(PredictionFairness.UnfairInSingleplayer) ||
-               RewardPagePredictionContext.HasOtherPendingReward(relic);
+               RewardPagePredictionContext.HasOtherPendingReward(relic.Owner);
     }
 }
 
