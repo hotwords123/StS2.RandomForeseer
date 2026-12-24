@@ -8,12 +8,32 @@ using RandomForeseer.Tests.Infrastructure;
 namespace RandomForeseer.Tests.HoverTips;
 
 /// <summary>
-/// Checks that <see cref="PredictionHoverTipPresentation"/> retains shared tips and resolves bundles
-/// independently on each page without constructing Godot controls.
+/// Checks that <see cref="PredictionHoverTipPresentation"/> applies removals and resolves bundles
+/// independently on each page while preserving shared predictions, without constructing Godot controls.
 /// </summary>
 [Collection(GameTestCollection.Name)]
 public sealed class PredictionHoverTipPresentationTests : GameTestBase
 {
+    [Fact]
+    public void RemovalOnlyHidesMatchingVanillaTipsOnItsPage()
+    {
+        ModelDb.Inject(typeof(StrikeIronclad));
+        var strike = ModelDb.Card<StrikeIronclad>();
+        var removeCards = PredictionHoverTipFactory.RemoveVanilla(static tip => tip is CardHoverTip);
+        var pages = PredictionHoverTipFactory.Pages([removeCards], []);
+        var presentation = new PredictionHoverTipPresentation(
+            [new CardHoverTip(strike), default(HoverTip), PredictionHoverTipFactory.Card(strike), pages],
+            new ModSettings { PredictionCardHoverTipOrder = PredictionHoverTipOrder.AfterVanilla });
+
+        Assert.Collection(
+            presentation.Current,
+            tip => Assert.IsType<HoverTip>(tip),
+            tip => Assert.IsType<PredictionCardHoverTip>(tip));
+
+        presentation.MoveNext();
+        Assert.Contains(presentation.Current, tip => tip.GetType() == typeof(CardHoverTip));
+    }
+
     [Fact]
     public void CyclingPagesKeepsSharedTipsAndExpandsOnlyTheLoneBundle()
     {
