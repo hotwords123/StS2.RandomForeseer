@@ -6,6 +6,13 @@ namespace RandomForeseer.Api;
 /// <summary>Maintains private decision state across the actions of one combat prediction.</summary>
 public abstract class CombatDecisionProvider
 {
+    /// <summary>Returns a provider at the current prediction point, or <see langword="null"/> if this provider cannot fork.</summary>
+    /// <remarks>
+    /// Leave this provider unchanged. Both paths may continue independently and fork again.
+    /// Copy all mutable decision state. Stateless or immutable providers may return this instance.
+    /// </remarks>
+    public virtual CombatDecisionProvider? Fork() => null;
+
     /// <summary>Chooses a random target from the supplied candidates, including single-candidate decisions.</summary>
     /// <remarks>When handling a choice, return the exact instance from the current candidate list.</remarks>
     public virtual Decision<Creature> PickTarget(RandomTargetContext context) =>

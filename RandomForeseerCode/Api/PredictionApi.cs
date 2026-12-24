@@ -16,8 +16,12 @@ namespace RandomForeseer.Api;
 /// <para>
 /// A provider's first decision or notification calls its factory with the original game state
 /// borrowed read-only. Return a fresh provider holding private prediction state, or null to opt out
-/// of the entire attempt. Each factory runs at most once per prediction attempt. A new prediction
-/// or backend retry starts with fresh providers.
+/// of this prediction path. A new prediction or backend retry starts with fresh providers.
+/// </para>
+/// <para>
+/// When a prediction branches, active providers may be asked to fork at the branch point.
+/// A factory that has already returned null stays inactive. A factory that has yet to run
+/// may run once on each path, on first use.
 /// </para>
 /// </remarks>
 public static class PredictionApi
@@ -40,7 +44,7 @@ public static class PredictionApi
         CombatFactories.Add(factory);
     }
 
-    /// <summary>Registers a factory whose provider is shared by all player views of one run prediction.</summary>
+    /// <summary>Registers a factory whose provider is shared by all player views on one prediction path.</summary>
     public static void RegisterRunProvider(Func<IRunState, RunDecisionProvider?> factory)
     {
         ArgumentNullException.ThrowIfNull(factory);
