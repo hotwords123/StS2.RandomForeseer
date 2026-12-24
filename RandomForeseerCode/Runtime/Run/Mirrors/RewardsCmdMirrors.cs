@@ -1,6 +1,7 @@
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Rewards;
+using RandomForeseer.ObjectGraph;
 
 namespace RandomForeseer.Runtime.Run.Mirrors;
 
@@ -39,7 +40,7 @@ internal static class RewardsCmdMirrors
                     break;
 
                 case RelicReward { Relic: { } relic }:
-                    context.Record(new RelicRewardOffered(relic));
+                    context.Record(new RelicRewardOffered(relic, ModelSnapshotCopier.Copy(relic)));
                     break;
             }
         }

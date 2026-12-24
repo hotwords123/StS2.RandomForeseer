@@ -36,12 +36,13 @@ using Runtime = RandomForeseer.OutOfCombat.Runtime;
 
 /// <summary>
 /// Verifies shared RNG and choice identity across <see cref="RunContext"/> roots, isolated relic
-/// offers and pickup through <see cref="RewardsCmdMirrors"/> and <see cref="RelicCmdMirrors"/>,
+/// offer snapshots and pickup through <see cref="RewardsCmdMirrors"/> and <see cref="RelicCmdMirrors"/>,
 /// monster card offers through <see cref="RewardsSetMirrors"/>, and ordered reward and
 /// <see cref="CardCmdMirrors"/> snapshots in <see cref="Runtime.RunPredictionProjector"/>.
 /// Checks fair-mode visibility through <see cref="Runtime.RunPredictionProjector.GetVisibleHistory"/>.
 /// Covers isolated acquisition through <see cref="PotionCmdMirrors"/> and <see cref="CardPileCmdMirrors"/>,
-/// including derived deck copies, batch transformations and nested pickup effects. Checks pending choices in
+/// including derived deck copies, batch transformations and nested pickup effects. Compares both pickup
+/// orders through <see cref="Runtime.RuntimeNeowsBonesPrediction"/>. Checks history-derived choices in
 /// <see cref="CardSelectCmdMirrors"/> and <see cref="DeckTransformPreview"/>, and unregistered overrides
 /// in <see cref="MethodMirrorRegistry{TDelegate}"/>.
 /// </summary>
@@ -226,10 +227,11 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
             page => Assert.Same(source, page.Trace?.Source),
             page => Assert.Null(page.Trace));
 
-        var cards = Runtime.RunPredictionProjector.Project(context.History)
+        var bundles = Runtime.RunPredictionProjector.Project(context.History)
             .Cast<PredictionCardBundleHoverTip>()
-            .Select(bundle => Assert.Single(bundle.Cards))
             .ToList();
+        Assert.Null(bundles[0].Source); // Event traces have no card badge.
+        var cards = bundles.Select(bundle => Assert.Single(bundle.Cards)).ToList();
         Assert.Equal([typeof(Anger), typeof(PommelStrike)], cards.Select(card => card.GetType()));
         Assert.All(cards, card => Assert.True(card.IsUpgraded));
     }
@@ -291,7 +293,7 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
     public void RelicOffersAdvanceOnlyTheCopiedBagsWithoutGrantingRelics()
     {
         var (run, player) = CreateRun();
-        ModelDb.Inject(typeof(Anchor));
+        ModelDb.Inject(typeof(SilverCrucible));
         ModelDb.Inject(typeof(OldCoin));
         var coin = ModelDb.Relic<OldCoin>();
         player.RelicGrabBag.Populate([coin], new Rng(1));
@@ -299,20 +301,80 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
 
         using var context = new RunContext(run);
         var copy = context.GetClone(player);
-        var preset = RelicRewardMirrors.Create(ModelDb.Relic<Anchor>().ToMutable(), copy);
+        var crucible = (SilverCrucible)ModelDb.Relic<SilverCrucible>().ToMutable();
+        var preset = RelicRewardMirrors.Create(crucible, copy);
         var drawn = RelicRewardMirrors.Create(coin.Rarity, copy);
         var expected = copy.PlayerRng.Rewards.Clone();
 
         RewardsCmdMirrors.OfferCustom(context, copy, [preset, drawn]);
 
+        crucible.TimesUsed++;
         var offers = context.History.Select(entry => entry.Event).OfType<RelicRewardOffered>();
-        Assert.Equal([typeof(Anchor), typeof(OldCoin)], offers.Select(offer => offer.Relic.GetType()));
+        Assert.Collection(
+            offers,
+            offer => Assert.Equal(0, Assert.IsType<SilverCrucible>(offer.Snapshot).TimesUsed),
+            offer => Assert.IsType<OldCoin>(offer.Snapshot));
         Assert.Equal(expected.NextUnsignedLong(), copy.PlayerRng.Rewards.NextUnsignedLong());
         Assert.Empty(copy.Relics);
         Assert.False(copy.RelicGrabBag.Contains(coin));
         Assert.False(context.RunState.SharedRelicGrabBag.Contains(coin));
         Assert.True(player.RelicGrabBag.Contains(coin));
         Assert.True(run.SharedRelicGrabBag.Contains(coin));
+    }
+
+    [Fact]
+    public void SwappingPickupsChangesUpgradeTargetsButKeepsTheCurseRollIsolated()
+    {
+        var (run, player) = CreateRun();
+        ModelDb.Inject(typeof(NeowsBones));
+        ModelDb.Inject(typeof(NeowsTorment));
+        ModelDb.Inject(typeof(NeowsFury));
+        ModelDb.Inject(typeof(SmallCapsule));
+        ModelDb.Inject(typeof(Whetstone));
+        ModelDb.Inject(typeof(CurseCardPool));
+        ModelDb.Inject(typeof(Clumsy));
+        ModelDb.Inject(typeof(Injury));
+        var stone = ModelDb.Relic<Whetstone>();
+        player.RelicGrabBag.Populate([stone], new Rng(1));
+        player.RelicGrabBag.MoveToFallback(stone);
+        CardModel[] curses = [ModelDb.Card<Clumsy>(), ModelDb.Card<Injury>()];
+        ModelDb.CardPool<CurseCardPool>()._allCards = curses;
+        var original = player.PlayerRng.NonCombatGeneration.Clone();
+        var torment = ModelDb.Relic<NeowsTorment>();
+        var capsule = ModelDb.Relic<SmallCapsule>();
+
+        var forward = Simulate(torment, capsule);
+        var reverse = Simulate(capsule, torment);
+
+        Assert.Contains(
+            forward.History.Take(forward.Second.Range),
+            entry => entry.Event is DeckCardUpgraded { Snapshot: NeowsFury });
+        Assert.DoesNotContain(reverse.History.Take(reverse.First.Range), entry => entry.Event is DeckCardUpgraded);
+        Assert.Empty(player.Deck.Cards);
+        Assert.Empty(player.Relics);
+        Assert.Equal(original.NextUnsignedLong(), player.PlayerRng.NonCombatGeneration.NextUnsignedLong());
+
+        Runtime.RuntimeNeowsBonesPrediction.Outcome Simulate(RelicModel first, RelicModel second)
+        {
+            using var context = new RunContext(run);
+            var copy = context.GetClone(player);
+            var bones = RelicCmdMirrors.Obtain<NeowsBones>(context, copy);
+            var outcome = Runtime.RuntimeNeowsBonesPrediction.SimulateOrder(
+                context,
+                bones,
+                first.ToMutable(),
+                second.ToMutable(),
+                saveAfterEvent: true);
+
+            var rolls = original.Clone();
+            rolls.Advance(1); // Whetstone shuffles even when there are no attacks.
+            var remaining = outcome.History.Take(outcome.Second.Range.End..);
+            var curse = Assert.Single(Runtime.RunPredictionProjector.Project(remaining).OfType<PredictionCardHoverTip>());
+            Assert.IsType<NeowsBones>(curse.Source);
+            Assert.Equal(rolls.NextItem(curses)!.Id, curse.Card.Id);
+            Assert.Equal(rolls.NextUnsignedLong(), copy.PlayerRng.NonCombatGeneration.NextUnsignedLong());
+            return outcome;
+        }
     }
 
     [Fact]
