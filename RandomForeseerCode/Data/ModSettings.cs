@@ -25,6 +25,7 @@ internal sealed class ModSettings
     public PredictionHoverTipOrder PredictionCardHoverTipOrder { get; set; } =
         PredictionHoverTipOrder.BeforeVanilla;
     public bool PredictionCardHoverTipSourceIconsEnabled { get; set; } = true;
+    public string PredictionHoverTipPageKey { get; set; } = "Shift";
 
     // Compatibility settings
     public bool PredictBaseGameCardsOnly { get; set; }

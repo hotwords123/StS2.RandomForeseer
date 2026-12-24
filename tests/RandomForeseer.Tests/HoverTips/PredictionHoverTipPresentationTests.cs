@@ -43,12 +43,22 @@ public sealed class PredictionHoverTipPresentationTests : GameTestBase
         var defend = ModelDb.Card<DefendIronclad>();
         var vanilla = new CardHoverTip(strike);
         var shared = PredictionHoverTipFactory.CardBundle([strike, defend]);
-        var pages = PredictionHoverTipFactory.Pages([default(HoverTip)], [PredictionHoverTipFactory.Card(defend)]);
+        var pages = PredictionHoverTipFactory.Pages(
+            [default(HoverTip)],
+            [PredictionHoverTipFactory.Card(defend)],
+            [PredictionHoverTipFactory.Card(strike)]);
         var presentation = new PredictionHoverTipPresentation(
             [vanilla, shared, pages],
             new ModSettings { PredictionCardHoverTipOrder = PredictionHoverTipOrder.BeforeVanilla });
 
         AssertFirstPage();
+
+        presentation.MovePrevious();
+        Assert.IsType<StrikeIronclad>(Assert.Single(presentation.Current.OfType<PredictionCardHoverTip>()).Card);
+
+        presentation.MoveNext();
+        AssertFirstPage();
+
         presentation.MoveNext();
         Assert.Collection(
             presentation.Current,
@@ -56,7 +66,7 @@ public sealed class PredictionHoverTipPresentationTests : GameTestBase
             tip => Assert.IsType<DefendIronclad>(Assert.IsType<PredictionCardHoverTip>(tip).Card),
             tip => Assert.IsType<CardHoverTip>(tip));
 
-        presentation.MoveNext();
+        presentation.MovePrevious();
         AssertFirstPage();
 
         void AssertFirstPage()

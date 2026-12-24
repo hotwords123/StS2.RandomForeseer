@@ -28,6 +28,9 @@ internal static class SettingsUiBindings
     public static IModSettingsValueBinding<bool> PredictionCardHoverTipSourceIconsEnabled { get; } =
         Binding(s => s.PredictionCardHoverTipSourceIconsEnabled, (s, v) => s.PredictionCardHoverTipSourceIconsEnabled = v);
 
+    public static IModSettingsValueBinding<string> PredictionHoverTipPageKey { get; } =
+        Binding(s => s.PredictionHoverTipPageKey, (s, v) => s.PredictionHoverTipPageKey = v);
+
     // Compatibility settings
     public static IModSettingsValueBinding<bool> PredictBaseGameCardsOnly { get; } =
         Binding(s => s.PredictBaseGameCardsOnly, (s, v) => s.PredictBaseGameCardsOnly = v);

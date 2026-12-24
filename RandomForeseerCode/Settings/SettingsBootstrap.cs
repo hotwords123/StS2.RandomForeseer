@@ -43,7 +43,12 @@ internal static class SettingsBootstrap
                 .AddEnumChoice("prediction_drift_warning_level", SettingsUiBindings.PredictionDriftWarningLevel)
                 .AddEnumChoice("prediction_text_hover_tip_order", SettingsUiBindings.PredictionTextHoverTipOrder)
                 .AddEnumChoice("prediction_card_hover_tip_order", SettingsUiBindings.PredictionCardHoverTipOrder)
-                .AddToggle("prediction_card_hover_tip_source_icons_enabled", SettingsUiBindings.PredictionCardHoverTipSourceIconsEnabled))
+                .AddToggle("prediction_card_hover_tip_source_icons_enabled", SettingsUiBindings.PredictionCardHoverTipSourceIconsEnabled)
+                .AddKeyBinding(
+                    "prediction_hover_tip_page_key",
+                    T("key.prediction_hover_tip_page_key.label"),
+                    SettingsUiBindings.PredictionHoverTipPageKey,
+                    description: T("key.prediction_hover_tip_page_key.description")))
             .AddSection("compatibility", section => section
                 .WithTitle(T("section.compatibility.title"))
                 .WithDescription(T("section.compatibility.description"))

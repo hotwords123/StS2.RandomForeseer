@@ -41,10 +41,9 @@ internal sealed class PredictionHoverTipPresentation
         }
     }
 
-    public void MoveNext()
-    {
-        Index = (Index + 1) % Count;
-    }
+    public void MoveNext() => Index = (Index + 1) % Count;
+
+    public void MovePrevious() => Index = (Index + Count - 1) % Count;
 
     private static List<IHoverTip> PreparePage(List<IHoverTip> tips, ModSettings settings)
     {
