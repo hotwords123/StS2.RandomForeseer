@@ -39,7 +39,7 @@ using Runtime = RandomForeseer.OutOfCombat.Runtime;
 /// offer snapshots and pickup through <see cref="RewardsCmdMirrors"/> and <see cref="RelicCmdMirrors"/>,
 /// monster card offers through <see cref="RewardsSetMirrors"/>, and ordered reward and
 /// <see cref="CardCmdMirrors"/> snapshots in <see cref="Runtime.RunPredictionProjector"/>.
-/// Checks fair-mode visibility through <see cref="Runtime.RunPredictionProjector.GetVisibleHistory"/>.
+/// Checks fair-mode visibility through <see cref="RunPredictionHistoryExtensions"/>.
 /// Covers isolated acquisition through <see cref="PotionCmdMirrors"/> and <see cref="CardPileCmdMirrors"/>,
 /// including derived deck copies, batch transformations and nested pickup effects. Compares both pickup
 /// orders through <see cref="Runtime.RuntimeNeowsBonesPrediction"/>. Checks history-derived choices in
@@ -254,13 +254,13 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         context.Record(new RunSavePoint());
         context.Record(new PlayerDecisionPoint());
 
-        var visible = Runtime.RunPredictionProjector.GetVisibleHistory(context.History, fairModeEnabled: true);
+        var visible = context.History.GetVisibleHistory(fairModeEnabled: true);
         var tip = Assert.Single(Runtime.RunPredictionProjector.Project(visible));
         var offer = Assert.IsType<PredictionCardBundleHoverTip>(tip);
         Assert.IsType<Anger>(Assert.Single(offer.Cards));
 
         Assert.IsType<PommelStrike>(Assert.Single(copy.Deck.Cards));
-        var full = Runtime.RunPredictionProjector.GetVisibleHistory(context.History, fairModeEnabled: false);
+        var full = context.History.GetVisibleHistory(fairModeEnabled: false);
         Assert.Contains(full, entry => entry.Event is DeckCardAdded);
     }
 

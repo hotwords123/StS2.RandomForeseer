@@ -73,9 +73,7 @@ internal static class RuntimeRelicPickupPrediction
             PredictNextCombatReward(context, tress);
         }
 
-        return RunPredictionProjector.Project(
-            RunPredictionProjector.GetVisibleHistory(context.History, fairModeEnabled),
-            rootRelic: copy);
+        return RunPredictionProjector.Project(context.History.GetVisibleHistory(fairModeEnabled), rootRelic: copy);
     }
 
     /// <summary>See <see cref="EventRoom.OnEventStateChanged"/> after the entire ancient option resolves.</summary>

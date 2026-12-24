@@ -23,7 +23,7 @@ internal static class NeowsBonesProjector
         result switch
         {
             Result.OffersOnly offers => RunPredictionProjector.Project(
-                RunPredictionProjector.GetVisibleHistory(offers.History, fairModeEnabled),
+                offers.History.GetVisibleHistory(fairModeEnabled),
                 offers.Bones),
 
             Result.BothOrders orders => ProjectOrders(orders.Forward, orders.Reverse, fairModeEnabled),
@@ -34,11 +34,11 @@ internal static class NeowsBonesProjector
     private static IReadOnlyList<IHoverTip> ProjectOrders(Outcome forward, Outcome reverse, bool fairModeEnabled)
     {
         // Keep both offers in their original positions when switching pickup order.
-        var visible = RunPredictionProjector.GetVisibleHistory(forward.History, fairModeEnabled).ToArray();
+        var visible = forward.History.GetVisibleHistory(fairModeEnabled).ToArray();
         var shared = RunPredictionProjector.Project(visible.Take(..forward.First.Range.Start), forward.Bones);
         var forwardTips = ProjectEffects(forward, visible);
 
-        var reverseVisible = RunPredictionProjector.GetVisibleHistory(reverse.History, fairModeEnabled).ToArray();
+        var reverseVisible = reverse.History.GetVisibleHistory(fairModeEnabled).ToArray();
         var reverseTips = ProjectEffects(reverse, reverseVisible);
 
         if (forwardTips.First.SequenceEqual(reverseTips.Second, TipComparer) &&
