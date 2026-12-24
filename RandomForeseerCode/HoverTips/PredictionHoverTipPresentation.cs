@@ -5,7 +5,7 @@ using RandomForeseer.Data;
 namespace RandomForeseer.HoverTips;
 
 /// <summary>
-/// Expands one page group per hover before resolving bundles and ordering each page.
+/// Expands one page group per hover before applying removals, resolving bundles and ordering each page.
 /// </summary>
 internal sealed class PredictionHoverTipPresentation
 {
@@ -48,8 +48,22 @@ internal sealed class PredictionHoverTipPresentation
 
     private static List<IHoverTip> PreparePage(List<IHoverTip> tips, ModSettings settings)
     {
+        ApplyRemovals(tips);
         ResolveBundles(tips);
         return ApplyPredictionOrder(tips, settings);
+    }
+
+    private static void ApplyRemovals(List<IHoverTip> tips)
+    {
+        var removals = tips.OfType<PredictionHoverTipRemoval>().ToArray();
+        if (removals.Length == 0)
+        {
+            return;
+        }
+
+        tips.RemoveAll(tip =>
+            tip is PredictionHoverTipRemoval ||
+            (!tip.IsPredictionHoverTip() && removals.Any(removal => removal.Matches(tip))));
     }
 
     /// <summary>

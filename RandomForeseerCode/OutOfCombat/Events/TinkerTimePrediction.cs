@@ -59,26 +59,13 @@ internal static class TinkerTimePrediction
             return (CardModel)card;
         });
 
-        return [.. cards.ToPredictionHoverTips()];
-    }
-
-    public static void RemoveRedundantBaseCardTip(
-        EventOption option,
-        List<IHoverTip> originalTips,
-        IReadOnlyList<IHoverTip> predictions)
-    {
-        if (!RidersByOptionKey.ContainsKey(option.TextKey) ||
-            !predictions.Any(static tip => tip is PredictionCardHoverTip
+        return
+        [
+            PredictionHoverTipFactory.RemoveVanilla(static tip => tip is CardHoverTip
             {
-                Card: MadScience { TinkerTimeRider: not TinkerTime.RiderEffect.None }
-            }))
-        {
-            return;
-        }
-
-        originalTips.RemoveAll(static tip => tip is CardHoverTip
-        {
-            Card: MadScience { TinkerTimeRider: TinkerTime.RiderEffect.None }
-        });
+                Card: MadScience { TinkerTimeRider: TinkerTime.RiderEffect.None }
+            }),
+            .. cards.ToPredictionHoverTips()
+        ];
     }
 }

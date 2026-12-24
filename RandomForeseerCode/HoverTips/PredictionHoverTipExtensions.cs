@@ -63,11 +63,11 @@ internal static class PredictionHoverTipExtensions
     }
 
     /// <summary>
-    /// Returns whether a tip is a prediction page group, text tip or card tip.
+    /// Returns whether a tip is a prediction directive, text tip or card tip.
     /// </summary>
     public static bool IsPredictionHoverTip(this IHoverTip tip)
     {
-        return tip is PredictionHoverTipPages || IsPredictionTextHoverTip(tip) || IsPredictionCardHoverTip(tip);
+        return tip is PredictionHoverTipDirective || IsPredictionTextHoverTip(tip) || IsPredictionCardHoverTip(tip);
     }
 
     /// <summary>

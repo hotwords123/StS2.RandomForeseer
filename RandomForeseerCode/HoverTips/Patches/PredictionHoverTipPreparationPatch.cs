@@ -1,10 +1,8 @@
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.HoverTips;
-using MegaCrit.Sts2.Core.Nodes.Events;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using RandomForeseer.Data;
-using RandomForeseer.OutOfCombat.Events;
 
 namespace RandomForeseer.HoverTips.Patches;
 
@@ -20,15 +18,10 @@ internal static class PredictionHoverTipPreparationPatch
             return;
         }
 
-        var tips = hoverTips.ToList();
-        var predictions = ControlHoverTipPredictionRegistry.GetHoverTips(owner);
-        if (owner is NEventOptionButton button)
-        {
-            TinkerTimePrediction.RemoveRedundantBaseCardTip(button.Option, tips, predictions);
-        }
-
-        tips.AddRange(predictions);
-        var presentation = new PredictionHoverTipPresentation(tips, ModData.Settings);
+        var presentation = new PredictionHoverTipPresentation([
+            .. hoverTips,
+            .. ControlHoverTipPredictionRegistry.GetHoverTips(owner)
+        ], ModData.Settings);
         if (presentation.Count > 1)
         {
             NPredictionHoverTipPager.Attach(__instance, presentation);

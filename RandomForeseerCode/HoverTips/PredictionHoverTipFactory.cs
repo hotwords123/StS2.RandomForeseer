@@ -22,6 +22,12 @@ internal static class PredictionHoverTipFactory
     public const string HoverTipIdPrefix = $"{Entry.ModId}:Prediction";
 
     /// <summary>
+    /// Hides matching vanilla tips on the page containing this instruction. Place it outside a page group
+    /// to apply it to all pages. Prediction tips are always preserved.
+    /// </summary>
+    public static IHoverTip RemoveVanilla(Predicate<IHoverTip> matches) => new PredictionHoverTipRemoval(matches);
+
+    /// <summary>
     /// Groups already generated alternatives for one hover. Only the first group is displayed.
     /// Each page contains ordinary tips, including any label or switching hint. Shared tips stay outside the group.
     /// </summary>
