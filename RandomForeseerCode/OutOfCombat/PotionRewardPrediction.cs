@@ -1,14 +1,26 @@
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Random;
+using RandomForeseer.Api;
 using RandomForeseer.Common.Mirrors;
-using RandomForeseer.Runtime.Run.Mirrors;
 
 namespace RandomForeseer.OutOfCombat;
 
 internal static class PotionRewardPrediction
 {
-    public static PotionModel? PickPotion(RunPredictionContext context, Rng? rng = null) =>
-        PotionRewardMirrors.PickPotion(context.Player, rng ?? context.Rng.Rewards, context.DecisionProviders);
+    public static PotionModel? PickPotion(RunPredictionContext context, Rng? rng = null)
+    {
+        var candidates = PotionFactoryMirrors.GetOutOfCombatOptions(context.Player, null);
+        var decision = context.DecisionProviders?.Invoke(
+            new PotionRewardContext(context.Player, candidates),
+            static (provider, reward) => provider.PickPotionReward(reward)) ?? default;
+
+        return decision.Kind switch
+        {
+            DecisionKind.Handled => decision.Value,
+            DecisionKind.Unsupported => null,
+            _ => PotionFactoryMirrors.DrawByRarity(candidates, rng ?? context.Rng.Rewards)
+        };
+    }
 
     public static IReadOnlyList<PotionModel> Generate(RunPredictionContext context, int count, Rng? rng = null)
     {

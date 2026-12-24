@@ -55,10 +55,15 @@ internal static class PunchOffPrediction
         }
 
         var relics = OutOfCombatPredictionUtils.PredictRelicRewards(context, 1);
-        var potion = PotionFactoryMirrors.CreateRandomPotionOutOfCombat(player, context.Rng.Rewards);
+        // The extra reward continues the same potion sequence as the normal combat drop.
+        var potion = PotionRewardPrediction.PickPotion(context);
 
         var tips = OutOfCombatPredictionUtils.RelicTipsWithPickup(player, relics).ToList();
-        tips.Add(PredictionHoverTipFactory.Potion(potion));
+        if (potion != null)
+        {
+            tips.Add(PredictionHoverTipFactory.Potion(PotionFactoryMirrors.CreatePreview(potion)));
+        }
+
         return tips;
     }
 }

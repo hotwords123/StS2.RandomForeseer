@@ -17,6 +17,14 @@ public abstract class RunDecisionProvider
     public virtual Decision<PotionModel> PickUniformPotion(UniformPotionContext context) =>
         Decision<PotionModel>.NotHandled;
 
+    /// <summary>Decides whether combat rewards include a random potion.</summary>
+    /// <remarks>
+    /// Forced drops bypass this roll. Random Foreseer updates the predicted odds after the roll
+    /// and calls <see cref="PickPotionReward"/> separately when the reward is populated.
+    /// </remarks>
+    public virtual Decision<bool> RollPotionReward(PotionRewardRollContext context) =>
+        Decision<bool>.NotHandled;
+
     /// <summary>Chooses a potion when a random potion reward is generated.</summary>
     /// <remarks>
     /// Each reward is a separate decision. The same potion can appear more than once on a page.
@@ -72,6 +80,24 @@ public sealed class UniformPotionContext : IDecisionContext<PotionModel>
     }
 
     bool IDecisionContext<PotionModel>.IsValidResult(PotionModel result) => Candidates.Contains(result);
+}
+
+/// <summary>Inputs to one combat potion drop roll. Borrow all objects read-only for this call.</summary>
+public sealed class PotionRewardRollContext : IDecisionContext<bool>
+{
+    /// <summary>The recipient may be a prediction copy with the original player's <see cref="Player.NetId"/>.</summary>
+    public Player Player { get; }
+
+    /// <summary>Final drop threshold including the elite bonus, compared against a draw in [0, 1).</summary>
+    public float Chance { get; }
+
+    internal PotionRewardRollContext(Player player, float chance)
+    {
+        Player = player;
+        Chance = chance;
+    }
+
+    bool IDecisionContext<bool>.IsValidResult(bool result) => true;
 }
 
 /// <summary>Inputs to one random potion reward. Borrow all objects read-only for this call.</summary>

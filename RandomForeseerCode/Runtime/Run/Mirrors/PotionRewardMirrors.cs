@@ -34,7 +34,7 @@ internal static class PotionRewardMirrors
     }
 
     /// <summary>Returns the canonical potion for one reward, or null to omit this offer.</summary>
-    public static PotionModel? PickPotion(
+    private static PotionModel? PickPotion(
         Player player,
         Rng rng,
         DecisionProviders<RunDecisionProvider>? providers)
