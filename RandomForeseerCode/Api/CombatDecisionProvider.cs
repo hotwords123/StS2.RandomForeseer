@@ -43,15 +43,15 @@ public abstract class CombatDecisionProvider
 public sealed class RandomTargetContext : IDecisionContext<Creature>
 {
     /// <summary>
-    /// The model directly responsible for this choice. Cards and orbs use the current prediction
-    /// model, which may be a preview, a newly generated model, or an unchanged original.
+    /// The model directly responsible for this choice. It may be the original instance,
+    /// a prediction copy or a newly generated model.
     /// </summary>
     public AbstractModel Source { get; }
 
     /// <summary>
     /// A nonempty list of eligible targets in selection order. The same source can select enemies
-    /// and allies in separate calls. Use this list as supplied. Health and other simulated values
-    /// may be tracked separately from the creature instances.
+    /// and allies in separate calls. Use the supplied list even if a creature's current health
+    /// or other properties differ from its predicted state.
     /// </summary>
     public IReadOnlyList<Creature> Candidates { get; }
 
@@ -67,7 +67,7 @@ public sealed class RandomTargetContext : IDecisionContext<Creature>
 /// <summary>Inputs to one random orb selection. Borrow all objects read-only for this call.</summary>
 public sealed class RandomOrbContext : IDecisionContext<OrbModel>
 {
-    /// <summary>The card or power requesting the orb. A card may be a prediction preview.</summary>
+    /// <summary>The card or power requesting the orb. It may be a prediction copy or a newly generated model.</summary>
     public AbstractModel Source { get; }
 
     /// <summary>Canonical orbs in the order used by <see cref="OrbModel.GetRandomOrb"/>.</summary>

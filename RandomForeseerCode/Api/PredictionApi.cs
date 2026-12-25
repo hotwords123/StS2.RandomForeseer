@@ -11,12 +11,12 @@ namespace RandomForeseer.Api;
 /// <para>
 /// Register each factory once during mod initialization. Providers are consulted in registration
 /// order until one handles the decision or marks it unsupported. Notifications reach all active
-/// providers in registration order, including providers skipped during the decision.
+/// providers of the corresponding kind in registration order, including those skipped during the decision.
 /// </para>
 /// <para>
 /// A provider's first decision or notification calls its factory with the original game state
 /// borrowed read-only. Return a fresh provider holding private prediction state, or null to opt out
-/// of this prediction path. A new prediction or backend retry starts with fresh providers.
+/// of this prediction path. Decision inputs may include prediction copies or newly generated models.
 /// </para>
 /// <para>
 /// When a prediction branches, active providers may be asked to fork at the branch point.
@@ -51,7 +51,8 @@ public static class PredictionApi
         CombatFactories.Add(factory);
     }
 
-    /// <summary>Registers a factory whose provider is shared by all player views on one prediction path.</summary>
+    /// <summary>Registers a factory for run decisions shared by all player views on one prediction path.</summary>
+    /// <remarks>Combat predictions also use run providers for direct random potion grants.</remarks>
     public static void RegisterRunProvider(Func<IRunState, RunDecisionProvider?> factory)
     {
         ArgumentNullException.ThrowIfNull(factory);
