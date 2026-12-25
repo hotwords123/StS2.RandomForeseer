@@ -29,6 +29,13 @@ public static class PredictionApi
     private static readonly List<Func<CombatState, CombatDecisionProvider?>> CombatFactories = [];
     private static readonly List<Func<IRunState, RunDecisionProvider?>> RunFactories = [];
 
+    /// <summary>The public prediction API version, independent of the mod version.</summary>
+    /// <remarks>
+    /// During the pilot, each 0.x release may introduce breaking changes. Check for a supported
+    /// version before loading an adapter. From 1.0 onward, minor updates are backward compatible.
+    /// </remarks>
+    public static Version ApiVersion { get; } = new(0, 1);
+
     /// <summary>Whether Random Foreseer has ever applied clairvoyance to this Crystal Sphere board.</summary>
     /// <remarks>
     /// Query before each interaction. Once true, the result stays true for this minigame instance
