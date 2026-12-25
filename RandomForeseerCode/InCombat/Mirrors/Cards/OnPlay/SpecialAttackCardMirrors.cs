@@ -1,6 +1,7 @@
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Models.Cards;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using RandomForeseer.Common;
 using RandomForeseer.InCombat.Mirrors.Shared;
@@ -133,6 +134,18 @@ internal static class SpecialAttackCardMirrors
         foreach (var candidate in candidates)
         {
             candidate.MutablePreview.AddKeyword(CardKeyword.Ethereal);
+        }
+    }
+
+    public static void ShivOnPlay(Shiv card, CardOnPlayMirrorContext context)
+    {
+        if (context.State.HasPower<FanOfKnivesPower>(card.Owner.Creature))
+        {
+            context.AttackAllOpponents();
+        }
+        else
+        {
+            context.AttackSingle();
         }
     }
 

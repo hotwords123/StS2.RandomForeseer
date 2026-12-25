@@ -1,6 +1,5 @@
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Models.Cards;
-using RandomForeseer.InCombat.Simulation;
 
 namespace RandomForeseer.InCombat.Mirrors.Cards.OnPlay;
 
@@ -15,5 +14,22 @@ internal static class AutoPlayCardMirrors
     {
         var count = context.ResolveEnergyXValue() + (card.IsUpgraded ? 1 : 0);
         context.Simulator.AutoPlayFromDrawPile(card.Owner, count, CardPilePosition.Top);
+    }
+
+    public static void KnifeTrapOnPlay(KnifeTrap card, CardOnPlayMirrorContext context)
+    {
+        var shivs = context.OwnerState.ExhaustPile.Cards
+            .Where(predicted => predicted.Preview.Tags.Contains(CardTag.Shiv))
+            .ToArray();
+
+        foreach (var shiv in shivs)
+        {
+            if (card.IsUpgraded)
+            {
+                context.Simulator.Upgrade(shiv);
+            }
+
+            context.Simulator.AutoPlay(shiv, context.Target);
+        }
     }
 }

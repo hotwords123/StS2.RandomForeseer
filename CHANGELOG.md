@@ -7,6 +7,9 @@
 - 战斗预测现在会计入拳斗提供的格挡。<br>
   Combat previews now include Block gained from Fisticuffs.
 
+- 战斗预测现在会计入刀刃陷阱打出的小刀造成的伤害。<br>
+  Combat previews now include damage from Shivs played by Knife Trap.
+
 ### fix
 
 - 修复了打出暴涨、扩容或模组改造后，连锁预测可能多算或漏算充能球的问题。<br>

@@ -68,6 +68,7 @@ internal static class CardOnPlayMirrors
         registry.Register<IAmInvincible>(GeneralCardMirrors.GeneralBlockOnPlay);
         registry.Register<Havoc>(AutoPlayCardMirrors.HavocOnPlay);
         registry.Register<Cascade>(AutoPlayCardMirrors.CascadeOnPlay);
+        registry.Register<KnifeTrap>(AutoPlayCardMirrors.KnifeTrapOnPlay);
 
         registry.Register<Alchemize>(MiscCardMirrors.AlchemizeOnPlay);
         registry.Register<MadScience>(MiscCardMirrors.MadScienceOnPlay);
@@ -192,6 +193,7 @@ internal static class CardOnPlayMirrors
         registry.Register<PactsEnd>(SpecialAttackCardMirrors.PactsEndOnPlay);
         registry.Register<Rampage>(SpecialAttackCardMirrors.RampageOnPlay);
         registry.Register<SculptingStrike>(SpecialAttackCardMirrors.SculptingStrikeOnPlay);
+        registry.Register<Shiv>(SpecialAttackCardMirrors.ShivOnPlay);
         registry.Register<TheBall>(SpecialAttackCardMirrors.TheBallOnPlay);
         registry.Register<TheScythe>(SpecialAttackCardMirrors.TheScytheOnPlay);
         registry.Register<Timber>(SpecialAttackCardMirrors.TimberOnPlay);
