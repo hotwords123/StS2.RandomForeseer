@@ -14,6 +14,7 @@ using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Runs;
+using RandomForeseer.Api;
 using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
 using RandomForeseer.Runtime.Mirrors;
@@ -87,15 +88,7 @@ internal static class AfterObtainedMirrors
         var slots = relic.DynamicVars[AlchemicalCoffer._potionSlotsKey].IntValue;
         PlayerCmdMirrors.GainMaxPotionCount(context, slots, player);
 
-        var potions = PotionFactoryMirrors.CreateRandomPotionsOutOfCombat(
-            player,
-            slots,
-            player.PlayerRng.NonCombatGeneration);
-        for (var i = 0; i < potions.Count; i++)
-        {
-            var potion = PotionFactoryMirrors.CreatePreview(potions[i]);
-            PotionCmdMirrors.TryToProcure(context, potion, player, originalSlotCount + i);
-        }
+        ProcureRandomPotions(context, relic, slots, originalSlotCount);
     }
 
     private static void HandleArcaneScroll(ArcaneScroll relic, RunContext context)
@@ -456,13 +449,42 @@ internal static class AfterObtainedMirrors
         var slots = relic.DynamicVars[PhialHolster._potionSlotsKey].IntValue;
         PlayerCmdMirrors.GainMaxPotionCount(context, slots, player);
 
-        var potions = PotionFactoryMirrors.CreateRandomPotionsOutOfCombat(
-            player,
-            relic.DynamicVars[PhialHolster._potionCountKey].IntValue,
-            player.PlayerRng.NonCombatGeneration);
-        foreach (var potion in potions)
+        ProcureRandomPotions(context, relic, relic.DynamicVars[PhialHolster._potionCountKey].IntValue);
+    }
+
+    private static void ProcureRandomPotions(RunContext context, RelicModel relic, int count, int firstSlot = -1)
+    {
+        var player = relic.Owner;
+        var candidates = PotionFactoryMirrors.GetOutOfCombatOptions(player);
+        var providers = context.DecisionProviders;
+        if (providers != null)
         {
-            PotionCmdMirrors.TryToProcure(context, PotionFactoryMirrors.CreatePreview(potion), player);
+            var batch = new RandomPotionBatchContext(relic, count, candidates);
+            var decision = providers.Invoke(batch, static (provider, input) => provider.ProcureRandomPotions(input));
+
+            switch (decision.Kind)
+            {
+                case DecisionKind.Handled:
+                    RandomPotionBatch.Execute(batch, decision.Value, TryProcure);
+                    return;
+
+                case DecisionKind.Unsupported:
+                    return;
+            }
+        }
+
+        // Vanilla finishes every draw before any acquisition hook can affect the next draw.
+        var potions = PotionFactoryMirrors.CreateRandomPotions(candidates, count, player.PlayerRng.NonCombatGeneration);
+        for (var i = 0; i < potions.Count; i++)
+        {
+            TryProcure(potions[i], i);
+        }
+
+        bool TryProcure(PotionModel canonical, int index)
+        {
+            var potion = PotionFactoryMirrors.CreatePreview(canonical);
+            var slot = firstSlot < 0 ? -1 : firstSlot + index;
+            return PotionCmdMirrors.TryToProcure(context, potion, player, slot).success;
         }
     }
 

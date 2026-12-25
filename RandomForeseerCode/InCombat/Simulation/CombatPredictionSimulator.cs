@@ -10,7 +10,10 @@ namespace RandomForeseer.InCombat.Simulation;
 internal sealed partial class CombatPredictionSimulator
 {
     private readonly PredictionTrace _trace = new();
-    private readonly DecisionProviders<CombatDecisionProvider>? _decisionProviders;
+
+    public DecisionProviders<CombatDecisionProvider>? CombatProviders { get; }
+
+    public DecisionProviders<RunDecisionProvider>? RunProviders { get; }
 
     public CombatPredictionState State { get; }
 
@@ -53,7 +56,8 @@ internal sealed partial class CombatPredictionSimulator
         State = new CombatPredictionState(this, combatState);
         Rng = CombatPredictionRngSet.From(combatState.RunState.Rng);
         History = new CombatPredictionHistory(this);
-        _decisionProviders = PredictionApi.CreateCombatProviders(combatState);
+        CombatProviders = PredictionApi.CreateCombatProviders(combatState);
+        RunProviders = PredictionApi.CreateRunProviders(combatState.RunState);
     }
 
     /// <summary>

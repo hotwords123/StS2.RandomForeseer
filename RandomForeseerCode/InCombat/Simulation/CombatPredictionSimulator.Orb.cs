@@ -64,11 +64,11 @@ internal sealed partial class CombatPredictionSimulator
 
         RandomOrbContext? randomContext = null;
         OrbModel? orb = null;
-        if (_decisionProviders != null && GetCurrentSource() is { } source)
+        if (CombatProviders != null && GetCurrentSource() is { } source)
         {
             var candidates = Array.ConvertAll(OrbModel._validOrbs, ModelDb.GetById<OrbModel>);
             randomContext = new RandomOrbContext(source, candidates);
-            var decision = _decisionProviders.Invoke(
+            var decision = CombatProviders.Invoke(
                 randomContext,
                 static (provider, context) => provider.PickOrb(context));
 
@@ -149,9 +149,9 @@ internal sealed partial class CombatPredictionSimulator
 
         // EvokeNext can complete a nested channel first. Notify in enqueue order,
         // including default draws, before a channel hook can request the next orb.
-        if (randomContext != null && _decisionProviders != null)
+        if (randomContext != null && CombatProviders != null)
         {
-            var notified = _decisionProviders.Notify(
+            var notified = CombatProviders.Notify(
                 randomContext,
                 orb,
                 static (provider, context, channeledOrb) => provider.OnRandomOrbChanneled(context, channeledOrb));

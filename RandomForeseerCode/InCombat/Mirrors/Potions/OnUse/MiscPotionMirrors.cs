@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.Models.Orbs;
 using MegaCrit.Sts2.Core.Models.Potions;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Random;
+using RandomForeseer.Api;
 using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
 using OutOfCombatHooks = RandomForeseer.OutOfCombat.Mirrors.HookMirrors;
@@ -26,23 +27,81 @@ internal static class MiscPotionMirrors
             CardPilePosition.Top);
     }
 
-    public static void EntropicBrewOnUse(EntropicBrew _, PotionOnUseMirrorContext context)
+    public static void EntropicBrewOnUse(EntropicBrew source, PotionOnUseMirrorContext context)
     {
         var target = context.TargetPlayer;
+        var selection = new RandomPotionContext(source, target, PotionFactoryMirrors.GetOutOfCombatOptions(target));
         var rng = context.Rng.ForPlayer(target).NonCombatGeneration;
-        Rng? fullBeltRng = null;
-        var capacity = target.PotionSlots.Count;
-
-        for (var generated = 0; generated < capacity; generated++)
+        var remaining = target.PotionSlots.Count;
+        while (remaining > 0 && context.State.HasOpenPotionSlots(target))
         {
-            var hasOpenSlot = context.State.HasOpenPotionSlots(target);
-            // Extra results show what freeing slots before use would yield. Keep those rolls out of later effects.
-            var generationRng = hasOpenSlot ? rng : (fullBeltRng ??= rng.Clone());
-            var potion = PotionFactoryMirrors.CreateRandomPotionOutOfCombat(target, generationRng).ToMutable();
-            if (!context.Simulator.TryProcurePotion(potion, target) && hasOpenSlot)
+            if (!context.Simulator.TryProcureRandomPotion(selection, rng))
             {
                 return;
             }
+
+            remaining--;
+        }
+
+        // Fork after filling open slots so hypothetical draws cannot affect later combat effects.
+        DecisionProviders<RunDecisionProvider>? branch = null;
+        if (remaining == 0 ||
+            context.Simulator.RunProviders?.TryFork(static provider => provider.Fork(), out branch) == false)
+        {
+            return;
+        }
+
+        foreach (var potion in PreviewEntropicBrewPotions(selection, remaining, rng.Clone(), branch))
+        {
+            if (!HookMirrors.ShouldProcurePotion(context.Simulator, potion, target))
+            {
+                return;
+            }
+
+            potion.Owner = target;
+            context.History.PotionGenerated(potion);
+        }
+    }
+
+    /// <summary>Previews a full belt outside combat, assuming the player frees all slots before use.</summary>
+    public static IReadOnlyList<PotionModel> GenerateEntropicBrewPotions(EntropicBrew source, Player target)
+    {
+        List<PotionModel> potions = [];
+        foreach (var potion in PreviewEntropicBrewPotions(
+                     new RandomPotionContext(source, target, PotionFactoryMirrors.GetOutOfCombatOptions(target)),
+                     target.PotionSlots.Count,
+                     target.PlayerRng.NonCombatGeneration.Clone(),
+                     PredictionApi.CreateRunProviders(target.RunState)))
+        {
+            if (!OutOfCombatHooks.ShouldProcurePotion(potion, target))
+            {
+                break;
+            }
+
+            potion.Owner = target;
+            potions.Add(potion);
+        }
+
+        return potions;
+    }
+
+    private static IEnumerable<PotionModel> PreviewEntropicBrewPotions(
+        RandomPotionContext selection,
+        int count,
+        Rng rng,
+        DecisionProviders<RunDecisionProvider>? providers)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            var potion = PotionFactoryMirrors.CreateRandomPotion(selection, rng, providers);
+            if (potion == null)
+            {
+                break;
+            }
+
+            // Resuming enumeration confirms the grant. Stop enumerating if the potion is rejected.
+            yield return potion;
+            PotionFactoryMirrors.NotifyRandomPotionProcured(selection, potion, providers);
         }
     }
 
@@ -58,28 +117,6 @@ internal static class MiscPotionMirrors
         var target = context.TargetPlayer.Creature;
         var maxHp = context.State.GetCreature(target).MaxHp;
         context.Simulator.Heal(target, Math.Max(1m, maxHp * 0.3m));
-    }
-
-    /// <summary>Generates potion reward models without advancing real RNG or mutating potion slots.</summary>
-    /// <param name="target">The player whose potion pool and belt capacity apply.</param>
-    /// <param name="rng">A prediction-owned clone of the target player's non-combat-generation RNG.</param>
-    public static IReadOnlyList<PotionModel> GenerateEntropicBrewPotions(Player target, Rng rng)
-    {
-        // The player may discard existing potions before drinking Entropic Brew, so preserve the existing
-        // presentation policy of showing enough future results to fill the entire belt rather than only open slots.
-        List<PotionModel> potions = [];
-        for (var slot = 0; slot < target.PotionSlots.Count; slot++)
-        {
-            var potion = PotionFactoryMirrors.CreateRandomPotionOutOfCombat(target, rng);
-            if (!OutOfCombatHooks.ShouldProcurePotion(potion.ToMutable(), target))
-            {
-                break;
-            }
-
-            potions.Add(potion);
-        }
-
-        return potions;
     }
 
     public static void RadiantTinctureOnUse(RadiantTincture potion, PotionOnUseMirrorContext context)

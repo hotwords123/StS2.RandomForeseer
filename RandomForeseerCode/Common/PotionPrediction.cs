@@ -54,7 +54,7 @@ internal static class PotionPrediction
         return GetHoverTips(preview);
     }
 
-    /// <summary>Builds only the pure RNG previews supported outside combat.</summary>
+    /// <summary>Builds the standalone previews supported outside combat.</summary>
     private static List<IHoverTip> GetOutOfCombatHoverTips(PotionModel potion, Player target)
     {
         List<IHoverTip> hoverTips = [];
@@ -70,10 +70,10 @@ internal static class PotionPrediction
             }
         }
 
-        if (settings.PotionGenerationPredictionEnabled && potion is EntropicBrew)
+        if (settings.PotionGenerationPredictionEnabled && potion is EntropicBrew brew)
         {
-            var rng = target.PlayerRng.NonCombatGeneration.Clone();
-            hoverTips.AddRange(MiscPotionMirrors.GenerateEntropicBrewPotions(target, rng).ToPredictionHoverTips());
+            var potions = MiscPotionMirrors.GenerateEntropicBrewPotions(brew, target);
+            hoverTips.AddRange(potions.ToPredictionHoverTips());
         }
 
         return hoverTips;

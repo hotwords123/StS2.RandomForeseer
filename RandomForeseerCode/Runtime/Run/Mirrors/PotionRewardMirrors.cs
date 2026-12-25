@@ -39,7 +39,7 @@ internal static class PotionRewardMirrors
         Rng rng,
         DecisionProviders<RunDecisionProvider>? providers)
     {
-        var candidates = PotionFactoryMirrors.GetOutOfCombatOptions(player, null);
+        var candidates = PotionFactoryMirrors.GetOutOfCombatOptions(player);
         var decision = providers?.Invoke(
             new PotionRewardContext(player, candidates),
             static (provider, context) => provider.PickPotionReward(context)) ?? default;

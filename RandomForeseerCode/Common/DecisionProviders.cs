@@ -137,7 +137,7 @@ internal sealed class DecisionProviders<TProvider> where TProvider : class
         return success;
     }
 
-    private static void ReportFailure(Exception ex, string operation)
+    internal static void ReportFailure(Exception ex, string operation)
     {
         Entry.Logger.Warn($"Decision provider failed for {operation}: {ex}");
         ModTelemetry.CaptureException(ex, "prediction_api", operation);

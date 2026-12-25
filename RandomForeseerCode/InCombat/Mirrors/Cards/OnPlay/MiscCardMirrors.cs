@@ -2,6 +2,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Events;
 using MegaCrit.Sts2.Core.Models.Powers;
+using RandomForeseer.Api;
 using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
 
@@ -12,11 +13,9 @@ internal static class MiscCardMirrors
 {
     public static void AlchemizeOnPlay(Alchemize card, CardOnPlayMirrorContext context)
     {
-        var owner = card.Owner;
-        var potion = PotionFactoryMirrors.CreateRandomPotionInCombat(owner, context.Rng.CombatPotionGeneration)
-            .ToMutable();
-
-        context.Simulator.TryProcurePotion(potion, owner);
+        var player = card.Owner;
+        var selection = new RandomPotionContext(card, player, PotionFactoryMirrors.GetInCombatOptions(player));
+        context.Simulator.TryProcureRandomPotion(selection, context.Rng.CombatPotionGeneration);
     }
 
     public static void MadScienceOnPlay(MadScience card, CardOnPlayMirrorContext context)
