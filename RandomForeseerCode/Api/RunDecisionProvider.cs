@@ -1,6 +1,8 @@
 using MegaCrit.Sts2.Core.Entities.Merchant;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Odds;
+using MegaCrit.Sts2.Core.Rewards;
 
 namespace RandomForeseer.Api;
 
@@ -14,8 +16,8 @@ public abstract class RunDecisionProvider
     /// </remarks>
     public virtual RunDecisionProvider? Fork() => null;
 
-    /// <summary>Chooses the replacement potion and its price in a single decision.</summary>
-    /// <remarks>Random Foreseer applies merchant price modifiers after accepting the result.</remarks>
+    /// <summary>Chooses the potion and base price for <see cref="MerchantPotionEntry.RestockAfterPurchase"/>.</summary>
+    /// <remarks>Include random price variation. Merchant price modifiers apply afterwards.</remarks>
     public virtual Decision<PotionRestockResult> RestockPotion(PotionRestockContext context) =>
         Decision<PotionRestockResult>.NotHandled;
 
@@ -24,15 +26,15 @@ public abstract class RunDecisionProvider
     public virtual Decision<PotionModel> PickUniformPotion(UniformPotionContext context) =>
         Decision<PotionModel>.NotHandled;
 
-    /// <summary>Decides whether combat rewards include a random potion.</summary>
+    /// <summary>Decides whether <see cref="PotionRewardOdds.Roll"/> adds a potion to combat rewards.</summary>
     /// <remarks>
-    /// Forced drops bypass this roll. Random Foreseer updates the predicted odds after the roll
-    /// and calls <see cref="PickPotionReward"/> separately when the reward is populated.
+    /// Forced drops bypass this roll. The result affects future drop odds.
+    /// <see cref="PickPotionReward"/> determines the potion when the reward is populated.
     /// </remarks>
     public virtual Decision<bool> RollPotionReward(PotionRewardRollContext context) =>
         Decision<bool>.NotHandled;
 
-    /// <summary>Chooses a potion when a random potion reward is generated.</summary>
+    /// <summary>Chooses the potion for <see cref="PotionReward.Populate"/> when the reward has no fixed potion.</summary>
     /// <remarks>
     /// Each reward is a separate decision. The same potion can appear more than once on a page.
     /// Return a canonical instance from the supplied candidates.
@@ -45,7 +47,8 @@ public abstract class RunDecisionProvider
 public sealed class PotionRestockContext : IDecisionContext<PotionRestockResult>
 {
     /// <summary>
-    /// The slot still displaying the original offer. Reading <see cref="MerchantEntry.Cost"/> or
+    /// The entry still holds the original offer. The entry and its player may be prediction copies.
+    /// Reading <see cref="MerchantEntry.Cost"/> or
     /// <see cref="MerchantEntry.EnoughGold"/> can invoke price modifiers for that offer.
     /// </summary>
     public MerchantPotionEntry Entry { get; }
@@ -71,7 +74,7 @@ public readonly record struct PotionRestockResult(PotionModel Potion, int PriceB
 /// <summary>Inputs to one uniform event draw. Borrow all objects read-only for this call.</summary>
 public sealed class UniformPotionContext : IDecisionContext<PotionModel>
 {
-    /// <summary>The event offering the potion. Its owner is the recipient.</summary>
+    /// <summary>The event offering the potion. Its owner is the recipient. Both may be prediction copies.</summary>
     public EventModel Source { get; }
 
     /// <summary>
