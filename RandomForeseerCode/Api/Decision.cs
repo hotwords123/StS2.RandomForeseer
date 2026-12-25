@@ -48,6 +48,12 @@ public readonly struct Decision<T>
     public static Decision<T> Unsupported => new(DecisionKind.Unsupported, default);
 }
 
+internal interface IDecisionProvider<TProvider> where TProvider : class
+{
+    /// <summary>Returns an independent branch at the current decision point, or null if unsupported.</summary>
+    TProvider? Fork();
+}
+
 internal interface IDecisionContext<TResult>
 {
     /// <summary>Checks a provider's handled result against the inputs to this decision.</summary>

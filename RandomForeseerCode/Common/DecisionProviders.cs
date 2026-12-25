@@ -4,8 +4,29 @@ using RandomForeseer.Telemetry;
 
 namespace RandomForeseer.Common;
 
+internal static class DecisionProviders
+{
+    extension<TProvider>(DecisionProviders<TProvider>? providers)
+        where TProvider : class, IDecisionProvider<TProvider>
+    {
+        /// <summary>Returns whether prediction can continue on an independent branch.</summary>
+        /// <remarks>With no registered providers, the fork succeeds and the branch stays null.</remarks>
+        public bool TryFork(out DecisionProviders<TProvider>? branch)
+        {
+            if (providers == null)
+            {
+                branch = null;
+                return true;
+            }
+
+            return providers.TryForkCore(out branch);
+        }
+    }
+}
+
 /// <summary>Ordered, prediction-local instances of the factories registered at the start of an attempt.</summary>
-internal sealed class DecisionProviders<TProvider> where TProvider : class
+internal sealed class DecisionProviders<TProvider>
+    where TProvider : class, IDecisionProvider<TProvider>
 {
     private readonly List<ProviderSlot> _providers;
 
@@ -31,9 +52,7 @@ internal sealed class DecisionProviders<TProvider> where TProvider : class
     }
 
     /// <summary>Captures all active providers at this point or abandons the new branch as a whole.</summary>
-    public bool TryFork(
-        Func<TProvider, TProvider?> fork,
-        [NotNullWhen(true)] out DecisionProviders<TProvider>? branch)
+    internal bool TryForkCore([NotNullWhen(true)] out DecisionProviders<TProvider>? branch)
     {
         branch = null;
         List<ProviderSlot> copies = new(_providers.Count);
@@ -41,7 +60,7 @@ internal sealed class DecisionProviders<TProvider> where TProvider : class
         {
             try
             {
-                if (instance.Fork(fork) is not { } copy)
+                if (instance.Fork() is not { } copy)
                 {
                     return false;
                 }
@@ -169,7 +188,7 @@ internal sealed class DecisionProviders<TProvider> where TProvider : class
             return _provider;
         }
 
-        public ProviderSlot? Fork(Func<TProvider, TProvider?> fork)
+        public ProviderSlot? Fork()
         {
             if (FactoryFailed)
             {
@@ -183,7 +202,7 @@ internal sealed class DecisionProviders<TProvider> where TProvider : class
             }
 
             // Deferring this call would let later decisions on the parent change the snapshot.
-            return fork(_provider) is { } copy ? new ProviderSlot(null, copy) : null;
+            return _provider.Fork() is { } copy ? new ProviderSlot(null, copy) : null;
         }
     }
 }

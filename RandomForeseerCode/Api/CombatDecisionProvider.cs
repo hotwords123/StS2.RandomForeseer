@@ -4,7 +4,7 @@ using MegaCrit.Sts2.Core.Models;
 namespace RandomForeseer.Api;
 
 /// <summary>Maintains private decision state across the actions of one combat prediction.</summary>
-public abstract class CombatDecisionProvider
+public abstract class CombatDecisionProvider : IDecisionProvider<CombatDecisionProvider>
 {
     /// <summary>Returns a provider at the current prediction point, or <see langword="null"/> if this provider cannot fork.</summary>
     /// <remarks>

@@ -11,7 +11,7 @@ using RandomForeseer.Common;
 namespace RandomForeseer.Api;
 
 /// <summary>Maintains private run decision state across one prediction, in or out of combat.</summary>
-public abstract class RunDecisionProvider
+public abstract class RunDecisionProvider : IDecisionProvider<RunDecisionProvider>
 {
     /// <summary>Returns a provider at the current prediction point, or <see langword="null"/> if this provider cannot fork.</summary>
     /// <remarks>
