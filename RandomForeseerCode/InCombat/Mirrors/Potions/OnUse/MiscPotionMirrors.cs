@@ -44,9 +44,7 @@ internal static class MiscPotionMirrors
         }
 
         // Fork after filling open slots so hypothetical draws cannot affect later combat effects.
-        DecisionProviders<RunDecisionProvider>? branch = null;
-        if (remaining == 0 ||
-            context.Simulator.RunProviders?.TryFork(static provider => provider.Fork(), out branch) == false)
+        if (remaining == 0 || !context.Simulator.RunProviders.TryFork(out var branch))
         {
             return;
         }
