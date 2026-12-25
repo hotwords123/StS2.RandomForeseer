@@ -9,7 +9,7 @@ internal static class PotionRewardPrediction
 {
     public static PotionModel? PickPotion(RunPredictionContext context, Rng? rng = null)
     {
-        var candidates = PotionFactoryMirrors.GetOutOfCombatOptions(context.Player, null);
+        var candidates = PotionFactoryMirrors.GetOutOfCombatOptions(context.Player);
         var decision = context.DecisionProviders?.Invoke(
             new PotionRewardContext(context.Player, candidates),
             static (provider, reward) => provider.PickPotionReward(reward)) ?? default;

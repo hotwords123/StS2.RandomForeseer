@@ -199,9 +199,9 @@ internal sealed partial class CombatPredictionSimulator
             return null;
         }
 
-        if (_decisionProviders != null && candidates.Count > 0 && (source ?? GetCurrentSource()) is { } model)
+        if (CombatProviders != null && candidates.Count > 0 && (source ?? GetCurrentSource()) is { } model)
         {
-            var decision = _decisionProviders.Invoke(
+            var decision = CombatProviders.Invoke(
                 new RandomTargetContext(model, candidates),
                 static (provider, context) => provider.PickTarget(context));
 

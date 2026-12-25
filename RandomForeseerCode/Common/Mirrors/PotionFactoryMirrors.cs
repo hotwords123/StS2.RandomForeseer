@@ -2,18 +2,45 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Potions;
 using MegaCrit.Sts2.Core.Factories;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Models.PotionPools;
 using MegaCrit.Sts2.Core.Random;
+using RandomForeseer.Api;
 
 namespace RandomForeseer.Common.Mirrors;
 
 /// <summary>Mirrors <see cref="PotionFactory"/> using the caller's prediction RNG.</summary>
 /// <remarks>
-/// Factory patches can advance external run state through the player even when the RNG is a clone.
-/// Return canonical models and let the caller handle acquisition or presentation.
+/// Roll locally because patches on generation methods can advance external run state
+/// even when the RNG is a clone.
 /// </remarks>
 internal static class PotionFactoryMirrors
 {
+    /// <summary>Draws one mutable potion for a direct grant, or returns null if a provider cannot predict it.</summary>
+    public static PotionModel? CreateRandomPotion(
+        RandomPotionContext selection,
+        Rng rng,
+        DecisionProviders<RunDecisionProvider>? providers)
+    {
+        var decision = providers?.Invoke(
+            selection,
+            static (provider, draw) => provider.PickRandomPotion(draw)) ?? default;
+        return decision.Kind switch
+        {
+            DecisionKind.Unsupported => null,
+            DecisionKind.Handled => CreatePreview(decision.Value),
+            _ => CreatePreview(DrawByRarity(selection.Candidates, rng))
+        };
+    }
+
+    /// <summary>Notifies run providers after a successful grant and before acquisition hooks.</summary>
+    public static bool NotifyRandomPotionProcured(
+        RandomPotionContext selection,
+        PotionModel potion,
+        DecisionProviders<RunDecisionProvider>? providers) =>
+        providers?.Notify(
+            selection,
+            potion,
+            static (provider, context, acquired) => provider.OnRandomPotionProcured(context, acquired)) ?? true;
+
     /// <summary>Creates an isolated mutable potion for prediction.</summary>
     public static PotionModel CreatePreview(PotionModel canonical)
     {
@@ -23,26 +50,16 @@ internal static class PotionFactoryMirrors
         return potion;
     }
 
-    /// <summary>Mirrors <see cref="PotionFactory.CreateRandomPotionInCombat"/>.</summary>
-    public static PotionModel CreateRandomPotionInCombat(Player player, Rng rng)
-    {
-        var options = GetPotionOptions(player).Where(potion => potion.CanBeGeneratedInCombat).ToList();
-        return DrawByRarity(options, rng);
-    }
-
-    /// <summary>Mirrors <see cref="PotionFactory.CreateRandomPotionOutOfCombat"/>.</summary>
-    public static PotionModel CreateRandomPotionOutOfCombat(
-        Player player,
-        Rng rng,
-        IEnumerable<PotionModel>? blacklist = null) =>
-        DrawByRarity(GetOutOfCombatOptions(player, blacklist), rng);
+    /// <summary>Mirrors candidate filtering in <see cref="PotionFactory.CreateRandomPotionInCombat"/>.</summary>
+    public static IReadOnlyList<PotionModel> GetInCombatOptions(Player player) =>
+        [.. PotionFactory.GetPotionOptions(player).Where(potion => potion.CanBeGeneratedInCombat)];
 
     /// <summary>Mirrors candidate filtering in <see cref="PotionFactory.CreateRandomPotionsOutOfCombat"/>.</summary>
     public static IReadOnlyList<PotionModel> GetOutOfCombatOptions(
         Player player,
-        IEnumerable<PotionModel>? blacklist)
+        IEnumerable<PotionModel>? blacklist = null)
     {
-        var options = GetPotionOptions(player);
+        var options = PotionFactory.GetPotionOptions(player);
         if (blacklist != null)
         {
             // Even an empty blacklist makes Except remove duplicate pool entries.
@@ -53,9 +70,16 @@ internal static class PotionFactoryMirrors
     }
 
     /// <summary>Mirrors <see cref="PotionFactory.CreateRandomPotionsOutOfCombat"/> for one batch.</summary>
-    public static IReadOnlyList<PotionModel> CreateRandomPotionsOutOfCombat(Player player, int count, Rng rng)
+    public static IReadOnlyList<PotionModel> CreateRandomPotionsOutOfCombat(Player player, int count, Rng rng) =>
+        CreateRandomPotions(PotionFactory.GetPotionOptions(player), count, rng);
+
+    /// <summary>Mirrors <see cref="PotionFactory.CreateRandomPotions"/>.</summary>
+    public static IReadOnlyList<PotionModel> CreateRandomPotions(
+        IEnumerable<PotionModel> candidates,
+        int count,
+        Rng rng)
     {
-        var options = GetPotionOptions(player).ToList();
+        var options = candidates.ToList();
         List<PotionModel> potions = [];
         for (var i = 0; i < count; i++)
         {
@@ -66,23 +90,6 @@ internal static class PotionFactoryMirrors
 
         return potions;
     }
-
-    /// <summary>Events that choose directly from the unlocked pool skip the rarity roll.</summary>
-    public static PotionModel[] GetUniformPotionOptions(Player player, PotionRarity? rarity = null)
-    {
-        var options = GetPotionOptions(player);
-        if (rarity != null)
-        {
-            options = options.Where(potion => potion.Rarity == rarity);
-        }
-
-        return [.. options];
-    }
-
-    /// <summary>Mirrors <see cref="PotionFactory.GetPotionOptions"/>.</summary>
-    private static IEnumerable<PotionModel> GetPotionOptions(Player player) =>
-        player.Character.PotionPool.GetUnlockedPotions(player.UnlockState)
-            .Concat(ModelDb.PotionPool<SharedPotionPool>().GetUnlockedPotions(player.UnlockState));
 
     /// <summary>Mirrors one draw in <see cref="PotionFactory.CreateRandomPotions"/>.</summary>
     public static PotionModel DrawByRarity(IReadOnlyList<PotionModel> options, Rng rng)

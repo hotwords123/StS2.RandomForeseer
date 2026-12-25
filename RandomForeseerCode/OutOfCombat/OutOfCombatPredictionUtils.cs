@@ -198,7 +198,14 @@ internal static class OutOfCombatPredictionUtils
     public static IReadOnlyList<IHoverTip> UniformPotionTips(EventModel source, PotionRarity? rarity = null)
     {
         var player = source.Owner!;
-        var candidates = PotionFactoryMirrors.GetUniformPotionOptions(player, rarity);
+        // These events sample the unlocked pool directly, without a rarity roll.
+        var options = PotionFactory.GetPotionOptions(player);
+        if (rarity != null)
+        {
+            options = options.Where(potion => potion.Rarity == rarity);
+        }
+
+        var candidates = options.ToArray();
         if (candidates.Length == 0)
         {
             return [];
