@@ -68,11 +68,14 @@ internal static class CardOnPlayMirrors
         registry.Register<IAmInvincible>(GeneralCardMirrors.GeneralBlockOnPlay);
         registry.Register<Havoc>(AutoPlayCardMirrors.HavocOnPlay);
         registry.Register<Cascade>(AutoPlayCardMirrors.CascadeOnPlay);
+        registry.Register<Eidolon>(AutoPlayCardMirrors.EidolonOnPlay);
         registry.Register<KnifeTrap>(AutoPlayCardMirrors.KnifeTrapOnPlay);
 
         registry.Register<Alchemize>(MiscCardMirrors.AlchemizeOnPlay);
         registry.Register<MadScience>(MiscCardMirrors.MadScienceOnPlay);
         registry.Register<SecondWind>(MiscCardMirrors.SecondWindOnPlay);
+        registry.Register<ShadowStep>(MiscCardMirrors.ShadowStepOnPlay);
+        registry.Register<StormOfSteel>(MiscCardMirrors.StormOfSteelOnPlay);
 
         registry.Register<BelieveInYou>(EnergyCardMirrors.BelieveInYouOnPlay);
         registry.Register<DoubleEnergy>(EnergyCardMirrors.DoubleEnergyOnPlay);
@@ -122,6 +125,7 @@ internal static class CardOnPlayMirrors
         registry.Register<TheBomb>(PowerApplicationCardMirrors.TheBombOnPlay);
         registry.Register<TheHangedMan>(PowerApplicationCardMirrors.TheHangedManOnPlay);
 
+        registry.Register<BurningPact>(CardDrawCardMirrors.BurningPactOnPlay);
         registry.Register<CalculatedGamble>(CardDrawCardMirrors.CalculatedGambleOnPlay);
         registry.Register<CompileDriver>(CardDrawCardMirrors.CompileDriverOnPlay);
         registry.Register<Constellation>(CardDrawCardMirrors.ConstellationOnPlay);
@@ -194,6 +198,7 @@ internal static class CardOnPlayMirrors
         registry.Register<GoldAxe>(GeneralCardMirrors.GeneralAttackOnPlay);
         registry.Register<EchoingSlash>(SpecialAttackCardMirrors.EchoingSlashOnPlay);
         registry.Register<Fisticuffs>(SpecialAttackCardMirrors.FisticuffsOnPlay);
+        registry.Register<KnockoutBlow>(SpecialAttackCardMirrors.KnockoutBlowOnPlay);
         registry.Register<MementoMori>(SpecialAttackCardMirrors.MementoMoriOnPlay);
         registry.Register<Omnislice>(SpecialAttackCardMirrors.OmnisliceOnPlay);
         registry.Register<PactsEnd>(SpecialAttackCardMirrors.PactsEndOnPlay);

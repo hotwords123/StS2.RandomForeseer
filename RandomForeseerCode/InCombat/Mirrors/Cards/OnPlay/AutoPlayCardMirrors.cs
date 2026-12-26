@@ -1,5 +1,6 @@
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Models.Cards;
+using RandomForeseer.InCombat.Simulation;
 
 namespace RandomForeseer.InCombat.Mirrors.Cards.OnPlay;
 
@@ -14,6 +15,22 @@ internal static class AutoPlayCardMirrors
     {
         var count = context.ResolveEnergyXValue() + (card.IsUpgraded ? 1 : 0);
         context.Simulator.AutoPlayFromDrawPile(card.Owner, count, CardPilePosition.Top);
+    }
+
+    public static void EidolonOnPlay(Eidolon card, CardOnPlayMirrorContext context)
+    {
+        var cards = context.OwnerState.ExhaustPile.Cards
+            .Where(predicted =>
+            {
+                var keywords = predicted.GetKeywords(context.Simulator);
+                return keywords.Contains(CardKeyword.Ethereal) && !keywords.Contains(CardKeyword.Unplayable);
+            })
+            .ToArray();
+
+        foreach (var cardToPlay in cards)
+        {
+            context.Simulator.AutoPlay(cardToPlay);
+        }
     }
 
     public static void KnifeTrapOnPlay(KnifeTrap card, CardOnPlayMirrorContext context)

@@ -68,6 +68,15 @@ internal static class SpecialAttackCardMirrors
         context.GainBlock(card.Owner.Creature, amount, ValueProp.Move);
     }
 
+    public static void KnockoutBlowOnPlay(KnockoutBlow card, CardOnPlayMirrorContext context)
+    {
+        var attack = context.AttackSingle();
+        if (attack.Results.Any(hit => hit.Any(result => result.WasTargetKilled)))
+        {
+            context.Simulator.GainStars(card.Owner, card.DynamicVars.Stars.BaseValue);
+        }
+    }
+
     public static void MementoMoriOnPlay(MementoMori card, CardOnPlayMirrorContext context)
     {
         var target = context.State.HittableEnemies.MinBy(creature => context.State.GetCreature(creature).CurrentHp);

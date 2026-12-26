@@ -87,4 +87,36 @@ internal static class MiscCardMirrors
             context.GainBlock(card.Owner.Creature);
         }
     }
+
+    public static void ShadowStepOnPlay(ShadowStep card, CardOnPlayMirrorContext context)
+    {
+        var cards = context.OwnerState.Hand.Cards.ToArray();
+        context.Simulator.Discard(cards);
+        context.ApplyPower<ShadowStepPower>(card.Owner.Creature, 1m);
+    }
+
+    public static void StormOfSteelOnPlay(StormOfSteel card, CardOnPlayMirrorContext context)
+    {
+        var cards = context.OwnerState.Hand.Cards.ToArray();
+        context.Simulator.Discard(cards);
+
+        // Shiv.CreateInHand checks for combat ending.
+        if (context.Simulator.IsOverOrEnding)
+        {
+            return;
+        }
+
+        var shivs = context.Simulator.CreateAndAddGeneratedCardsToCombat<Shiv>(
+            card.Owner,
+            PileType.Hand,
+            cards.Length,
+            card.Owner);
+        if (card.IsUpgraded)
+        {
+            foreach (var shiv in shivs)
+            {
+                context.Simulator.Upgrade(shiv.CardAdded);
+            }
+        }
+    }
 }

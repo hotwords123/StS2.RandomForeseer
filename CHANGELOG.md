@@ -4,6 +4,9 @@
 
 ### feat
 
+- 战斗预测现在会计入幻景从消耗牌堆自动打出的虚无牌、燃烧契约的消耗效果以及钢铁风暴和暗影步的弃牌效果。<br>
+  Combat previews now account for Ethereal cards played automatically from the Exhaust Pile by Eidolon, exhaust effects from Burning Pact, and discard effects from Storm of Steel and Shadow Step.
+
 - 战斗预测现在会计入卡牌获得的能量和辉星对后续 X 费牌和黑洞伤害的影响。<br>
   Combat previews now account for Energy and Stars gained from cards when predicting follow-up effects, including X-cost cards and damage from Black Hole.
 

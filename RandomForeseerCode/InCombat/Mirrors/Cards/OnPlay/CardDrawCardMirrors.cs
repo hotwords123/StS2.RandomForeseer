@@ -11,6 +11,22 @@ namespace RandomForeseer.InCombat.Mirrors.Cards.OnPlay;
 
 internal static class CardDrawCardMirrors
 {
+    public static void BurningPactOnPlay(BurningPact card, CardOnPlayMirrorContext context)
+    {
+        var hand = context.OwnerState.Hand.Cards;
+        if (hand.Count > 1)
+        {
+            context.History.RecordRisk(PredictionRiskReason.UnresolvedPlayerChoice);
+        }
+
+        if (hand is [var first, ..])
+        {
+            context.Simulator.Exhaust(first);
+        }
+
+        context.Simulator.Draw(card.Owner, card.DynamicVars.Cards.BaseValue);
+    }
+
     public static void CompileDriverOnPlay(CompileDriver card, CardOnPlayMirrorContext context)
     {
         context.AttackSingle();
