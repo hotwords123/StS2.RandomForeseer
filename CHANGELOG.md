@@ -18,6 +18,9 @@
 
 ### fix
 
+- 优化了部分场景下的预测提示布局。<br>
+  Improved the layout of prediction tooltips in some situations.
+
 - 修复了打出暴涨、扩容或模组改造后，连锁预测可能多算或漏算充能球的问题。<br>
   Fixed chained previews showing too many or too few Orbs after Bulk Up, Capacitor, or Modded.
 
