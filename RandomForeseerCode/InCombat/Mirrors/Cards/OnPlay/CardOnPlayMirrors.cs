@@ -74,6 +74,12 @@ internal static class CardOnPlayMirrors
         registry.Register<MadScience>(MiscCardMirrors.MadScienceOnPlay);
         registry.Register<SecondWind>(MiscCardMirrors.SecondWindOnPlay);
 
+        registry.Register<BelieveInYou>(EnergyCardMirrors.BelieveInYouOnPlay);
+        registry.Register<DoubleEnergy>(EnergyCardMirrors.DoubleEnergyOnPlay);
+        registry.Register<EnergySurge>(EnergyCardMirrors.EnergySurgeOnPlay);
+        registry.Register<ForgottenRitual>(EnergyCardMirrors.ForgottenRitualOnPlay);
+        registry.Register<Sunder>(EnergyCardMirrors.SunderOnPlay);
+
         registry.Register<Cleanse>(OstyCardMirrors.CleanseOnPlay);
         registry.Register<Dirge>(OstyCardMirrors.DirgeOnPlay);
         registry.Register<LegionOfBone>(OstyCardMirrors.LegionOfBoneOnPlay);
