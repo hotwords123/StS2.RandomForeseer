@@ -116,6 +116,12 @@ internal sealed partial class CardOnPlayInferrer(HarmonyIlMethodBody body) : Eff
                 AddPower(index, power);
                 break;
 
+            case nameof(PlayerCmd.GainEnergy) or nameof(PlayerCmd.GainStars)
+                when method.DeclaringType == typeof(PlayerCmd) &&
+                     Flow.ExecutesOnce(index) && TryMatchOwnerResourceGain(index, method, out var gain):
+                AddStep(index, gain);
+                break;
+
             case nameof(OstyCmd.Summon)
                 when method.DeclaringType == typeof(OstyCmd) &&
                      Flow.ExecutesOnce(index) && MatchesOwnerSummon(index):

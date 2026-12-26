@@ -4,6 +4,9 @@
 
 ### feat
 
+- 开启自动推断卡牌效果时，战斗预测现在会计入卡牌获得的能量和辉星对后续 X 费牌和黑洞伤害的影响。<br>
+  With card effect inference enabled, combat previews now account for Energy and Stars gained from cards when predicting follow-up effects, including X-cost cards and damage from Black Hole.
+
 - 战斗预测现在会计入拳斗提供的格挡。<br>
   Combat previews now include Block gained from Fisticuffs.
 
