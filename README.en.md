@@ -69,7 +69,7 @@ Current manifest targets:
 
 | Item | Value |
 |---|---|
-| Current version | `0.20.1` |
+| Current version | `0.21.0` |
 | Minimum game version | `0.115.0` |
 | RitsuLib dependency | `0.6.18` |
 
