@@ -2,12 +2,12 @@ using System.Reflection;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Events;
-using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Multiplayer.Game;
+using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.ObjectGraph.Policies;
+using RandomForeseer.Utils;
 
 namespace RandomForeseer.Runtime;
 
@@ -36,11 +36,18 @@ internal static class RuntimeGraphPolicy
         referenceFallback: GraphReferenceStrategy.Clone,
         valueFallback: GraphValueAction.Fields);
 
-    // These live services have no common base type. Skip them wherever a run or extra root holds one.
-    private static bool IsSynchronizer(FieldInfo field) =>
-        field.FieldType == typeof(PlayerChoiceSynchronizer) ||
-        field.FieldType == typeof(RewardsSetSynchronizer) ||
-        field.FieldType == typeof(EventCombatSynchronizer);
+    // Vanilla synchronizers have no common base type. Capture their gameplay data (e.g. inventory)
+    // separately. Mod-defined synchronizers may own gameplay state even when their names match.
+    private static bool IsSynchronizer(FieldInfo field)
+    {
+        var type = field.FieldType;
+
+        return type.IsClass &&
+               type.Assembly == typeof(RunManager).Assembly &&
+               type.Name.EndsWith("Synchronizer", StringComparison.Ordinal) &&
+               (NamespaceUtils.IsWithin(type.Namespace, "MegaCrit.Sts2.Core.GameActions.Multiplayer") ||
+                NamespaceUtils.IsWithin(type.Namespace, "MegaCrit.Sts2.Core.Multiplayer"));
+    }
 
     private static bool IsCardSelectorStack(FieldInfo field) =>
         field.FieldType == typeof(CardSelectorStack);

@@ -75,8 +75,7 @@ internal static partial class GraphTypeTraits
             return true;
         }
 
-        if (type.Namespace is { } ns &&
-            OpaqueNamespaces.Any(prefix => ns.StartsWith(prefix, StringComparison.Ordinal)))
+        if (OpaqueNamespaces.Any(parent => NamespaceUtils.IsWithin(type.Namespace, parent)))
         {
             return true;
         }
