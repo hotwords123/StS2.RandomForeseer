@@ -60,6 +60,12 @@ internal static class CommonGraphRules
             !typeof(Godot.GodotObject).IsAssignableFrom(field.FieldType),
         GraphFieldAction.Reset);
 
+    /// <summary>Prediction never resumes live async work, so detach tokens from their cancellation sources.</summary>
+    public static GraphFieldRule ResetCancellationToken { get; } = new(
+        "field.cancellation_token",
+        field => field.FieldType == typeof(CancellationToken),
+        GraphFieldAction.Reset);
+
     /// <summary>Resolves target sharing against the active copier's policy and context.</summary>
     public static GraphReferenceRule Delegate { get; } = new(
         "reference.delegate",
@@ -115,7 +121,7 @@ internal static class CommonGraphRules
 
     public static IReadOnlyList<GraphFieldRule> Fields { get; } =
     [
-        ResetEvent, ResetModelDisposable
+        ResetEvent, ResetModelDisposable, ResetCancellationToken
     ];
 
     /// <summary>Share visual resources in snapshots. Match these before excluding other Godot objects.</summary>
