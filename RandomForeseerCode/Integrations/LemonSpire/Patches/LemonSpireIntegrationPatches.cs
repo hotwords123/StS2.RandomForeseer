@@ -86,12 +86,12 @@ internal sealed class LemonSpireShopRelicPredictionPatch : IPatchMethod
         __state = [.. row.Descendants()];
     }
 
-    private static void Postfix(HBoxContainer row, Player player, HashSet<Control> __state)
+    private static void Postfix(HBoxContainer row, MerchantRelicEntry entry, HashSet<Control> __state)
     {
         var holder = row.Descendants().OfType<NRelicBasicHolder>().FirstOrDefault(c => !__state.Contains(c));
         if (holder?._model is { } relic)
         {
-            LemonSpireControlHoverTips.Register(holder, new LemonSpireShopRelicContext(player, relic));
+            LemonSpireControlHoverTips.Register(holder, new LemonSpireShopRelicContext(entry, relic));
         }
     }
 }
@@ -111,12 +111,12 @@ internal sealed class LemonSpireShopPotionPredictionPatch : IPatchMethod
         __state = [.. row.Descendants()];
     }
 
-    private static void Postfix(HBoxContainer row, Player player, HashSet<Control> __state)
+    private static void Postfix(HBoxContainer row, MerchantPotionEntry entry, HashSet<Control> __state)
     {
         var holder = row.Descendants().OfType<NPotionHolder>().FirstOrDefault(c => !__state.Contains(c));
         if (holder?.Potion?.Model is { } potion)
         {
-            LemonSpireControlHoverTips.Register(holder, new LemonSpireShopPotionContext(player, potion));
+            LemonSpireControlHoverTips.Register(holder, new LemonSpireShopPotionContext(entry, potion));
         }
     }
 }

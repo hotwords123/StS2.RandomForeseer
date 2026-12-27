@@ -9,6 +9,9 @@
 
 ### fix
 
+- 公平模式下，金币不足时不再显示该商品的预测提示。<br>
+  Fair mode now hides predictions for shop items the player cannot afford.
+
 - 修复了反复悬停同一选项时，预测提示偶尔会改变布局的问题。<br>
   Fixed an issue where prediction tooltips could unexpectedly change layout when hovering over the same option again.
 

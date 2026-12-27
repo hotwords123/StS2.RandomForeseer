@@ -7,7 +7,6 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Relics;
 using MegaCrit.Sts2.Core.Runs;
-using RandomForeseer.Common;
 using RandomForeseer.InCombat;
 using RandomForeseer.OutOfCombat;
 
@@ -62,14 +61,18 @@ internal sealed class LemonSpireAncientRelicContext(Player player, RelicModel re
     }
 }
 
-internal sealed class LemonSpireShopRelicContext(Player player, RelicModel relic) : ILemonSpirePredictionContext
+internal sealed class LemonSpireShopRelicContext(MerchantRelicEntry entry, RelicModel relic) : ILemonSpirePredictionContext
 {
-    public IReadOnlyList<IHoverTip> GetHoverTips() => RelicPickupPrediction.GetHoverTips(player, relic);
+    public IReadOnlyList<IHoverTip> GetHoverTips() => entry.Model == relic
+        ? MerchantEntryPrediction.GetHoverTips(entry, includeRestock: false)
+        : [];
 }
 
-internal sealed class LemonSpireShopPotionContext(Player player, PotionModel potion) : ILemonSpirePredictionContext
+internal sealed class LemonSpireShopPotionContext(MerchantPotionEntry entry, PotionModel potion) : ILemonSpirePredictionContext
 {
-    public IReadOnlyList<IHoverTip> GetHoverTips() => PotionPrediction.GetHoverTips(player, potion);
+    public IReadOnlyList<IHoverTip> GetHoverTips() => entry.Model == potion
+        ? MerchantEntryPrediction.GetHoverTips(entry, includeRestock: false)
+        : [];
 }
 
 internal sealed class LemonSpireBlitzMerchantContext(BlitzMerchantEntry entry) : ILemonSpirePredictionContext

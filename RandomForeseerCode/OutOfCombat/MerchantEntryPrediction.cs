@@ -8,7 +8,7 @@ namespace RandomForeseer.OutOfCombat;
 
 internal static class MerchantEntryPrediction
 {
-    public static IReadOnlyList<IHoverTip> GetHoverTips(MerchantEntry entry)
+    public static IReadOnlyList<IHoverTip> GetHoverTips(MerchantEntry entry, bool includeRestock = true)
     {
         var settings = ModData.Settings;
         if (!settings.IsPredictionEnabled || !entry.IsStocked)
@@ -16,16 +16,20 @@ internal static class MerchantEntryPrediction
             return [];
         }
 
-        var itemTips = GetItemTips(entry);
-        if (!settings.MerchantRestockPredictionEnabled ||
-            !MerchantPredictionUtils.TryGetCurrentInventory(entry, out var inventory) ||
-            !entry.EnoughGold ||
-            !HookMirrors.ShouldRefillMerchantEntry(entry.Player.RunState, entry, entry.Player))
+        // EnoughGold uses the current offer's price after discounts, including a teammate's own relics.
+        if (!entry.EnoughGold)
         {
-            return itemTips;
+            return settings.Allows(PredictionFairness.UnfairInAllModes) ? GetItemTips(entry) : [];
         }
 
-        return [.. itemTips, .. PredictRestock(entry, inventory)];
+        if (!includeRestock || !settings.MerchantRestockPredictionEnabled ||
+            !MerchantPredictionUtils.TryGetCurrentInventory(entry, out var inventory) ||
+            !HookMirrors.ShouldRefillMerchantEntry(entry.Player.RunState, entry, entry.Player))
+        {
+            return GetItemTips(entry);
+        }
+
+        return [.. GetItemTips(entry), .. PredictRestock(entry, inventory)];
     }
 
     private static IReadOnlyList<IHoverTip> GetItemTips(MerchantEntry entry) => entry switch
