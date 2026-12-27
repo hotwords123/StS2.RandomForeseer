@@ -95,7 +95,7 @@ internal static class RuntimeNeowsBonesPrediction
 
         using (context.BeginAction(bones, PredictionActionKind.RelicEffect))
         {
-            AfterObtainedMirrors.AddRandomCurses(context, player, bones.DynamicVars["Curses"].IntValue);
+            RandomCurses.AddToDeck(context, player, bones.DynamicVars["Curses"].IntValue);
         }
 
         if (saveAfterEvent)

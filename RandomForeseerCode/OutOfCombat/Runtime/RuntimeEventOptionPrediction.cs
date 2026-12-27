@@ -28,7 +28,7 @@ internal static class RuntimeEventOptionPrediction
         EventOption option,
         [NotNullWhen(true)] out IReadOnlyList<IHoverTip>? tips)
     {
-        // Until pickup effects run in this context, leave the whole relic option to the original path.
+        // Options with an explicit relic still use the independent pickup preview.
         if (option.Relic != null || !Registry.TryResolve(source, option.TextKey, out var handler))
         {
             tips = null;
@@ -42,13 +42,14 @@ internal static class RuntimeEventOptionPrediction
             context =>
             {
                 var eventModel = context.CopyEvent(source);
+                var copiedOption = context.CopyEventOption(option);
                 using (context.BeginAction(eventModel, PredictionActionKind.EventOption))
                 {
-                    handler(context, eventModel, context.CopyEventOption(option));
+                    handler(context, eventModel, copiedOption);
                 }
 
                 var visible = context.RunHistory.GetVisibleHistory(ModData.Settings.FairModeEnabled);
-                return RunPredictionProjector.Project(visible);
+                return RunPredictionProjector.Project(visible, rootRelic: copiedOption.Relic);
             },
             out tips);
     }
@@ -96,6 +97,8 @@ internal static class RuntimeEventOptionPrediction
                         card => card.EnergyCost is { Canonical: 0, CostsX: false })
                     .WithFlags(CardCreationFlags.NoCardPoolModifications)));
 
+        registry.Register<MuseumOfTorture>("MUSEUM_OF_TORTURE.pages.DISPLAY.options.TAKE", TakeRelic);
+
         registry.Register<RoomFullOfCheese>(
             "ROOM_FULL_OF_CHEESE.pages.INITIAL.options.GORGE",
             static (context, room, _) => GenerateChoices(
@@ -124,6 +127,17 @@ internal static class RuntimeEventOptionPrediction
                     .WithFlags(CardCreationFlags.NoUpgradeRoll)));
 
         return registry;
+    }
+
+    /// <summary>Mirrors <see cref="MuseumOfTorture.TakeRelic"/>.</summary>
+    private static void TakeRelic(RunContext context, MuseumOfTorture museum, EventOption option)
+    {
+        var player = museum.Owner!;
+        var relic = RelicCmdMirrors.Obtain(context, museum._offeredRelic.ToMutable(), player);
+        RandomCurses.AddToDeck(context, player, 1);
+
+        // ViewDisplay already shows this relic's tip without setting EventOption.Relic.
+        option.WithRelic(relic);
     }
 
     private static void GenerateAndAddToDeck(RunContext context, EventModel eventModel, CardCreationOptions options)
@@ -216,6 +230,7 @@ internal static class RuntimeEventOptionPrediction
 internal sealed class RuntimeEventPredictionRegistry
 {
     /// <summary>Simulates a choice on the copied event and option. The entry point projects the resulting history.</summary>
+    /// <remarks>Use <see cref="EventOption.WithRelic(RelicModel)"/> on the copy to omit an already displayed relic.</remarks>
     public delegate void Handler<in TEvent>(RunContext context, TEvent eventModel, EventOption option)
         where TEvent : EventModel;
 

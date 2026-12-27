@@ -177,32 +177,12 @@ internal static class AfterObtainedMirrors
     private static void HandleDistinguishedCape(DistinguishedCape relic, RunContext context)
     {
         var player = relic.Owner;
-        AddRandomCurses(context, player, relic.DynamicVars[DistinguishedCape._cursesKey].IntValue);
+        var curseCount = relic.DynamicVars[DistinguishedCape._cursesKey].IntValue;
+        RandomCurses.AddToDeck(context, player, curseCount);
 
         for (var i = 0; i < relic.DynamicVars.Cards.IntValue; i++)
         {
             CardPileCmdMirrors.AddToDeck(context, RunStateMirrors.CreateCard<Apparition>(context, player));
-        }
-    }
-
-    /// <summary>
-    /// Shared draw without replacement in <see cref="DistinguishedCape.AfterObtained"/> and <see cref="NeowsBones.AfterObtained"/>.
-    /// </summary>
-    public static void AddRandomCurses(RunContext context, Player player, int count)
-    {
-        context.RequirePredictionPlayer(player);
-        var curses = ModelDb.CardPool<CurseCardPool>()
-            .GetUnlockedCards(player.UnlockState, context.RunState.CardMultiplayerConstraint)
-            .Where(card => card.CanBeGeneratedByModifiers)
-            .OrderBy(card => card.Id)
-            .ToList();
-        for (var i = 0; i < count; i++)
-        {
-            var curse = player.PlayerRng.NonCombatGeneration.NextItem(curses)
-                        ?? throw context.Unsupported("No eligible curse remains.");
-            curses.Remove(curse);
-            var card = RunStateMirrors.CreateCard(context, curse, player);
-            CardPileCmdMirrors.AddToDeck(context, card, isRandom: true);
         }
     }
 
