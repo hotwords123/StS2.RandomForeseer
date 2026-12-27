@@ -30,9 +30,6 @@ internal sealed record GraphFieldRule(string Id, Func<FieldInfo, GraphFieldActio
     }
 }
 
-/// <summary>Determines whether default key equality remains stable during graph copying.</summary>
-internal sealed record GraphKeyRule(string Id, Func<Type, Type, bool?> Match);
-
 internal sealed record GraphRuleMatch<T>(string Id, T Strategy);
 
 /// <summary>Controls whether an identity-bearing object is shared, cloned or rejected.</summary>

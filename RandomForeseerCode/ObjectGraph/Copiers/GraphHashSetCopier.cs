@@ -3,10 +3,12 @@ namespace RandomForeseer.ObjectGraph.Copiers;
 /// <summary>Builds a set from copied elements, preserving comparer semantics and element identities.</summary>
 /// <remarks>
 /// Iteration order, capacity and private storage are outside the copy contract.
-/// Each element's index path stays active through key validation, child copying and duplicate detection.
+/// Duplicate detection runs at the original element path even for deferred insertions.
 /// </remarks>
 internal sealed class GraphHashSetCopier<T> : IGraphReferenceCopier
 {
+    private GraphKeyPolicy<T> _keys;
+
     public object Allocate(object source)
     {
         var set = (HashSet<T>)source;
@@ -17,17 +19,39 @@ internal sealed class GraphHashSetCopier<T> : IGraphReferenceCopier
     {
         var set = (HashSet<T>)source;
         var destination = (HashSet<T>)clone;
-        GraphKeyComparer<T>.ValidateComparer(set.Comparer, copier);
+        var immediate = _keys.CanInsertImmediately(set.Comparer, copier);
+        var pending = immediate || set.Count == 0
+            ? null
+            : new T[set.Count];
 
         var index = 0;
         foreach (var item in set)
         {
-            using var path = copier.EnterIndex(index++);
-            GraphKeyComparer<T>.ValidateKey(item, set.Comparer, copier);
-            if (!destination.Add(copier.CopyChild(item)))
+            using var path = copier.EnterIndex(index);
+            var copy = copier.CopyChild(item);
+            if (pending == null)
             {
-                throw copier.Unsupported("Distinct set elements became equal after copying.");
+                Insert(destination, copy);
             }
+            else
+            {
+                pending[index] = copy;
+            }
+
+            index++;
+        }
+
+        if (pending != null)
+        {
+            copier.DeferInsertions(destination, pending, Insert);
+        }
+    }
+
+    private static void Insert(HashSet<T> destination, T item)
+    {
+        if (!destination.Add(item))
+        {
+            throw new InvalidOperationException("Distinct set elements became equal during copying.");
         }
     }
 }

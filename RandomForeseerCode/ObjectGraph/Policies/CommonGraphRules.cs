@@ -10,7 +10,7 @@ using RandomForeseer.Utils;
 
 namespace RandomForeseer.ObjectGraph.Policies;
 
-/// <summary>Common game model, event, immutable, collection and key rules.</summary>
+/// <summary>Common game model, event, immutable and collection rules.</summary>
 internal static class CommonGraphRules
 {
     public static GraphReferenceRule RejectOpaqueReference { get; } =
@@ -48,7 +48,7 @@ internal static class CommonGraphRules
     public static GraphReferenceRule Delegate { get; } = new(
         "reference.delegate",
         type => typeof(Delegate).IsAssignableFrom(type),
-        GraphReferenceStrategy.Choose(GraphDelegateCopier.Select, GraphDelegateCopier.Instance));
+        GraphDelegateCopier.Strategy);
 
     public static GraphReferenceRule Array { get; } = new(
         "collection.array",
@@ -79,14 +79,6 @@ internal static class CommonGraphRules
             ? GraphReferenceStrategy.CloneWith(GraphWeakReferenceCopier.Instance)
             : GenericGraphCopier.Match(type, typeof(WeakReference<>), typeof(GraphWeakReferenceCopier<>)));
 
-    public static GraphKeyRule AllowImmutableKey { get; } = new(
-        "key.immutable",
-        (_, runtime) => GraphTypeTraits.IsImmutable(runtime) ? true : null);
-
-    public static GraphKeyRule AllowIdentityKey { get; } = new(
-        "key.identity",
-        (declared, runtime) => GraphTypeTraits.HasIdentityEquality(declared, runtime) ? true : null);
-
     public static IReadOnlyList<GraphReferenceRule> References { get; } =
     [
         ShareImmutableReference,
@@ -104,11 +96,6 @@ internal static class CommonGraphRules
     public static IReadOnlyList<GraphFieldRule> Fields { get; } =
     [
         ResetEvent
-    ];
-
-    public static IReadOnlyList<GraphKeyRule> Keys { get; } =
-    [
-        AllowImmutableKey, AllowIdentityKey
     ];
 
     /// <summary>Opt-in sharing of external visual resources.</summary>

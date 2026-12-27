@@ -1,4 +1,5 @@
 using System.Collections;
+using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Models;
 using RandomForeseer.ObjectGraph;
 using RandomForeseer.ObjectGraph.Policies;
@@ -10,9 +11,11 @@ namespace RandomForeseer.Tests.ObjectGraph;
 
 /// <summary>Protects query semantics, cycles and element aliases of the collections admitted by <see cref="GraphCopyPolicy"/>.</summary>
 /// <remarks>
-/// Uses real .NET collections, removed entries, identity keys and immutable value keys with ordinary equality.
-/// Rejected nested elements must report complete field/index/key/value paths through <see cref="PredictionGraphCopier"/>,
-/// including after successful DFS siblings and during key validation outside recursive child copying.
+/// Exercises default equality for inline values, records and captured callbacks, including keys reached before remapping.
+/// Insertion timing depends on the declared key type and copy policy. Both paths preserve the failing element's index
+/// and reject collisions introduced by field resets. Unknown comparers are rejected even on empty tables.
+/// Rejected nested elements retain complete field/index/key/value paths through <see cref="PredictionGraphCopier"/>.
+/// Regular copying and hash lookups still use the actual instance and its equality implementation.
 /// Bulk array/list copies must honor policy-local field rules, nullable presence and per-instance sharing.
 /// </remarks>
 public sealed class ObjectGraphCollectionTests
@@ -214,6 +217,277 @@ public sealed class ObjectGraphCollectionTests
     }
 
     [Fact]
+    public void NestedRecordKeysAreIndexedAfterRemappingAndOnlyOncePerRoot()
+    {
+        var node = new Node();
+        var key = new RouteKey(new Endpoint(node), new MapCoord(1, 2));
+        var dictionary = new Dictionary<object, Node> { [node] = node, [key] = node, ["last"] = node };
+        var set = new HashSet<(object, int)> { (node, 0), (key, 1), ((key.Endpoint, key.Endpoint), 2) };
+        // Both tables reach the key before Endpoint.Target can point to the copied node.
+        node.Owner = new object[] { dictionary, set };
+        using var scope = new PredictionObjectScope();
+        var policy = new GraphCopyPolicy(
+            referenceFallback: GraphReferenceStrategy.Clone,
+            valueFallback: GraphValueAction.Fields);
+        var copier = new PredictionGraphCopier(scope, policy);
+
+        var copy = copier.Copy(key);
+        var copiedNode = copy.Endpoint.Target;
+        var lookup = new RouteKey(new Endpoint(copiedNode), new MapCoord(1, 2));
+        var copiedDictionary = scope.GetClone(dictionary);
+        var copiedSet = scope.GetClone(set);
+
+        Assert.NotSame(node, copiedNode);
+        Assert.Same(copiedNode, copiedDictionary[copiedNode]);
+        Assert.Same(copiedNode, copiedDictionary[lookup]);
+        Assert.Same(copiedNode, copiedDictionary["last"]);
+        Assert.True(copiedSet.Remove((copiedNode, 0)));
+        Assert.True(copiedSet.Remove((lookup, 1)));
+        Assert.True(copiedSet.Remove(((lookup.Endpoint, lookup.Endpoint), 2)));
+        Assert.False(copiedDictionary.ContainsKey(key));
+
+        var next = copier.Copy(new Dictionary<RouteKey, HashSet<(object, int)>> { [key] = set });
+        Assert.Same(copiedSet, next[lookup]);
+        Assert.Empty(copiedSet);
+        Assert.True(set.Contains((key, 1)));
+    }
+
+    [Fact]
+    public void BoxedTupleWaitsForItsOwnIdentityFieldToBeRemapped()
+    {
+        var node = new Node();
+        object box = (node, 1);
+        var keys = new HashSet<object> { box };
+        node.Owner = keys;
+        var policy = new GraphCopyPolicy(
+            referenceFallback: GraphReferenceStrategy.Clone,
+            valueFallback: GraphValueAction.Fields);
+        using var scope = new PredictionObjectScope();
+
+        new PredictionGraphCopier(scope, policy).Copy(box);
+
+        Assert.True(scope.GetClone(keys).Contains((scope.GetClone(node), 1)));
+    }
+
+    [Theory]
+    [InlineData(false, "$capture[0][2]")]
+    [InlineData(true, "$capture[1][1]")]
+    public void ImmediateHashFailurePrecedesPendingInsertionsAndPreservesThePath(
+        bool failImmediately,
+        string expectedPath)
+    {
+        var node = new Node();
+        var pending = new HashSet<object> { node, new Endpoint(node), new FallibleKey(2) };
+        var failure = new FallibleKey(failImmediately ? 2 : 1);
+        var immediate = new Dictionary<(Node, string, FallibleKey), int>
+        {
+            [(node, "hit", default)] = 1,
+            [(node, "hit", failure)] = 2
+        };
+        object[] source = [pending, immediate];
+        using var scope = new PredictionObjectScope();
+        var policy = new GraphCopyPolicy(
+            referenceFallback: GraphReferenceStrategy.Clone,
+            valueFallback: GraphValueAction.Fields);
+        var copier = new PredictionGraphCopier(scope, policy);
+
+        FallibleKey.FailOnHash = true;
+        try
+        {
+            var error = Assert.Throws<InvalidOperationException>(() => copier.Copy(source, "$capture"));
+            Assert.Equal(expectedPath, GraphCopyFailure.Find(error)?.Path);
+            Assert.Throws<ObjectDisposedException>(() => scope.GetClone(source));
+        }
+        finally
+        {
+            FallibleKey.FailOnHash = false;
+        }
+    }
+
+    [Fact]
+    public void EmptySetRejectsUnknownComparerAfterUsingDefaultComparer()
+    {
+        using var scope = new PredictionObjectScope();
+        var copier = new PredictionGraphCopier(scope, new GraphCopyPolicy());
+        copier.Copy(new HashSet<string> { "first" });
+
+        var unsupported = new HashSet<string>(StringComparer.InvariantCulture);
+        var error = Assert.Throws<NotSupportedException>(() => copier.Copy(unsupported));
+
+        Assert.Equal("$root.Comparer", GraphCopyFailure.Find(error)?.Path);
+    }
+
+    [Fact]
+    public void SharingRecordKeysInOnePolicyDoesNotBreakRemappingInAnother()
+    {
+        var node = new Node();
+        var key = new Endpoint(node);
+        var keys = new HashSet<Endpoint> { key };
+        node.Owner = keys;
+
+        var share = new GraphCopyPolicy(referenceRules:
+            [new("test.share", type => type == typeof(Endpoint), GraphReferenceStrategy.Share)]);
+        using (var scope = new PredictionObjectScope())
+        {
+            var sharedKeys = new PredictionGraphCopier(scope, share).Copy(keys);
+            Assert.True(sharedKeys.Contains(key));
+        }
+
+        var clone = new GraphCopyPolicy(
+            referenceFallback: GraphReferenceStrategy.Clone,
+            valueFallback: GraphValueAction.Fields);
+        using var cloneScope = new PredictionObjectScope();
+        var copy = new PredictionGraphCopier(cloneScope, clone).Copy(key);
+
+        Assert.NotSame(node, copy.Target);
+        Assert.True(cloneScope.GetClone(keys).Contains(new Endpoint(copy.Target)));
+    }
+
+    [Fact]
+    public void WritableRecordKeysRemainQueryableThroughTheirDeclaredBaseType()
+    {
+        var keys = new HashSet<MutableKey>
+        {
+            new MutableKey { Amount = 1 },
+            new TaggedKey("hit") { Amount = 2 }
+        };
+        var policy = new GraphCopyPolicy(
+            referenceFallback: GraphReferenceStrategy.Clone,
+            valueFallback: GraphValueAction.Fields);
+        using var scope = new PredictionObjectScope();
+
+        var copy = new PredictionGraphCopier(scope, policy).Copy(keys);
+
+        Assert.True(copy.Contains(new MutableKey { Amount = 1 }));
+        Assert.True(copy.Contains(new TaggedKey("hit") { Amount = 2 }));
+        Assert.False(copy.Contains(new TaggedKey("hit") { Amount = 1 }));
+    }
+
+    [Fact]
+    public void CustomEqualityRemainsQueryableThroughPolymorphicKeys()
+    {
+        var keys = new Dictionary<object, int>
+        {
+            [new DerivedAmountKey(new Node { Amount = 3 })] = 1,
+            [new ValueKey { Amount = 4 }] = 2
+        };
+        var policy = new GraphCopyPolicy(
+            referenceFallback: GraphReferenceStrategy.Clone,
+            valueFallback: GraphValueAction.Fields);
+        using var scope = new PredictionObjectScope();
+
+        var copy = new PredictionGraphCopier(scope, policy).Copy(keys);
+
+        Assert.Equal(1, copy[new DerivedAmountKey(new Node { Amount = 3 })]);
+        Assert.Equal(2, copy[new ValueKey { Amount = 4 }]);
+    }
+
+    [Fact]
+    public void RecordKeysPreserveEquivalentDelegatesAndDistinctClosuresAcrossBackReferences()
+    {
+        static Func<int> Reader(Node node) => () => node.Amount;
+
+        var node = new Node { Amount = 3 };
+        var first = new CallbackKey(Reader(node));
+        var equivalent = new CallbackKey((Func<int>)first.Read.Clone());
+        var other = new CallbackKey(Reader(node));
+        // The closure leads back to this dictionary before the delegate target is remapped.
+        var sources = new Dictionary<CallbackKey, int> { [first] = 1, [other] = 2 };
+        var callbacks = new HashSet<(Func<int>, object)> { (first.Read, node) };
+        node.Owner = new object[] { sources, callbacks };
+        using var scope = new PredictionObjectScope();
+        var policy = new GraphCopyPolicy(
+            referenceFallback: GraphReferenceStrategy.Clone,
+            valueFallback: GraphValueAction.Fields);
+        var copier = new PredictionGraphCopier(scope, policy);
+
+        var copy = copier.Copy(first);
+        var lookup = copier.Copy(equivalent);
+        var copiedSources = scope.GetClone(sources);
+        scope.GetClone(node).Amount = 9;
+
+        Assert.Equal(1, copiedSources[lookup]);
+        Assert.True(scope.GetClone(callbacks).Contains((lookup.Read, scope.GetClone(node))));
+        Assert.Equal(2, copiedSources[scope.GetClone(other)]);
+        Assert.False(copiedSources.ContainsKey(first));
+        Assert.Equal(9, copy.Read());
+        Assert.Equal(3, first.Read());
+    }
+
+    [Fact]
+    public void CoordinatesAndCoordinatePairsRemainQueryableByValue()
+    {
+        var start = new MapCoord(1, 2);
+        var end = new MapCoord(3, 4);
+        var source = new Dictionary<MapCoord, HashSet<(MapCoord, MapCoord)>> { [start] = [(start, end)] };
+        using var scope = new PredictionObjectScope();
+        var policy = new GraphCopyPolicy(valueFallback: GraphValueAction.Fields);
+
+        var copy = new PredictionGraphCopier(scope, policy).Copy(source);
+
+        Assert.True(copy[start].Remove((start, end)));
+        Assert.True(source[start].Contains((start, end)));
+    }
+
+    [Fact]
+    public void RecordAndTupleKeysUseTheMappedIdentityAcrossBackReferences()
+    {
+        var node = new Node { Amount = 7 };
+        var keys = new HashSet<HitKey> { new((node, "hit"), 1), new((null, "miss"), 2) };
+        node.Owner = keys;
+        using var scope = new PredictionObjectScope();
+        var policy = new GraphCopyPolicy(
+            referenceFallback: GraphReferenceStrategy.Clone,
+            valueFallback: GraphValueAction.Fields);
+
+        var copy = new PredictionGraphCopier(scope, policy).Copy(node);
+        var copiedKeys = scope.GetClone(keys);
+
+        copy.Amount++;
+        Assert.True(copiedKeys.Contains(new((copy, "hit"), 1)));
+        Assert.False(copiedKeys.Contains(new((node, "hit"), 1)));
+        Assert.True(copiedKeys.Contains(new((null, "miss"), 2)));
+    }
+
+    [Fact]
+    public void TupleWithInterfaceMemberWaitsForRecordRemapping()
+    {
+        var node = new Node();
+        var key = new Endpoint(node);
+        var keys = new HashSet<(ITarget, int)> { (key, 1) };
+        node.Owner = keys;
+        var policy = new GraphCopyPolicy(
+            referenceFallback: GraphReferenceStrategy.Clone,
+            valueFallback: GraphValueAction.Fields);
+        using var scope = new PredictionObjectScope();
+
+        new PredictionGraphCopier(scope, policy).Copy(key);
+
+        Assert.True(scope.GetClone(keys).Contains((new Endpoint(scope.GetClone(node)), 1)));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SetRejectsElementsMadeEqualByFieldReset(bool deferred)
+    {
+        object keys = deferred
+            ? new HashSet<ValueKey> { new() { Amount = 1 }, new() { Amount = 2 } }
+            : new HashSet<PlainValue> { new() { Number = 1 }, new() { Number = 2 } };
+        using var scope = new PredictionObjectScope();
+        var policy = new GraphCopyPolicy(
+            fieldRules: [new("test.reset", field => field.FieldType == typeof(int), GraphFieldAction.Reset)],
+            referenceFallback: GraphReferenceStrategy.Clone,
+            valueFallback: GraphValueAction.Fields);
+        var copier = new PredictionGraphCopier(scope, policy);
+
+        var error = Assert.Throws<InvalidOperationException>(() => copier.Copy(keys));
+
+        Assert.Equal("$root[1]", GraphCopyFailure.Find(error)?.Path);
+        Assert.Throws<ObjectDisposedException>(() => scope.GetClone(keys));
+    }
+
+    [Fact]
     public void IdentityComparerKeepsMutableValueKeysQueryableAfterCopy()
     {
         var key = new ValueKey { Amount = 3 };
@@ -336,6 +610,38 @@ public sealed class ObjectGraphCollectionTests
     }
 
     private struct PlainValue { public int Number; }
+
+    private sealed record Endpoint(Node Target) : ITarget;
+    private sealed record RouteKey(Endpoint Endpoint, MapCoord Position);
+
+    private interface ITarget { }
+
+    private record MutableKey
+    {
+        public int Amount { get; set; }
+    }
+
+    private sealed record TaggedKey(string Tag) : MutableKey;
+
+    private record BaseAmountKey(Node Target)
+    {
+        public virtual bool Equals(BaseAmountKey? other) => other is not null && Target.Amount == other.Target.Amount;
+
+        public override int GetHashCode() => Target.Amount;
+    }
+
+    private sealed record DerivedAmountKey(Node Target) : BaseAmountKey(Target);
+
+    private sealed record CallbackKey(Func<int> Read);
+
+    private readonly record struct FallibleKey(int Id)
+    {
+        public static bool FailOnHash;
+
+        public override int GetHashCode() => FailOnHash && Id == 2 ? throw new InvalidOperationException() : Id;
+    }
+
+    private readonly record struct HitKey((Node? Target, string Kind) Hit, int Index);
 
     private sealed class ValueKey
     {

@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using RandomForeseer.Utils;
@@ -9,8 +8,6 @@ namespace RandomForeseer.ObjectGraph.Metadata;
 /// <remarks>Never calls getters. Polymorphic field storage remains unproven.</remarks>
 internal static partial class GraphTypeTraits
 {
-    private static readonly ConcurrentDictionary<(Type Declared, Type Runtime), bool> IdentityKeyTypes = new();
-
     private static readonly HashSet<Type> OpaqueTypes =
     [
         typeof(nint), typeof(nuint),
@@ -89,20 +86,11 @@ internal static partial class GraphTypeTraits
         return false;
     }
 
-    public static bool HasIdentityEquality(Type declaredType, Type runtimeType)
-    {
-        if (IdentityKeyTypes.TryGetValue((declaredType, runtimeType), out var result))
-        {
-            return result;
-        }
-
-        result = runtimeType.IsClass &&
-                 !typeof(IEquatable<>).MakeGenericType(declaredType).IsAssignableFrom(declaredType) &&
-                 runtimeType.GetMethod(nameof(object.Equals), [typeof(object)])!.DeclaringType == typeof(object) &&
-                 runtimeType.GetMethod(nameof(object.GetHashCode), Type.EmptyTypes)!.DeclaringType == typeof(object);
-        IdentityKeyTypes.TryAdd((declaredType, runtimeType), result);
-        return result;
-    }
+    public static bool HasIdentityEquality(Type type) =>
+        type.IsClass &&
+        !typeof(IEquatable<>).MakeGenericType(type).IsAssignableFrom(type) &&
+        type.GetMethod(nameof(object.Equals), [typeof(object)])!.DeclaringType == typeof(object) &&
+        type.GetMethod(nameof(object.GetHashCode), Type.EmptyTypes)!.DeclaringType == typeof(object);
 
     /// <summary>Shares CLR metadata identities without traversing runtime caches, handles or loader state.</summary>
     public static bool IsRuntimeMetadata(Type type)

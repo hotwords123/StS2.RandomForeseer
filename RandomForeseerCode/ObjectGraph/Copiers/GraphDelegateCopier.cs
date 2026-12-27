@@ -13,7 +13,8 @@ internal sealed class GraphDelegateCopier : IGraphReferenceCopier
 
     private static readonly PopulateDelegate Populator = SelectPopulator();
 
-    public static GraphDelegateCopier Instance { get; } = new();
+    public static GraphReferenceStrategy Strategy { get; } =
+        GraphReferenceStrategy.Choose(Select, new GraphDelegateCopier());
 
     public object Allocate(object source) => ((Delegate)source).Clone();
 
@@ -58,7 +59,7 @@ internal sealed class GraphDelegateCopier : IGraphReferenceCopier
     }
 
     /// <summary>Shares a delegate when every invocation target is null or selected for sharing by the same copier.</summary>
-    public static GraphReferenceAction Select(GraphReferenceSelection selection)
+    private static GraphReferenceAction Select(GraphReferenceSelection selection)
     {
         return selection.GetSource<Delegate>().GetInvocationList().All(callback =>
             callback.Target is not { } target || selection.GetReferenceAction(target) == GraphReferenceAction.Share)

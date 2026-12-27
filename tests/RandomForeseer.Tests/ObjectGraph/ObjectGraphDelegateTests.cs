@@ -8,6 +8,7 @@ namespace RandomForeseer.Tests.ObjectGraph;
 /// <remarks>
 /// Exercises normal lambdas, instance methods, multicast order and boxed receivers. Invoking copied callbacks
 /// must affect copied targets, including closure cycles and targets also reachable through ordinary graph edges.
+/// Delegate keys must remain queryable by equivalent bindings in the original invocation order.
 /// </remarks>
 public sealed class ObjectGraphDelegateTests
 {
@@ -89,6 +90,27 @@ public sealed class ObjectGraphDelegateTests
         Assert.Equal(112, copiedReceiver.Number);
         Assert.Equal(0, receiver.Number);
         before.AssertUnchanged();
+    }
+
+    [Fact]
+    public void DelegateKeysMatchReboundMethodsAndOrderedInvocationLists()
+    {
+        var receiver = new MutableReceiver();
+        Action first = receiver.AppendOne;
+        Action shared = NoOp;
+        var keys = new HashSet<Action> { first, shared, first + shared };
+        using var scope = new PredictionObjectScope();
+        var policy = new GraphCopyPolicy(referenceFallback: GraphReferenceStrategy.Clone);
+
+        var copy = new PredictionGraphCopier(scope, policy).Copy(keys);
+        var copiedReceiver = scope.GetClone(receiver);
+        Action rebound = copiedReceiver.AppendOne;
+
+        Assert.Equal(0, copiedReceiver.Number);
+        Assert.True(copy.Remove(rebound));
+        Assert.True(copy.Remove(shared));
+        Assert.False(copy.Remove(shared + rebound));
+        Assert.True(copy.Remove(rebound + shared));
     }
 
     [Fact]

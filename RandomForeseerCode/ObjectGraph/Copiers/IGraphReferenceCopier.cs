@@ -20,9 +20,8 @@ internal interface IGraphReferenceCopier
     /// </summary>
     /// <remarks>
     /// Keep the destination identity. Recursive results may still be unfinished; do not run business methods on them.
-    /// Hash adapters must establish indexes here and require stable key hash/equality even for unfinished cycle results.
-    /// Use copier.CopyChild for synchronous DFS recursion; copier.Copy is reserved for roots.
-    /// The copier's path describes the current DFS position; capture diagnostics before leaving a path scope.
+    /// Copy children synchronously with copier.CopyChild. Dictionary and set adapters may defer insertion
+    /// until the current root's fields are complete. Key equality must be independent of pending entries.
     /// </remarks>
     void Populate(object source, object clone, PredictionGraphCopier copier);
 }

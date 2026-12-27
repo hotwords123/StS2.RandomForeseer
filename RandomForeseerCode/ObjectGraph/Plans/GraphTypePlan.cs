@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using RandomForeseer.ObjectGraph.Metadata;
 using RandomForeseer.ObjectGraph.Policies;
 
@@ -20,6 +21,8 @@ internal abstract class GraphTypePlan(Type type, GraphCopyPolicy policy)
     public IReadOnlyList<GraphFieldPlan> Fields => field ??= BuildFields();
 
     internal abstract bool UseShallowCopy { get; }
+
+    internal abstract bool IsReferenceFree { get; }
 
     private IReadOnlyList<GraphFieldPlan> BuildFields()
     {
@@ -76,6 +79,8 @@ internal sealed class GraphTypePlan<T>(GraphCopyPolicy policy)
 
     /// <summary>Whether copying this storage can be omitted under the current policy.</summary>
     internal override bool UseShallowCopy => _useShallowCopy ??= CanUseShallowCopy();
+
+    internal override bool IsReferenceFree => !RuntimeHelpers.IsReferenceOrContainsReferences<T>();
 
     private bool CanUseShallowCopy()
     {

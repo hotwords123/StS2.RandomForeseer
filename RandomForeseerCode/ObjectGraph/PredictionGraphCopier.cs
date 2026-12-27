@@ -12,11 +12,12 @@ namespace RandomForeseer.ObjectGraph;
 ///
 /// Traversal is synchronous, single-threaded DFS. Handlers recurse through CopyChild and must not retain
 /// the copier. Recursive results may still be incomplete. Store them without inspecting business state
-/// or publishing them. Diagnostic paths describe only the current DFS position.
+/// or publishing them. Dictionaries and sets may have pending entries until traversal of each root finishes.
 /// </remarks>
 internal sealed class PredictionGraphCopier
 {
     private readonly List<PathSegment> _segments = [];
+    private List<(PathSegment[] Path, Action Insert)>? _pendingCollections;
 
     internal PredictionObjectScope Scope { get; }
     internal GraphCopyPolicy Policy { get; }
@@ -36,7 +37,7 @@ internal sealed class PredictionGraphCopier
         Context = context;
     }
 
-    /// <summary>Formats the current DFS path only when requested, normally when constructing an exception.</summary>
+    /// <summary>Formats the current copy or insertion path on demand.</summary>
     public string GetPath()
     {
         if (_segments.Count == 0)
@@ -77,7 +78,19 @@ internal sealed class PredictionGraphCopier
         _segments.Add(new PathSegment(Edge: path));
         try
         {
-            return CopyChild(source);
+            var result = CopyChild(source);
+            // Keys reached through cycles can still point at originals until their enclosing Populate returns.
+            if (_pendingCollections != null)
+            {
+                foreach (var (collectionPath, insert) in _pendingCollections)
+                {
+                    _segments.Clear();
+                    _segments.AddRange(collectionPath);
+                    insert();
+                }
+            }
+
+            return result;
         }
         catch (Exception exception) when (CaptureFailureBeforeUnwind(exception))
         {
@@ -86,15 +99,32 @@ internal sealed class PredictionGraphCopier
         }
         finally
         {
+            _pendingCollections?.Clear();
             _segments.Clear();
         }
+    }
+
+    /// <summary>Inserts the copied entries at their original indices after this root's field writes.</summary>
+    internal void DeferInsertions<TCollection, TEntry>(
+        TCollection destination,
+        TEntry[] entries,
+        Action<TCollection, TEntry> insert)
+    {
+        (_pendingCollections ??= []).Add(([.. _segments], () =>
+        {
+            for (var i = 0; i < entries.Length; i++)
+            {
+                using var path = EnterIndex(i);
+                insert(destination, entries[i]);
+            }
+        }));
     }
 
     /// <summary>Copies a recursive value by its declared type within an active population phase.</summary>
     /// <returns>The copied value or a reference explicitly shared by policy.</returns>
     /// <remarks>
     /// Nullable storage is transparent: empty values pass through, present values recurse by their underlying declared type.
-    /// If cycles are present, the result may be an object that is still being populated.
+    /// Recursive results may have unfinished fields or pending dictionary and set entries.
     /// </remarks>
     public T CopyChild<T>(T source)
     {

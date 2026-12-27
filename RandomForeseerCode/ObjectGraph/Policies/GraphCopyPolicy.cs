@@ -18,7 +18,6 @@ internal sealed class GraphCopyPolicy
     private readonly GraphReferenceRule[] _references;
     private readonly GraphValueRule[] _values;
     private readonly GraphFieldRule[] _fields;
-    private readonly GraphKeyRule[] _keys;
 
     private readonly GraphRuleMatch<GraphReferenceStrategy> _referenceFallback;
     private readonly GraphRuleMatch<GraphValueAction> _valueFallback;
@@ -30,14 +29,12 @@ internal sealed class GraphCopyPolicy
         IEnumerable<GraphReferenceRule>? referenceRules = null,
         IEnumerable<GraphValueRule>? valueRules = null,
         IEnumerable<GraphFieldRule>? fieldRules = null,
-        IEnumerable<GraphKeyRule>? keyRules = null,
         GraphReferenceStrategy? referenceFallback = null,
         GraphValueAction valueFallback = GraphValueAction.Reject)
     {
         _references = [.. referenceRules ?? [], .. CommonGraphRules.References];
         _values = [.. valueRules ?? [], .. CommonGraphRules.Values];
         _fields = [.. fieldRules ?? [], .. CommonGraphRules.Fields];
-        _keys = [.. keyRules ?? [], .. CommonGraphRules.Keys];
         _referenceFallback = new("reference.fallback", referenceFallback ?? GraphReferenceStrategy.Reject);
         _valueFallback = new("value.fallback", valueFallback);
     }
@@ -111,18 +108,5 @@ internal sealed class GraphCopyPolicy
         }
 
         return new("field.copy", GraphFieldAction.Copy);
-    }
-
-    public bool IsSupportedKeyType(Type declaredType, Type runtimeType)
-    {
-        foreach (var rule in _keys)
-        {
-            if (rule.Match(declaredType, runtimeType) is { } allowed)
-            {
-                return allowed;
-            }
-        }
-
-        return false;
     }
 }
