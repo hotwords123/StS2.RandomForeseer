@@ -3,6 +3,7 @@
 
 import argparse
 import shutil
+import subprocess
 from copy import deepcopy
 from pathlib import Path
 
@@ -25,6 +26,14 @@ from release_tools.common import (
 )
 
 Package = tuple[Manifest, Path]
+
+
+def check_uploader(uploader: str) -> None:
+    # Older versions can make an existing item private on --full when visibility is omitted.
+    banner = run(uploader, "--version", capture=True).stdout.strip()
+    name, _, version = banner.partition(" ")
+    if name != "STS2-WorkshopUploader.Cli" or Version(version) < Version("0.2.3"):
+        raise ValueError(f"Set uploaderPath to STS2-WorkshopUploader.Cli v0.2.3 or newer. Found: {banner}")
 
 
 def select_packages(
@@ -57,7 +66,9 @@ def select_packages(
     )
 
 
-def change_note(root: Path, branch_name: str, manifests: dict[str, Manifest], mapping: dict[str, str]) -> str:
+def change_note(
+    root: Path, uploader: str, branch_name: str, manifests: dict[str, Manifest], mapping: dict[str, str]
+) -> str:
     targets = [branch_name] if branch_name != "both" else ["public", "public-beta"]
     sections = []
     for name in targets:
@@ -68,14 +79,25 @@ def change_note(root: Path, branch_name: str, manifests: dict[str, Manifest], ma
             )
         heading = f"## {name} — v{version}" if branch_name == "both" else f"## v{version}"
         sections.append(f"{heading}\n\n{notes(root, version)}")
-    return "\n\n".join(sections)
+
+    # Both branches share one Steam change note and one byte limit. Keep CLI warnings on stderr.
+    result = subprocess.run(
+        [uploader, "md2bb", "--max-utf8-bytes", "6000"],
+        input="\n\n".join(sections),
+        stdout=subprocess.PIPE,
+        encoding="utf-8",
+        cwd=root,
+        check=False,
+    )
+    if result.returncode:
+        raise RuntimeError(f"Workshop change note conversion failed ({result.returncode}).")
+    note = result.stdout.strip()
+    if not note:
+        raise ValueError("Workshop change note conversion returned empty BBCode.")
+    return note
 
 
-def prepare(
-    root: Path, args: argparse.Namespace, config: dict[str, Branch], workspace: Path, packages_root: Path
-) -> None:
-    selected, mapping, manifests = select_packages(root, config, packages_root)
-    note = change_note(root, args.branch, manifests, mapping)
+def prepare(root: Path, workspace: Path, selected: list[Package], note: str, *, dry_run: bool) -> None:
     source = root / "workshop"
     metadata = read_json(source / "workshop.json")
     metadata["changeNote"] = note
@@ -88,8 +110,7 @@ def prepare(
             source / filename
         ).rstrip("\r\n")
     image = source / "image.png"
-    print(f"Change notes: {args.branch}; versions: {', '.join(item[0]['version'] for item in selected)}")
-    if args.dry_run:
+    if dry_run:
         print(f"Workspace: {workspace}\n{note}")
         return
 
@@ -139,15 +160,15 @@ def prepare(
             if (package / filename).is_file():
                 shutil.copy2(package / filename, destination / filename)
         variants.append(
-            dict(
-                modVersion=manifest["version"],
-                minGameVersion=manifest["min_game_version"],
-                directory=relative,
-                dependencies=manifest.get("dependencies", []),
-            )
+            {
+                "modVersion": manifest["version"],
+                "minGameVersion": manifest["min_game_version"],
+                "directory": relative,
+                "dependencies": manifest.get("dependencies", []),
+            }
         )
 
-    write_json(content / "mod-variants.manifest", dict(schema=1, variants=variants))
+    write_json(content / "mod-variants.manifest", {"schema": 1, "variants": variants})
     write_json(workspace / "workshop.json", metadata)
     shutil.copy2(image, workspace / "image.png")
     print(f"Workshop workspace prepared: {workspace}")
@@ -161,7 +182,9 @@ def main() -> None:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--prepare-only", action="store_true")
     mode.add_argument("--skip-prepare", action="store_true")
-    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="Preview notes, or validate the upload with --skip-prepare."
+    )
     args = parser.parse_args()
     if args.status and (args.prepare_only or args.skip_prepare or args.dry_run):
         parser.error("--prepare-only, --skip-prepare and --dry-run require --branch")
@@ -173,15 +196,21 @@ def main() -> None:
 
     workspace = artifact_child(root, local["workspaceDir"])
     uploader = str(root / local["uploaderPath"])
+    check_uploader(uploader)
+    target = ["-w", str(workspace), "-i", str(local["itemId"])]
     if args.status:
-        result = run(uploader, "status", "-w", str(workspace), cwd=root, check=False)
+        result = run(uploader, "status", *target, cwd=root, check=False)
         raise SystemExit(result.returncode)
 
     config = branches(root)
-    packages_root = (root / local["packagesRoot"]).resolve()
-
     if not args.skip_prepare:
-        prepare(root, args, config, workspace, packages_root)
+        packages_root = (root / local["packagesRoot"]).resolve()
+        selected, mapping, manifests = select_packages(root, config, packages_root)
+        note = change_note(root, uploader, args.branch, manifests, mapping)
+        print(f"Change notes: {args.branch}; versions: {', '.join(item[0]['version'] for item in selected)}")
+        prepare(root, workspace, selected, note, dry_run=args.dry_run)
+        if args.prepare_only or args.dry_run:
+            return
     else:
         manifests = {name: source_manifest(root, branch) for name, branch in config.items()}
         variants = read_json(workspace / "content/mod-variants.manifest")["variants"]
@@ -192,15 +221,18 @@ def main() -> None:
             )["modVersion"]
             for name, branch in config.items()
         }
-        expected = change_note(root, args.branch, manifests, mapping)
+        expected = change_note(root, uploader, args.branch, manifests, mapping)
         if read_json(workspace / "workshop.json")["changeNote"] != expected:
-            raise ValueError("Prepared notes do not match --branch; prepare and review the workspace again.")
-        print(f"Using reviewed workspace: {workspace}")
+            raise ValueError(
+                f"Prepared changeNote differs from the expected BBCode for {args.branch}. "
+                f"Run with --branch {args.branch} --prepare-only and review the workspace again."
+            )
+        print(f"Using reviewed workspace: {workspace}", flush=True)
 
-    if args.prepare_only or args.dry_run:
-        return
-
-    run(uploader, "upload", "-w", str(workspace), "-i", str(local["itemId"]), cwd=root)
+    upload = [uploader, "upload", *target, "--full"]
+    if args.dry_run:
+        upload.append("--dry-run")
+    run(*upload, cwd=root)
 
 
 if __name__ == "__main__":

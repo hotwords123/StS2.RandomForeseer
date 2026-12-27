@@ -17,18 +17,23 @@ Update this configuration when the active game branches change.
 
 Configure local game paths and Godot in `local.props`. Archived game assemblies belong under
 `Sts2ApiSignatureRoot/vX.Y.Z/data_sts2_windows_x86_64`. Builds require assemblies matching the configured
-game version. GitHub publishing requires an authenticated `gh`; Workshop publishing requires Steam
-to be online and the official uploader to be available.
+game version. GitHub publishing requires an authenticated `gh`.
 
-Workshop titles, descriptions, and image are under `workshop/`. Local settings belong in the ignored
-`workshop/config.local.json`, overriding the example `config.json`:
+Workshop preparation, upload and review queries use BAKAOLC's
+[STS2-WorkshopUploader.Cli](https://github.com/BAKAOLC/STS2-WorkshopUploaderMod#companion-cli-sts2-workshopuploadercli)
+and the .NET 9 runtime. Use [v0.2.3](https://github.com/BAKAOLC/STS2-WorkshopUploaderMod/commit/a918a7895ba25db0f1edf46ad1d4b50d1e96f392)
+or newer. The script checks `--version` because older builds can make an existing item private
+during a full update. Only live uploads require Steam running and signed in.
 
-- `uploaderPath`: uploader executable.
-- `itemId`: existing Workshop item ID.
-- `workspaceDir`: prepared upload directory below `artifacts/`.
-- `packagesRoot`: retained version packages.
+Point `uploaderPath` at `cli/STS2-WorkshopUploader.Cli.exe` in the installed uploader mod, or copy
+the whole mod directory to the default `tools/STS2-WorkshopUploader/`. Keep the companion
+`STS2-WorkshopUploader.dll` alongside the `cli/` directory. If Steamworks discovery fails, set
+`STS2_DATA_DIR` to the game data directory containing `Steamworks.NET.dll`.
 
-Relative paths are resolved from main.
+Workshop titles, descriptions, and image are under `workshop/`. The ignored `workshop/config.local.json`
+overrides `workshop/config.json`. Remove or replace any old `uploaderPath` override. Set `itemId` to
+the existing Workshop item, `workspaceDir` to the upload directory below `artifacts/`, and
+`packagesRoot` to the retained version packages. Relative paths resolve from the main worktree.
 
 ## Prepare a release
 
@@ -76,25 +81,47 @@ existing package. Version packages are immutable; an existing published version 
 
 ## Publish a Workshop update
 
+Workshop includes the highest compatible retained package for each active game version.
+`--branch` selects the update notes. Keep the corresponding packages and `-notes.md` release
+artifacts available through upload. Check the previous upload's review status before preparing
+again, since preparation replaces the workspace and its saved upload hash.
+
 ```powershell
+uv run scripts/workshop.py --branch public --dry-run
 uv run scripts/workshop.py --branch public --prepare-only
-# Review artifacts/workshop/workshop.json and content/.
+uv run scripts/workshop.py --branch public --skip-prepare --dry-run
+```
+
+The first command previews package selection and BBCode without writing the workspace.
+`--prepare-only` builds the workspace. Inspect the following before publishing.
+
+- In `artifacts/workshop/workshop.json`, check both localized titles and descriptions, tags,
+  dependencies and `changeNote`. Descriptions are already BBCode and are copied directly.
+  The script combines the selected Markdown notes and runs `md2bb --max-utf8-bytes 6000` once
+  on the whole update. If the CLI warns about truncation, check which changes made it into the note.
+- Check `image.png`, the loader in `content/`, and the versions in `content/mod-variants.manifest`
+  against the packages in `content/lib/`.
+- The last command runs the CLI's `upload --full --dry-run` on that workspace without contacting Steam.
+  Verify the item ID, `Full` mode, two localizations, preview, dependencies and final note.
+  With `visibility` omitted, the preview should show `<unchanged>`.
+
+Publish the reviewed workspace with the same branch.
+
+```powershell
 uv run scripts/workshop.py --branch public --skip-prepare
 ```
 
-Omit `--prepare-only` to prepare and upload together. `--dry-run` previews the package selections and notes.
-`--skip-prepare` uploads the reviewed workspace; its notes must match the explicit branch.
-
-Workshop includes the highest compatible retained package for each active game version.
-`--branch` selects the update notes, while both game branches participate in package selection.
-Notes come from the corresponding release artifacts and contain the release changes without the
-GitHub-only branch notice. Keep the relevant packages and notes available before preparing an upload.
+`--skip-prepare` recomputes the BBCode and rejects a mismatch before preview or upload. If the
+workspace still contains Markdown notes, prepare and review it again. The script passes
+`upload -w <workspace> -i <itemId> --full` to sync content and listing metadata together.
+Running with just `--branch public` prepares and uploads immediately.
 
 For a feature released on both branches:
 
 1. Commit the implementation on main and backport it to the compatibility source branch.
 2. Prepare and publish each branch's release.
-3. Prepare Workshop with `--branch both --prepare-only` and review both versions' notes.
+3. Prepare with `--branch both --prepare-only` and preview with `--branch both --skip-prepare --dry-run`.
+   Check that both versions' notes fit the shared byte limit.
 4. Upload once with `--branch both --skip-prepare`.
 
 See [Workshop variant distribution](../docs/workshop-variant-distribution.md) for package structure
@@ -106,10 +133,10 @@ and runtime version selection.
 uv run scripts/workshop.py --status
 ```
 
-The script uses the configured uploader and workspace. The uploader reads the Workshop item ID from
-`mod_id.txt` and the last uploaded content hash from `uploaded_content.txt`. Check before preparing
-another package, since preparation rebuilds the workspace. For uploads made with an older uploader,
-the query uses the current `content/` files if the saved hash is missing.
+The script calls `status -w <workspace> -i <itemId>` with the configured item ID. The CLI queries
+MegaCrit using the last uploaded content hash from `uploaded_content.txt`. If the hash is missing,
+it hashes the current `content/` files, which must match the upload you want to check.
 
-For a valid query, the exit code is `0` for approved, `2` for waiting, `3` for not approved,
+The script returns the CLI exit code. Expect `0` for approved, `1` for a local or argument error,
+`2` for waiting, `3` for not approved,
 `4` for an upload the service has not seen, or `5` if the service or its answer is unavailable.
