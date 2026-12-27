@@ -44,8 +44,12 @@ internal static class RunPredictionProjector
                     AddTransformChoices(tips, transforms.Choices, source);
                     break;
 
+                case DeckCardChoicesGenerated { Screen: DeckCardChoiceScreen.SimpleGrid } grid:
+                    tips.AddRange(grid.Cards.Select(card => PredictionHoverTipFactory.Card(card, source: source)));
+                    break;
+
                 case DeckCardChoicesGenerated choices:
-                    var kind = choices.ChooseWholeGroup
+                    var kind = choices.Screen == DeckCardChoiceScreen.ChooseABundle
                         ? PredictionCardBundleKind.ScrollBoxes
                         : PredictionCardBundleKind.Regular;
                     tips.AddRange(choices.Groups.ToPredictionCardBundleHoverTips(kind, source));

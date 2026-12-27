@@ -97,7 +97,7 @@ internal static class RelicPickupPrediction
                 GlassEye => [.. PredictGlassEyeBundles(context).ToPredictionCardBundleHoverTips()],
                 SandCastle when IsSingleplayerUnfairPredictionAllowed() =>
                     [.. PredictSandCastle(player, relic.DynamicVars.Cards.IntValue).ToPredictionHoverTips()],
-                SeaGlass seaGlass => [.. PredictSeaGlassBundles(context, seaGlass).ToPredictionCardBundleHoverTips()],
+                SeaGlass seaGlass => [.. PredictSeaGlassCards(context, seaGlass).ToPredictionHoverTips()],
 
                 // Tezcatara
                 ToyBox =>
@@ -259,18 +259,17 @@ internal static class RelicPickupPrediction
             .ToList();
     }
 
-    private static IReadOnlyList<IReadOnlyList<CardModel>> PredictSeaGlassBundles(RunPredictionContext context, SeaGlass seaGlass)
+    private static IReadOnlyList<CardModel> PredictSeaGlassCards(RunPredictionContext context, SeaGlass seaGlass)
     {
-        if (seaGlass.CharacterId == null)
+        if (seaGlass.Character is not { } character)
         {
             return [];
         }
 
-        var character = ModelDb.GetById<CharacterModel>(seaGlass.CharacterId);
         var cardCount = seaGlass.DynamicVars.Cards.IntValue / 3;
 
         return new[] { CardRarity.Common, CardRarity.Uncommon, CardRarity.Rare }
-            .Select(rarity =>
+            .SelectMany(rarity =>
             {
                 var options = CardCreationOptions
                     .ForNonCombatWithUniformOdds([character.CardPool], card => card.Rarity == rarity)

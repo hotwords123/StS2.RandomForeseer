@@ -588,17 +588,16 @@ internal static class AfterObtainedMirrors
     {
         var pool = (relic.Character ?? ModelDb.Character<Ironclad>()).CardPool;
         var count = relic.DynamicVars.Cards.IntValue / 3;
-        List<IReadOnlyList<CardCreationResult>> groups = [];
+        List<CardCreationResult> cards = [];
         foreach (var rarity in new[] { CardRarity.Common, CardRarity.Uncommon, CardRarity.Rare })
         {
             var options = CardCreationOptions.ForNonCombatWithUniformOdds([pool], card => card.Rarity == rarity)
                 .WithFlags(CardCreationFlags.NoRarityModification | CardCreationFlags.NoCardPoolModifications);
-            groups.Add(CardFactoryMirrors.CreateForReward(context, relic.Owner, count, options));
+            cards.AddRange(CardFactoryMirrors.CreateForReward(context, relic.Owner, count, options));
         }
 
-        // The grid allows individual picks from all three groups.
-        var prefs = new CardSelectorPrefs(new LocString("", ""), 0, groups.Sum(group => group.Count));
-        CardSelectCmdMirrors.FromSimpleGridForRewards(context, groups, prefs);
+        var prefs = new CardSelectorPrefs(new LocString("", ""), 0, cards.Count);
+        CardSelectCmdMirrors.FromSimpleGridForRewards(context, cards, prefs);
     }
 
     private static void HandleSmallCapsule(SmallCapsule relic, RunContext context)

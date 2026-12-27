@@ -143,7 +143,7 @@ internal static class RuntimeEventOptionPrediction
         CardCreationOptions options)
     {
         var cards = CardFactoryMirrors.CreateForReward(context, eventModel.Owner!, count, options);
-        CardSelectCmdMirrors.FromSimpleGridForRewards(context, [cards], prefs);
+        CardSelectCmdMirrors.FromSimpleGridForRewards(context, cards, prefs);
     }
 
     private static void Rip(RunContext context, BrainLeech leech, EventOption _)

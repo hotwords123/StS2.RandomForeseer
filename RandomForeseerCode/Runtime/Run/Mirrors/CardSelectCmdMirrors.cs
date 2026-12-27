@@ -13,28 +13,27 @@ internal static class CardSelectCmdMirrors
     {
         if (cards.Count > 0)
         {
-            RecordChoices(context, new DeckCardChoicesGenerated(cards));
+            RecordChoices(context, DeckCardChoiceScreen.ChooseACard, [cards]);
         }
     }
 
     /// <summary>Mirrors <see cref="CardSelectCmd.FromSimpleGridForRewards"/>.</summary>
     /// <remarks>
-    /// Groups preserve display order within a single grid. Returns only automatically selected cards.
+    /// Supply all cards in grid order. Returns only automatically selected cards.
     /// A manual choice leaves all candidates in history for the player to resolve.
     /// </remarks>
     public static IReadOnlyList<CardModel> FromSimpleGridForRewards(
         RunContext context,
-        IReadOnlyList<IReadOnlyList<CardCreationResult>> groups,
+        IReadOnlyList<CardCreationResult> cards,
         CardSelectorPrefs prefs)
     {
-        var count = groups.Sum(group => group.Count);
-        if (!OpensSelectionScreen(count, prefs))
+        var choices = cards.Select(result => result.Card).ToArray();
+        if (!OpensSelectionScreen(choices.Length, prefs))
         {
-            return [.. groups.SelectMany(group => group).Select(result => result.Card)];
+            return choices;
         }
 
-        var choices = groups.Select(group => group.Select(result => result.Card).ToArray()).ToArray();
-        RecordChoices(context, new DeckCardChoicesGenerated(choices));
+        RecordChoices(context, DeckCardChoiceScreen.SimpleGrid, [choices]);
         return [];
     }
 
@@ -43,7 +42,7 @@ internal static class CardSelectCmdMirrors
     {
         if (bundles.Count > 0)
         {
-            RecordChoices(context, new DeckCardChoicesGenerated(bundles, ChooseWholeGroup: true));
+            RecordChoices(context, DeckCardChoiceScreen.ChooseABundle, bundles);
         }
     }
 
@@ -115,9 +114,12 @@ internal static class CardSelectCmdMirrors
     private static bool OpensSelectionScreen(int candidateCount, CardSelectorPrefs prefs) =>
         candidateCount > 0 && (prefs.RequireManualConfirmation || candidateCount > prefs.MinSelect);
 
-    private static void RecordChoices(RunContext context, DeckCardChoicesGenerated choices)
+    private static void RecordChoices(
+        RunContext context,
+        DeckCardChoiceScreen screen,
+        IReadOnlyList<IReadOnlyList<CardModel>> groups)
     {
-        context.Record(choices);
+        context.Record(new DeckCardChoicesGenerated(screen, groups));
         context.Record(new PlayerDecisionPoint());
     }
 

@@ -77,15 +77,18 @@ internal sealed record DeckRemovalPending : RunPredictionEvent;
 
 internal sealed record DeckUpgradePending : RunPredictionEvent;
 
-/// <summary>Ordered candidates for the deck, selectable as individual cards or whole groups.</summary>
-internal sealed record DeckCardChoicesGenerated(
-    IReadOnlyList<IReadOnlyList<CardModel>> Groups,
-    bool ChooseWholeGroup = false) : RunPredictionEvent
+internal enum DeckCardChoiceScreen
 {
-    public DeckCardChoicesGenerated(IReadOnlyList<CardModel> cards) : this([cards])
-    {
-    }
+    ChooseACard,
+    SimpleGrid,
+    ChooseABundle
+}
 
+/// <summary>Ordered candidates on one selection screen. Only bundle choices have separate groups.</summary>
+internal sealed record DeckCardChoicesGenerated(
+    DeckCardChoiceScreen Screen,
+    IReadOnlyList<IReadOnlyList<CardModel>> Groups) : RunPredictionEvent
+{
     public IEnumerable<CardModel> Cards => Groups.SelectMany(group => group);
 }
 

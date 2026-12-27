@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### feat
+
+- 海玻璃的拾取预览现在会展开显示全部 15 张可选卡牌。<br>
+  The Sea Glass pickup preview now shows all 15 cards individually.
+
 ### fix
 
 - 修复了部分场景下以及启用部分模组时，局外预测可能失败或不完整的问题。<br>
