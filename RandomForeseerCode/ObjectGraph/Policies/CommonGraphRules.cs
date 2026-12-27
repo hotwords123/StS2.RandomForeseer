@@ -1,5 +1,7 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using MegaCrit.Sts2.Core.Animation;
+using MegaCrit.Sts2.Core.Bindings.MegaSpine;
 using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.GameActions;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -7,6 +9,7 @@ using MegaCrit.Sts2.Core.Models;
 using RandomForeseer.ObjectGraph.Copiers;
 using RandomForeseer.ObjectGraph.Metadata;
 using RandomForeseer.Utils;
+using STS2RitsuLib.Scaffolding.Visuals.StateMachine;
 
 namespace RandomForeseer.ObjectGraph.Policies;
 
@@ -44,12 +47,17 @@ internal static class CommonGraphRules
             field.DeclaringType!.GetEvent(field.Name, ReflectionFlags.AllInstance | BindingFlags.DeclaredOnly) != null,
         GraphFieldAction.Reset);
 
-    /// <summary>Treat model fields declared as IDisposable as external handles, leaving concrete types to their own rules.</summary>
+    /// <summary>
+    /// Treat disposable references on models as transient handles. Leave Godot fields to the
+    /// reference policy so snapshots can share visual resources by runtime type.
+    /// </summary>
     public static GraphFieldRule ResetModelDisposable { get; } = new(
         "field.model_disposable",
         field =>
-            field.FieldType == typeof(IDisposable) &&
-            typeof(AbstractModel).IsAssignableFrom(field.DeclaringType),
+            typeof(AbstractModel).IsAssignableFrom(field.DeclaringType) &&
+            !field.FieldType.IsValueType &&
+            typeof(IDisposable).IsAssignableFrom(field.FieldType) &&
+            !typeof(Godot.GodotObject).IsAssignableFrom(field.FieldType),
         GraphFieldAction.Reset);
 
     /// <summary>Resolves target sharing against the active copier's policy and context.</summary>
@@ -117,6 +125,15 @@ internal static class CommonGraphRules
     /// <summary>Omit Godot objects without traversing or disposing them.</summary>
     public static GraphReferenceRule ExcludeGodotObject { get; } =
         new("reference.godot_object", typeof(Godot.GodotObject).IsAssignableFrom, GraphReferenceStrategy.Exclude);
+
+    /// <summary>Omit animation controllers and native Spine bindings before reaching playback callbacks.</summary>
+    public static GraphReferenceRule ExcludeAnimationState { get; } = new(
+        "reference.animation_state",
+        type =>
+            typeof(MegaSpineBinding).IsAssignableFrom(type) ||
+            typeof(CreatureAnimator).IsAssignableFrom(type) ||
+            type == typeof(ModAnimStateMachine),
+        GraphReferenceStrategy.Exclude);
 
     /// <summary>Omit live commands, choice contexts, asynchronous work and locks.</summary>
     public static GraphReferenceRule ExcludeExecutionState { get; } = new(

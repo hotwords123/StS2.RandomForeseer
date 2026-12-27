@@ -36,6 +36,7 @@ internal static class ModelSnapshotCopier
                 GraphReferenceStrategy.Share),
             CommonGraphRules.ShareVisualResource,
             CommonGraphRules.ExcludeGodotObject,
+            CommonGraphRules.ExcludeAnimationState,
             CommonGraphRules.ExcludeExecutionState
         ],
         referenceFallback: GraphReferenceStrategy.Clone,

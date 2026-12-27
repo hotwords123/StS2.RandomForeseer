@@ -24,6 +24,7 @@ internal static class RuntimeGraphPolicy
         [
             CommonGraphRules.Models,
             CommonGraphRules.ExcludeGodotObject,
+            CommonGraphRules.ExcludeAnimationState,
             CommonGraphRules.ExcludeExecutionState,
             new("runtime.synchronizer", IsSynchronizer, GraphReferenceStrategy.Exclude),
             new(
