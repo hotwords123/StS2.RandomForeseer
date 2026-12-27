@@ -69,78 +69,46 @@ internal static class RuntimeEventOptionPrediction
     {
         var registry = new RuntimeEventPredictionRegistry();
 
-        registry.Register<BrainLeech>(
-            "BRAIN_LEECH.pages.INITIAL.options.SHARE_KNOWLEDGE",
-            static (context, leech, _) => GenerateChoices(
-                context,
-                leech,
-                leech.DynamicVars["FromCardChoiceCount"].IntValue,
-                new CardSelectorPrefs(new LocString("", ""), 1),
-                CardCreationOptions.ForNonCombatWithDefaultOdds([leech.Owner!.Character.CardPool])));
-        registry.Register<BrainLeech>("BRAIN_LEECH.pages.INITIAL.options.RIP", Rip);
+        registry.Register<BrainLeech>("BRAIN_LEECH.pages.INITIAL.options.SHARE_KNOWLEDGE", BrainLeechShareKnowledge);
+        registry.Register<BrainLeech>("BRAIN_LEECH.pages.INITIAL.options.RIP", BrainLeechRip);
 
         registry.Register<ColorfulPhilosophers>(
             static key => key.StartsWith(EventCardRewardOptions.PhilosopherPrefix, StringComparison.Ordinal),
-            OfferPhilosopherRewards);
+            ColorfulPhilosophersOfferRewards);
 
-        registry.Register<EndlessConveyor>(
-            "ENDLESS_CONVEYOR.pages.ALL.options.FRIED_EEL",
-            static (context, conveyor, _) => GenerateAndAddToDeck(
-                context,
-                conveyor,
-                CardCreationOptions.ForNonCombatWithDefaultOdds([ModelDb.CardPool<ColorlessCardPool>()])));
+        registry.Register<EndlessConveyor>("ENDLESS_CONVEYOR.pages.ALL.options.FRIED_EEL", EndlessConveyorFriedEel);
 
-        registry.Register<InfestedAutomaton>(
-            "INFESTED_AUTOMATON.pages.INITIAL.options.STUDY",
-            static (context, automaton, _) => GenerateAndAddToDeck(
-                context,
-                automaton,
-                CardCreationOptions.ForNonCombatWithDefaultOdds(
-                    [automaton.Owner!.Character.CardPool],
-                    card => card.Type == CardType.Power)));
+        registry.Register<InfestedAutomaton>("INFESTED_AUTOMATON.pages.INITIAL.options.STUDY", InfestedAutomatonStudy);
         registry.Register<InfestedAutomaton>(
             "INFESTED_AUTOMATON.pages.INITIAL.options.TOUCH_CORE",
-            static (context, automaton, _) => GenerateAndAddToDeck(
-                context,
-                automaton,
-                CardCreationOptions.ForNonCombatWithDefaultOdds(
-                        [automaton.Owner!.Character.CardPool],
-                        card => card.EnergyCost is { Canonical: 0, CostsX: false })
-                    .WithFlags(CardCreationFlags.NoCardPoolModifications)));
+            InfestedAutomatonTouchCore);
 
         registry.Register<LuminousChoir>("LUMINOUS_CHOIR.pages.INITIAL.options.OFFER_TRIBUTE", ObtainRandomRelic);
-        registry.Register<MuseumOfTorture>("MUSEUM_OF_TORTURE.pages.DISPLAY.options.TAKE", TakeRelic);
+
+        registry.Register<MuseumOfTorture>("MUSEUM_OF_TORTURE.pages.DISPLAY.options.TAKE", MuseumOfTortureTakeRelic);
 
         // Ranwid already captured the selected potion and relic in the OnChosen closures.
         // Skip all three payments while draws and pickups are independent of the gold spent,
         // the potion slot freed and the relic removed.
         registry.Register<RanwidTheElder>(RanwidTheElder._potionChoiceKey, ObtainRandomRelic);
         registry.Register<RanwidTheElder>("RANWID_THE_ELDER.pages.INITIAL.options.GOLD", ObtainRandomRelic);
-        registry.Register<RanwidTheElder>(
-            RanwidTheElder._relicChoiceKey,
-            static (context, ranwid, _) => ObtainRandomRelics(context, ranwid, 2));
+        registry.Register<RanwidTheElder>(RanwidTheElder._relicChoiceKey, RanwidTheElderGiveRelic);
 
-        registry.Register<RoomFullOfCheese>(
-            "ROOM_FULL_OF_CHEESE.pages.INITIAL.options.GORGE",
-            static (context, room, _) => GenerateChoices(
-                context,
-                room,
-                8,
-                new CardSelectorPrefs(new LocString("", ""), 2),
-                CardCreationOptions.ForNonCombatWithUniformOdds(
-                        [room.Owner!.Character.CardPool],
-                        card => card.Rarity == CardRarity.Common)
-                    .WithFlags(CardCreationFlags.NoRarityModification)));
+        registry.Register<RoomFullOfCheese>("ROOM_FULL_OF_CHEESE.pages.INITIAL.options.GORGE", RoomFullOfCheeseGorge);
 
         // PickFight leads straight to ContinueFight without rolling the event RNG.
         registry.Register<RoundTeaParty>("ROUND_TEA_PARTY.pages.INITIAL.options.PICK_FIGHT", ObtainRandomRelic);
         registry.Register<RoundTeaParty>("ROUND_TEA_PARTY.pages.PICK_FIGHT.options.CONTINUE_FIGHT", ObtainRandomRelic);
 
-        registry.Register<TheFutureOfPotions>("THE_FUTURE_OF_POTIONS.pages.INITIAL.options.POTION", Trade);
+        registry.Register<TheFutureOfPotions>(TheFutureOfPotions._choiceKey, TheFutureOfPotionsTrade);
+
         registry.Register<ThisOrThat>("THIS_OR_THAT.pages.INITIAL.options.ORNATE", ObtainRandomRelic);
-        registry.Register<TrashHeap>("TRASH_HEAP.pages.INITIAL.options.DIVE_IN", DiveIn);
-        registry.Register<Trial>("TRIAL.pages.MERCHANT.options.GUILTY", MerchantGuilty);
-        registry.Register<Trial>("TRIAL.pages.NONDESCRIPT.options.GUILTY", NondescriptGuilty);
+
+        registry.Register<TrashHeap>("TRASH_HEAP.pages.INITIAL.options.DIVE_IN", TrashHeapDiveIn);
+
+        registry.Register<Trial>("TRIAL.pages.MERCHANT.options.GUILTY", TrialMerchantGuilty);
+        registry.Register<Trial>("TRIAL.pages.NONDESCRIPT.options.GUILTY", TrialNondescriptGuilty);
+
         registry.Register<UnrestSite>("UNREST_SITE.pages.INITIAL.options.KILL", ObtainRandomRelic);
 
         registry.Register<WaterfallOfObviousSecrets>(
@@ -148,19 +116,203 @@ internal static class RuntimeEventOptionPrediction
             ObtainRandomRelic);
         registry.Register<WaterfallOfObviousSecrets>(
             "WATERFALL_OF_OBVIOUS_SECRETS.pages.ENTER.options.NEGOTIATE",
-            static (context, waterfall, _) => GenerateAndAddToDeck(
-                context,
-                waterfall,
-                new CardCreationOptions(
-                        [waterfall.Owner!.Character.CardPool],
-                        CardCreationSource.Other,
-                        CardRarityOddsType.Uniform,
-                        card => card.Rarity == CardRarity.Rare)
-                    .WithFlags(CardCreationFlags.NoUpgradeRoll)));
+            WaterfallOfObviousSecretsNegotiate);
 
-        registry.Register<WelcomeToWongos>("WELCOME_TO_WONGOS.pages.INITIAL.options.BARGAIN_BIN", BuyBargainBin);
+        registry.Register<WelcomeToWongos>(
+            "WELCOME_TO_WONGOS.pages.INITIAL.options.BARGAIN_BIN",
+            WelcomeToWongosBuyBargainBin);
 
         return registry;
+    }
+
+    private static void BrainLeechShareKnowledge(RunContext context, BrainLeech eventModel, EventOption _)
+    {
+        GenerateCardChoices(
+            context,
+            eventModel,
+            eventModel.DynamicVars["FromCardChoiceCount"].IntValue,
+            new CardSelectorPrefs(new LocString("", ""), 1),
+            CardCreationOptions.ForNonCombatWithDefaultOdds([eventModel.Owner!.Character.CardPool]));
+    }
+
+    private static void BrainLeechRip(RunContext context, BrainLeech eventModel, EventOption _)
+    {
+        var player = eventModel.Owner!;
+        var count = eventModel.DynamicVars["RewardCount"].IntValue;
+
+        // Each reward is offered on its own page before the next one is created.
+        for (var i = 0; i < count; i++)
+        {
+            var reward = CardRewardMirrors.Create(context, EventCardRewardOptions.BrainLeechRip(), 3, player);
+            RewardsCmdMirrors.OfferCustom(context, player, [reward]);
+        }
+    }
+
+    private static void ColorfulPhilosophersOfferRewards(
+        RunContext context,
+        ColorfulPhilosophers eventModel,
+        EventOption option)
+    {
+        var player = eventModel.Owner!;
+        var count = eventModel.DynamicVars.Cards.IntValue;
+        List<Reward> rewards = [];
+        foreach (var options in EventCardRewardOptions.PhilosopherRewards(player, option.TextKey))
+        {
+            rewards.Add(CardRewardMirrors.Create(context, options, count, player));
+        }
+
+        if (rewards.Count > 0)
+        {
+            RewardsCmdMirrors.OfferCustom(context, player, rewards);
+        }
+    }
+
+    private static void EndlessConveyorFriedEel(RunContext context, EndlessConveyor eventModel, EventOption _)
+    {
+        GenerateAndAddCardToDeck(
+            context,
+            eventModel,
+            CardCreationOptions.ForNonCombatWithDefaultOdds([ModelDb.CardPool<ColorlessCardPool>()]));
+    }
+
+    private static void InfestedAutomatonStudy(RunContext context, InfestedAutomaton eventModel, EventOption _)
+    {
+        GenerateAndAddCardToDeck(
+            context,
+            eventModel,
+            CardCreationOptions.ForNonCombatWithDefaultOdds(
+                [eventModel.Owner!.Character.CardPool],
+                card => card.Type == CardType.Power));
+    }
+
+    private static void InfestedAutomatonTouchCore(RunContext context, InfestedAutomaton eventModel, EventOption _)
+    {
+        GenerateAndAddCardToDeck(
+            context,
+            eventModel,
+            CardCreationOptions.ForNonCombatWithDefaultOdds(
+                    [eventModel.Owner!.Character.CardPool],
+                    card => card.EnergyCost is { Canonical: 0, CostsX: false })
+                .WithFlags(CardCreationFlags.NoCardPoolModifications));
+    }
+
+    private static void MuseumOfTortureTakeRelic(RunContext context, MuseumOfTorture eventModel, EventOption option)
+    {
+        var player = eventModel.Owner!;
+        var relic = RelicCmdMirrors.Obtain(context, eventModel._offeredRelic.ToMutable(), player);
+        RandomCurses.AddToDeck(context, player, 1);
+
+        // ViewDisplay already shows this relic's tip without setting EventOption.Relic.
+        option.WithRelic(relic);
+    }
+
+    private static void RanwidTheElderGiveRelic(RunContext context, RanwidTheElder eventModel, EventOption _) =>
+        ObtainRandomRelics(context, eventModel, 2);
+
+    private static void RoomFullOfCheeseGorge(RunContext context, RoomFullOfCheese eventModel, EventOption _)
+    {
+        GenerateCardChoices(
+            context,
+            eventModel,
+            8,
+            new CardSelectorPrefs(new LocString("", ""), 2),
+            CardCreationOptions.ForNonCombatWithUniformOdds(
+                    [eventModel.Owner!.Character.CardPool],
+                    card => card.Rarity == CardRarity.Common)
+                .WithFlags(CardCreationFlags.NoRarityModification));
+    }
+
+    private static void TheFutureOfPotionsTrade(RunContext context, TheFutureOfPotions eventModel, EventOption option)
+    {
+        var options = EventCardRewardOptions.PotionTrade(eventModel, option);
+        if (options == null)
+        {
+            return;
+        }
+
+        var player = eventModel.Owner!;
+        var reward = CardRewardMirrors.Create(context, options, 3, player);
+        reward.AfterGenerated += () =>
+        {
+            foreach (var card in reward.Cards)
+            {
+                CardCmdMirrors.Upgrade(context, card);
+            }
+        };
+
+        RewardsCmdMirrors.OfferCustom(context, player, [reward]);
+    }
+
+    private static void TrashHeapDiveIn(RunContext context, TrashHeap eventModel, EventOption _)
+    {
+        var relic = eventModel.Rng.NextItem(TrashHeap.Relics)!;
+        RelicCmdMirrors.Obtain(context, relic.ToMutable(), eventModel.Owner!);
+    }
+
+    private static void TrialMerchantGuilty(RunContext context, Trial eventModel, EventOption _)
+    {
+        CardPileCmdMirrors.AddCurseToDeck<Regret>(context, eventModel.Owner!);
+        ObtainRandomRelics(context, eventModel, 2);
+    }
+
+    private static void TrialNondescriptGuilty(RunContext context, Trial eventModel, EventOption _)
+    {
+        var player = eventModel.Owner!;
+        List<Reward> rewards = [];
+        for (var i = 0; i < 2; i++)
+        {
+            var options = CardCreationOptions.ForNonCombatWithDefaultOdds([player.Character.CardPool]);
+            rewards.Add(CardRewardMirrors.Create(context, options, 3, player));
+        }
+
+        RewardsCmdMirrors.OfferCustom(context, player, rewards);
+    }
+
+    private static void WaterfallOfObviousSecretsNegotiate(
+        RunContext context,
+        WaterfallOfObviousSecrets eventModel,
+        EventOption _)
+    {
+        GenerateAndAddCardToDeck(
+            context,
+            eventModel,
+            new CardCreationOptions(
+                    [eventModel.Owner!.Character.CardPool],
+                    CardCreationSource.Other,
+                    CardRarityOddsType.Uniform,
+                    card => card.Rarity == CardRarity.Rare)
+                .WithFlags(CardCreationFlags.NoUpgradeRoll));
+    }
+
+    private static void WelcomeToWongosBuyBargainBin(RunContext context, WelcomeToWongos eventModel, EventOption _)
+    {
+        var player = eventModel.Owner!;
+        var relic = RelicFactoryMirrors.PullNextRelicFromFront(
+            context,
+            player,
+            RelicRarity.Common,
+            static relic => relic.IsAllowedInShops);
+        RelicCmdMirrors.Obtain(context, relic.ToMutable(), player);
+    }
+
+    private static void GenerateAndAddCardToDeck(RunContext context, EventModel eventModel, CardCreationOptions options)
+    {
+        var cards = CardFactoryMirrors.CreateForReward(context, eventModel.Owner!, 1, options);
+        if (cards.Count > 0)
+        {
+            CardPileCmdMirrors.AddToDeck(context, cards[0].Card, isRandom: true);
+        }
+    }
+
+    private static void GenerateCardChoices(
+        RunContext context,
+        EventModel eventModel,
+        int count,
+        CardSelectorPrefs prefs,
+        CardCreationOptions options)
+    {
+        var cards = CardFactoryMirrors.CreateForReward(context, eventModel.Owner!, count, options);
+        CardSelectCmdMirrors.FromSimpleGridForRewards(context, cards, prefs);
     }
 
     private static void ObtainRandomRelic(RunContext context, EventModel eventModel, EventOption _) =>
@@ -175,126 +327,6 @@ internal static class RuntimeEventOptionPrediction
             var relic = RelicFactoryMirrors.PullNextRelicFromFront(context, player, eventModel.Rng);
             RelicCmdMirrors.Obtain(context, relic.ToMutable(), player);
         }
-    }
-
-    /// <summary>Mirrors <see cref="MuseumOfTorture.TakeRelic"/>.</summary>
-    private static void TakeRelic(RunContext context, MuseumOfTorture museum, EventOption option)
-    {
-        var player = museum.Owner!;
-        var relic = RelicCmdMirrors.Obtain(context, museum._offeredRelic.ToMutable(), player);
-        RandomCurses.AddToDeck(context, player, 1);
-
-        // ViewDisplay already shows this relic's tip without setting EventOption.Relic.
-        option.WithRelic(relic);
-    }
-
-    private static void GenerateAndAddToDeck(RunContext context, EventModel eventModel, CardCreationOptions options)
-    {
-        var cards = CardFactoryMirrors.CreateForReward(context, eventModel.Owner!, 1, options);
-        if (cards.Count > 0)
-        {
-            CardPileCmdMirrors.AddToDeck(context, cards[0].Card, isRandom: true);
-        }
-    }
-
-    private static void GenerateChoices(
-        RunContext context,
-        EventModel eventModel,
-        int count,
-        CardSelectorPrefs prefs,
-        CardCreationOptions options)
-    {
-        var cards = CardFactoryMirrors.CreateForReward(context, eventModel.Owner!, count, options);
-        CardSelectCmdMirrors.FromSimpleGridForRewards(context, cards, prefs);
-    }
-
-    private static void Rip(RunContext context, BrainLeech leech, EventOption _)
-    {
-        var player = leech.Owner!;
-        var count = leech.DynamicVars["RewardCount"].IntValue;
-
-        // Each reward is offered on its own page before the next one is created.
-        for (var i = 0; i < count; i++)
-        {
-            var reward = CardRewardMirrors.Create(context, EventCardRewardOptions.BrainLeechRip(), 3, player);
-            RewardsCmdMirrors.OfferCustom(context, player, [reward]);
-        }
-    }
-
-    private static void OfferPhilosopherRewards(
-        RunContext context,
-        ColorfulPhilosophers philosophers,
-        EventOption option)
-    {
-        var player = philosophers.Owner!;
-        var count = philosophers.DynamicVars.Cards.IntValue;
-        List<Reward> rewards = [];
-        foreach (var options in EventCardRewardOptions.PhilosopherRewards(player, option.TextKey))
-        {
-            rewards.Add(CardRewardMirrors.Create(context, options, count, player));
-        }
-
-        if (rewards.Count > 0)
-        {
-            RewardsCmdMirrors.OfferCustom(context, player, rewards);
-        }
-    }
-
-    private static void Trade(RunContext context, TheFutureOfPotions future, EventOption option)
-    {
-        var options = EventCardRewardOptions.PotionTrade(future, option);
-        if (options == null)
-        {
-            return;
-        }
-
-        var player = future.Owner!;
-        var reward = CardRewardMirrors.Create(context, options, 3, player);
-        reward.AfterGenerated += () =>
-        {
-            foreach (var card in reward.Cards)
-            {
-                CardCmdMirrors.Upgrade(context, card);
-            }
-        };
-
-        RewardsCmdMirrors.OfferCustom(context, player, [reward]);
-    }
-
-    private static void DiveIn(RunContext context, TrashHeap trashHeap, EventOption _)
-    {
-        var relic = trashHeap.Rng.NextItem(TrashHeap.Relics)!;
-        RelicCmdMirrors.Obtain(context, relic.ToMutable(), trashHeap.Owner!);
-    }
-
-    private static void BuyBargainBin(RunContext context, WelcomeToWongos wongos, EventOption _)
-    {
-        var player = wongos.Owner!;
-        var relic = RelicFactoryMirrors.PullNextRelicFromFront(
-            context,
-            player,
-            RelicRarity.Common,
-            static relic => relic.IsAllowedInShops);
-        RelicCmdMirrors.Obtain(context, relic.ToMutable(), player);
-    }
-
-    private static void MerchantGuilty(RunContext context, Trial trial, EventOption _)
-    {
-        CardPileCmdMirrors.AddCurseToDeck<Regret>(context, trial.Owner!);
-        ObtainRandomRelics(context, trial, 2);
-    }
-
-    private static void NondescriptGuilty(RunContext context, Trial trial, EventOption _)
-    {
-        var player = trial.Owner!;
-        List<Reward> rewards = [];
-        for (var i = 0; i < 2; i++)
-        {
-            var options = CardCreationOptions.ForNonCombatWithDefaultOdds([player.Character.CardPool]);
-            rewards.Add(CardRewardMirrors.Create(context, options, 3, player));
-        }
-
-        RewardsCmdMirrors.OfferCustom(context, player, rewards);
     }
 }
 
