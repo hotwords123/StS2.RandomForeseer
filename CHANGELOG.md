@@ -9,6 +9,9 @@
 
 ### fix
 
+- 修复了反复悬停同一选项时，预测提示偶尔会改变布局的问题。<br>
+  Fixed an issue where prediction tooltips could unexpectedly change layout when hovering over the same option again.
+
 - 修复了部分场景下以及启用部分模组时，局外预测可能失败或不完整的问题。<br>
   Fixed an issue where out-of-combat previews could fail or be incomplete in some situations or with certain mods enabled.
 

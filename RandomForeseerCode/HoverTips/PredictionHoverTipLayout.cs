@@ -242,6 +242,8 @@ internal static class PredictionHoverTipLayout
 
     private static void ResizeText(VFlowContainer text, Vector2 size)
     {
+        // A fractional position can round the height down and force an extra column during sorting.
+        text.Position = Vector2.Zero;
         text.Size = size;
         text.Notification((int)Container.NotificationSortChildren);
 

@@ -16,6 +16,7 @@ internal sealed class PredictionHoverTipLayoutSolver(
 {
     internal const float ViewportMargin = 12f;
     private const float Gap = 12f;
+    private const float Epsilon = 0.001f;
 
     internal readonly record struct Layout(
         Rect2 Text,
@@ -274,13 +275,13 @@ internal sealed class PredictionHoverTipLayoutSolver(
         }
 
         var distance = (rect.Position - source.Rect.End).Max(source.Rect.Position - rect.End);
-        return Math.Max(0, Math.Max(distance.X, distance.Y) - Gap);
+        return Math.Max(0, Math.Max(distance.X, distance.Y) - Gap - Epsilon);
     }
 
     private float Overflow(Rect2 rect)
     {
         // Overflow candidates extend only to the right or down. Ignore subpixel rounding.
         var excess = rect.End - viewport.End;
-        return Math.Max(0, Math.Max(excess.X, excess.Y) - 0.001f);
+        return Math.Max(0, Math.Max(excess.X, excess.Y) - Epsilon);
     }
 }
