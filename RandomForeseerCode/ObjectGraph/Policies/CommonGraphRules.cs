@@ -44,6 +44,14 @@ internal static class CommonGraphRules
             field.DeclaringType!.GetEvent(field.Name, ReflectionFlags.AllInstance | BindingFlags.DeclaredOnly) != null,
         GraphFieldAction.Reset);
 
+    /// <summary>Treat model fields declared as IDisposable as external handles, leaving concrete types to their own rules.</summary>
+    public static GraphFieldRule ResetModelDisposable { get; } = new(
+        "field.model_disposable",
+        field =>
+            field.FieldType == typeof(IDisposable) &&
+            typeof(AbstractModel).IsAssignableFrom(field.DeclaringType),
+        GraphFieldAction.Reset);
+
     /// <summary>Resolves target sharing against the active copier's policy and context.</summary>
     public static GraphReferenceRule Delegate { get; } = new(
         "reference.delegate",
@@ -79,11 +87,15 @@ internal static class CommonGraphRules
             ? GraphReferenceStrategy.CloneWith(GraphWeakReferenceCopier.Instance)
             : GenericGraphCopier.Match(type, typeof(WeakReference<>), typeof(GraphWeakReferenceCopier<>)));
 
+    public static GraphReferenceRule AsyncLocal { get; } = new(
+        "reference.async_local",
+        type => GenericGraphCopier.Match(type, typeof(AsyncLocal<>), typeof(GraphAsyncLocalCopier<>)));
+
     public static IReadOnlyList<GraphReferenceRule> References { get; } =
     [
         ShareImmutableReference,
         Box,
-        Delegate, ConditionalWeakTable, WeakReferences,
+        Delegate, ConditionalWeakTable, WeakReferences, AsyncLocal,
         Array, List, Dictionary, HashSet,
         RejectOpaqueReference
     ];
@@ -95,7 +107,7 @@ internal static class CommonGraphRules
 
     public static IReadOnlyList<GraphFieldRule> Fields { get; } =
     [
-        ResetEvent
+        ResetEvent, ResetModelDisposable
     ];
 
     /// <summary>Opt-in sharing of external visual resources.</summary>
@@ -122,7 +134,7 @@ internal static class CommonGraphRules
             typeof(GameAction).IsAssignableFrom(field.FieldType),
         GraphFieldAction.Reset);
 
-    /// <summary>Opt-in omission of asynchronous work, cancellation sources and running animations.</summary>
+    /// <summary>Opt-in omission of asynchronous work, cancellation sources, locks and running animations.</summary>
     public static GraphFieldRule ResetRuntimeExecutionState { get; } = new(
         "field.runtime_execution_state",
         field =>
@@ -130,6 +142,8 @@ internal static class CommonGraphRules
             typeof(TaskCompletionSource).IsAssignableFrom(field.FieldType) ||
             GraphTypeTraits.IsOrDerivesFromGeneric(field.FieldType, typeof(TaskCompletionSource<>)) ||
             typeof(CancellationTokenSource).IsAssignableFrom(field.FieldType) ||
+            field.FieldType == typeof(SemaphoreSlim) ||
+            field.FieldType == typeof(Lock) ||
             typeof(Godot.Tween).IsAssignableFrom(field.FieldType),
         GraphFieldAction.Reset);
 
