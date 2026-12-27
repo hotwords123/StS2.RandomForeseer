@@ -9,6 +9,9 @@
 
 ### fix
 
+- 修复了审判和长者兰伟德事件中连续获得两件遗物时，第二件遗物的升级目标可能预测错误的问题。<br>
+  Fixed incorrect upgrade previews for the second relic when receiving two relics in The Trial or Ranwid the Elder.
+
 - 公平模式下，金币不足时不再显示该商品的预测提示。<br>
   Fair mode now hides predictions for shop items the player cannot afford.
 

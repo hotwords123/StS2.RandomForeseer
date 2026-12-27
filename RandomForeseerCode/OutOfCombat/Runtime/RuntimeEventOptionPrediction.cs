@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.CardPools;
+using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Events;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Runs;
@@ -49,9 +50,18 @@ internal static class RuntimeEventOptionPrediction
                 }
 
                 var visible = context.RunHistory.GetVisibleHistory(ModData.Settings.FairModeEnabled);
-                return RunPredictionProjector.Project(visible, rootRelic: copiedOption.Relic);
+                return RunPredictionProjector.Project(visible.Where(ShouldShowEffect), rootRelic: copiedOption.Relic);
             },
             out tips);
+    }
+
+    private static bool ShouldShowEffect(RunPredictionHistoryEntry entry)
+    {
+        // The grant belongs to the event. Only its AfterObtained subtree follows the pickup setting.
+        var pickup = entry.Trace?.Ancestors().FirstOrDefault(static frame =>
+            frame.Parent?.Invocation.Action == PredictionActionKind.EventOption &&
+            frame.Invocation.Method?.Name == nameof(RelicModel.AfterObtained));
+        return pickup?.Source is not RelicModel relic || RelicPickupPrediction.IsPredictionEnabled(relic);
     }
 
     private static RuntimeEventPredictionRegistry CreateRegistry()
@@ -99,6 +109,15 @@ internal static class RuntimeEventOptionPrediction
 
         registry.Register<MuseumOfTorture>("MUSEUM_OF_TORTURE.pages.DISPLAY.options.TAKE", TakeRelic);
 
+        // Ranwid already chose the potion and relic when building the options. Their identities
+        // live in OnChosen closures, which are omitted from the copy. Leave all three payments
+        // unapplied until a draw or pickup depends on the gold, inventory or listeners removed.
+        registry.Register<RanwidTheElder>(RanwidTheElder._potionChoiceKey, ObtainRandomRelic);
+        registry.Register<RanwidTheElder>("RANWID_THE_ELDER.pages.INITIAL.options.GOLD", ObtainRandomRelic);
+        registry.Register<RanwidTheElder>(
+            RanwidTheElder._relicChoiceKey,
+            static (context, ranwid, _) => ObtainRandomRelics(context, ranwid, 2));
+
         registry.Register<RoomFullOfCheese>(
             "ROOM_FULL_OF_CHEESE.pages.INITIAL.options.GORGE",
             static (context, room, _) => GenerateChoices(
@@ -112,6 +131,7 @@ internal static class RuntimeEventOptionPrediction
                     .WithFlags(CardCreationFlags.NoRarityModification)));
 
         registry.Register<TheFutureOfPotions>("THE_FUTURE_OF_POTIONS.pages.INITIAL.options.POTION", Trade);
+        registry.Register<Trial>("TRIAL.pages.MERCHANT.options.GUILTY", MerchantGuilty);
         registry.Register<Trial>("TRIAL.pages.NONDESCRIPT.options.GUILTY", NondescriptGuilty);
 
         registry.Register<WaterfallOfObviousSecrets>(
@@ -127,6 +147,20 @@ internal static class RuntimeEventOptionPrediction
                     .WithFlags(CardCreationFlags.NoUpgradeRoll)));
 
         return registry;
+    }
+
+    private static void ObtainRandomRelic(RunContext context, EventModel eventModel, EventOption _) =>
+        ObtainRandomRelics(context, eventModel, 1);
+
+    private static void ObtainRandomRelics(RunContext context, EventModel eventModel, int count)
+    {
+        var player = eventModel.Owner!;
+        for (var i = 0; i < count; i++)
+        {
+            // Finish each pickup before drawing the next relic from the same run.
+            var relic = RelicFactoryMirrors.PullNextRelicFromFront(context, player, eventModel.Rng);
+            RelicCmdMirrors.Obtain(context, relic.ToMutable(), player);
+        }
     }
 
     /// <summary>Mirrors <see cref="MuseumOfTorture.TakeRelic"/>.</summary>
@@ -211,6 +245,12 @@ internal static class RuntimeEventOptionPrediction
         };
 
         RewardsCmdMirrors.OfferCustom(context, player, [reward]);
+    }
+
+    private static void MerchantGuilty(RunContext context, Trial trial, EventOption _)
+    {
+        CardPileCmdMirrors.AddCurseToDeck<Regret>(context, trial.Owner!);
+        ObtainRandomRelics(context, trial, 2);
     }
 
     private static void NondescriptGuilty(RunContext context, Trial trial, EventOption _)
