@@ -2,7 +2,6 @@ using System.Reflection;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
-using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
@@ -46,7 +45,6 @@ internal static class RuntimeGraphPolicy
         fieldRules:
         [
             new("runtime.hover_tips", IsHoverTipSequence, GraphFieldAction.Reset),
-            new("runtime.event_callback", IsEventOptionCallback, GraphFieldAction.Reset),
             new("runtime.act_cache", IsDerivedActCache, GraphFieldAction.Reset),
             new("runtime.owned_field", IsOwnedField, GraphFieldAction.CopyOwned)
         ],
@@ -73,10 +71,6 @@ internal static class RuntimeGraphPolicy
     // since native getters may try to enumerate a field reset to null.
     private static bool IsHoverTipSequence(FieldInfo field) =>
         field.FieldType == typeof(IEnumerable<IHoverTip>);
-
-    // Live choice callbacks can capture services outside the prediction.
-    private static bool IsEventOptionCallback(FieldInfo field) =>
-        field.DeclaringType == typeof(EventOption) && typeof(Delegate).IsAssignableFrom(field.FieldType);
 
     // Room generation caches disposable LINQ iterators behind IEnumerable fields. The getters
     // rebuild them from AllEncounters without changing generated rooms or visit counters.

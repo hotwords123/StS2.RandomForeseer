@@ -111,9 +111,9 @@ internal static class RuntimeEventOptionPrediction
         registry.Register<LuminousChoir>("LUMINOUS_CHOIR.pages.INITIAL.options.OFFER_TRIBUTE", ObtainRandomRelic);
         registry.Register<MuseumOfTorture>("MUSEUM_OF_TORTURE.pages.DISPLAY.options.TAKE", TakeRelic);
 
-        // Ranwid already chose the potion and relic when building the options. Their identities
-        // live in OnChosen closures, which are omitted from the copy. Leave all three payments
-        // unapplied until a draw or pickup depends on the gold, inventory or listeners removed.
+        // Ranwid already captured the selected potion and relic in the OnChosen closures.
+        // Skip all three payments while draws and pickups are independent of the gold spent,
+        // the potion slot freed and the relic removed.
         registry.Register<RanwidTheElder>(RanwidTheElder._potionChoiceKey, ObtainRandomRelic);
         registry.Register<RanwidTheElder>("RANWID_THE_ELDER.pages.INITIAL.options.GOLD", ObtainRandomRelic);
         registry.Register<RanwidTheElder>(

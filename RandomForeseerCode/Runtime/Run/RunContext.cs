@@ -93,7 +93,10 @@ internal sealed class RunContext : RuntimeContext
     }
 
     /// <summary>Resolves a current option or copies a separate option supplied by the button.</summary>
-    /// <remarks>Use the copied choice data only. Live callbacks and hover tips are omitted.</remarks>
+    /// <remarks>
+    /// Read captured choice data without invoking the callbacks, which can still access global services.
+    /// Event subscriptions and hover tips are omitted.
+    /// </remarks>
     public EventOption CopyEventOption(EventOption source)
     {
         ArgumentNullException.ThrowIfNull(source);
