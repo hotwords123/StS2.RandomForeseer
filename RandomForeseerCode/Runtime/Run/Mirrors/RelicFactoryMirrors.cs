@@ -31,6 +31,19 @@ internal static class RelicFactoryMirrors
         return PullFromFront(player, rarity);
     }
 
+    /// <summary>Mirrors <see cref="RelicFactory.PullNextRelicFromBack"/>.</summary>
+    public static RelicModel PullNextRelicFromBack(
+        RunContext context,
+        Player player,
+        RelicRarity rarity,
+        Func<RelicModel, bool> filter)
+    {
+        context.RequirePredictionPlayer(player);
+        var relic = player.RelicGrabBag.PullFromBack(rarity, filter, player.RunState) ?? RelicFactory.FallbackRelic;
+        player.RunState.SharedRelicGrabBag.Remove(relic);
+        return relic;
+    }
+
     private static RelicModel PullFromFront(Player player, RelicRarity rarity)
     {
         // The vanilla factory also consumes a global relic override. Only advance the copied bags.

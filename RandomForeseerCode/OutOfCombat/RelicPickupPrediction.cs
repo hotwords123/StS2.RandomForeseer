@@ -144,7 +144,7 @@ internal static class RelicPickupPrediction
         }
     }
 
-    private static bool IsPredictionEnabled(RelicModel relic)
+    internal static bool IsPredictionEnabled(RelicModel relic)
     {
         var settings = ModData.Settings;
         if (!settings.IsPredictionEnabled)

@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using MegaCrit.Sts2.Core.Entities.Merchant;
 using MegaCrit.Sts2.Core.HoverTips;
+using RandomForeseer.Data;
 using RandomForeseer.OutOfCombat.Mirrors;
 using RandomForeseer.Runtime.Run;
 using RandomForeseer.Runtime.Run.Mirrors;
@@ -14,27 +15,53 @@ internal static class RuntimeMerchantEntryPrediction
         MerchantInventory inventory,
         [NotNullWhen(true)] out IReadOnlyList<IHoverTip>? tips)
     {
-        tips = null;
-        if (entry is not MerchantPotionEntry potionEntry)
+        if (entry is not MerchantRelicEntry and not MerchantPotionEntry)
         {
+            tips = null;
             return false;
         }
 
         return RunPrediction.TryWithRuntime(
             entry.Player.RunState,
             "merchant_restock_prediction",
-            "predict_potion_with_runtime",
+            "predict_with_runtime",
             context =>
             {
-                context.CopyMerchantInventory(inventory);
-                return PredictPotion(context, potionEntry);
+                var stock = context.CopyMerchantInventory(inventory);
+                return context.GetClone(entry) switch
+                {
+                    MerchantRelicEntry relic => PredictRelic(context, relic, stock),
+                    MerchantPotionEntry potion => PredictPotion(context, potion),
+                    _ => throw context.Unsupported("Unsupported merchant entry.")
+                };
             },
             out tips);
     }
 
-    private static IReadOnlyList<IHoverTip> PredictPotion(RunContext context, MerchantPotionEntry source)
+    private static IReadOnlyList<IHoverTip> PredictRelic(
+        RunContext context,
+        MerchantRelicEntry entry,
+        MerchantInventory inventory)
     {
-        var entry = context.GetClone(source);
+        var player = entry.Player;
+        var obtained = entry.Model!;
+
+        // Apply pickup effects before restocking, even when pickup tips are hidden.
+        RelicCmdMirrors.Obtain(context, obtained, player);
+
+        var restocked = MerchantRelicEntryMirrors.RestockAfterPurchase(context, entry, inventory);
+        var restockTips = MerchantRestockPreview.CreateRelicTips(restocked, GetCost(entry));
+        if (!RelicPickupPrediction.IsPredictionEnabled(obtained))
+        {
+            return restockTips;
+        }
+
+        var visible = context.RunHistory.GetVisibleHistory(ModData.Settings.FairModeEnabled);
+        return [.. RunPredictionProjector.Project(visible, rootRelic: obtained), .. restockTips];
+    }
+
+    private static IReadOnlyList<IHoverTip> PredictPotion(RunContext context, MerchantPotionEntry entry)
+    {
         if (!MerchantRestockPreview.CanProcurePotion(entry))
         {
             return [];
@@ -47,7 +74,9 @@ internal static class RuntimeMerchantEntryPrediction
             return [];
         }
 
-        var cost = (int)HookMirrors.ModifyMerchantPrice(context.RunState, entry.Player, entry, entry._cost);
-        return MerchantRestockPreview.CreatePotionTips(potion, cost);
+        return MerchantRestockPreview.CreatePotionTips(potion, GetCost(entry));
     }
+
+    private static int GetCost(MerchantEntry entry) =>
+        (int)HookMirrors.ModifyMerchantPrice(entry.Player.RunState, entry.Player, entry, entry._cost);
 }

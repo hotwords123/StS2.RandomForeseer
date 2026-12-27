@@ -29,7 +29,10 @@ internal static class MerchantEntryPrediction
             return GetItemTips(entry);
         }
 
-        return [.. GetItemTips(entry), .. PredictRestock(entry, inventory)];
+        // Buying a potion does not use it. Relic pickup effects are part of the restock simulation.
+        return entry is MerchantPotionEntry
+            ? [.. GetItemTips(entry), .. PredictRestock(entry, inventory)]
+            : PredictRestock(entry, inventory);
     }
 
     private static IReadOnlyList<IHoverTip> GetItemTips(MerchantEntry entry) => entry switch
