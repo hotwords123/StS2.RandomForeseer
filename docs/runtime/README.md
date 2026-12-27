@@ -8,7 +8,7 @@ Runtime 是在游戏状态副本上同步执行预测的内部后端，目前用
 
 [局外上下文](../../RandomForeseerCode/Runtime/Run/RunContext.cs)从本局状态开始复制。所有玩家共用同一份跑局数据，各自保留独立的玩家状态和随机流。
 
-场景可以把跑局之外的对象补入同一份对象图。已经复制过的对象会沿用当前预测进度。例如，[预测商店补货](../../RandomForeseerCode/OutOfCombat/MerchantRestockPrediction.cs)时再复制库存，库存引用的玩家与跑局中的玩家仍共用同一份副本和商店随机流。
+场景可以把跑局之外的对象补入同一份对象图。已经复制过的对象会沿用当前预测进度。例如，[预测商店补货](../../RandomForeseerCode/OutOfCombat/Runtime/RuntimeMerchantEntryPrediction.cs)时再复制库存，库存引用的玩家与跑局中的玩家仍共用同一份副本和商店随机流。
 
 ## 局外预测历史
 

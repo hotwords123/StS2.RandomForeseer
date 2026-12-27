@@ -7,7 +7,6 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Common;
-using RandomForeseer.Data;
 using RandomForeseer.HoverTips;
 using RandomForeseer.OutOfCombat.Mirrors;
 using RandomForeseer.Runtime.Run.Mirrors;
@@ -16,23 +15,8 @@ namespace RandomForeseer.OutOfCombat;
 
 internal static class MerchantRestockPrediction
 {
-    public static IReadOnlyList<IHoverTip> GetHoverTips(MerchantEntry entry)
+    public static IReadOnlyList<IHoverTip> Predict(MerchantEntry entry, MerchantInventory inventory)
     {
-        // Check the displayed offer first so shops without a restock effect skip the run copy.
-        var settings = ModData.Settings;
-        if (!settings.IsPredictionEnabled || !settings.MerchantRestockPredictionEnabled ||
-            !MerchantPredictionUtils.TryGetCurrentInventory(entry, out var inventory) ||
-            entry is not { IsStocked: true, EnoughGold: true } ||
-            !HookMirrors.ShouldRefillMerchantEntry(entry.Player.RunState, entry, entry.Player))
-        {
-            return [];
-        }
-
-        if (Runtime.RuntimeMerchantRestockPrediction.TryPredict(entry, inventory, out var tips))
-        {
-            return tips;
-        }
-
         var context = new RunPredictionContext(entry.Player);
         return entry switch
         {
@@ -150,37 +134,6 @@ internal static class MerchantRestockPrediction
         cost = (int)HookMirrors.ModifyMerchantPrice(context.RunState, player, entry, cost);
         cost = (int)obtainedRelic.ModifyMerchantPrice(player, entry, cost);
 
-        return
-        [
-            MerchantRestockPreview.CreateTextTip(relic.Title.GetFormattedText(), cost),
-            PredictionHoverTipFactory.Relic(relic)
-        ];
-    }
-}
-
-internal static class MerchantRestockPreview
-{
-    public static bool CanProcurePotion(MerchantPotionEntry entry)
-    {
-        // The player can free a slot after reading the preview, but cannot bypass a listener veto by doing so.
-        return HookMirrors.ShouldProcurePotion(entry.Model!, entry.Player);
-    }
-
-    public static IReadOnlyList<IHoverTip> CreatePotionTips(PotionModel potion, int cost)
-    {
-        return
-        [
-            CreateTextTip(potion.Title.GetFormattedText(), cost),
-            PredictionHoverTipFactory.Potion(potion)
-        ];
-    }
-
-    public static IHoverTip CreateTextTip(string modelName, int cost)
-    {
-        return PredictionHoverTipFactory.Text("merchant_restock", description =>
-        {
-            description.Add("Model", modelName);
-            description.Add("Cost", cost);
-        });
+        return MerchantRestockPreview.CreateRelicTips(relic, cost);
     }
 }

@@ -7,7 +7,7 @@ using RandomForeseer.Runtime.Run.Mirrors;
 
 namespace RandomForeseer.OutOfCombat.Runtime;
 
-internal static class RuntimeMerchantRestockPrediction
+internal static class RuntimeMerchantEntryPrediction
 {
     public static bool TryPredict(
         MerchantEntry entry,

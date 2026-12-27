@@ -35,19 +35,13 @@ internal static class OutOfCombatHoverTipProviders
     public static IReadOnlyList<IHoverTip> ForMerchantEntry(Control owner) => owner switch
     {
         NMerchantCard { Entry: MerchantCardEntry cardEntry } =>
-            MerchantRestockPrediction.GetHoverTips(cardEntry),
+            MerchantEntryPrediction.GetHoverTips(cardEntry),
 
-        NMerchantRelic { Entry: MerchantRelicEntry { Model: { } relic } relicEntry } =>
-        [
-            .. RelicPickupPrediction.GetHoverTips(relicEntry._player, relic),
-            .. MerchantRestockPrediction.GetHoverTips(relicEntry)
-        ],
+        NMerchantRelic { Entry: MerchantRelicEntry relicEntry } =>
+            MerchantEntryPrediction.GetHoverTips(relicEntry),
 
-        NMerchantPotion { Entry: MerchantPotionEntry { Model: { } potion } potionEntry } =>
-        [
-            .. PotionPrediction.GetHoverTips(potionEntry._player, potion),
-            .. MerchantRestockPrediction.GetHoverTips(potionEntry)
-        ],
+        NMerchantPotion { Entry: MerchantPotionEntry potionEntry } =>
+            MerchantEntryPrediction.GetHoverTips(potionEntry),
 
         NBlitzMerchantSlot { Entry: BlitzMerchantEntry blitzEntry } =>
             BlitzMerchantPrediction.GetHoverTips(blitzEntry),
