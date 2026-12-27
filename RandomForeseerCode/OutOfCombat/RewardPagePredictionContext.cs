@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Relics;
+using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Runs;
 
@@ -50,19 +51,15 @@ internal static class RewardPagePredictionContext
     /// <summary>Whether taking the current reward leaves another reward on any active page.</summary>
     public static bool HasOtherPendingReward(Player player)
     {
-        var stack = RunManager.Instance.RewardsSetSynchronizer
-            .GetRewardStateForPlayer(player).rewardsStack;
-
         // Reward.SelectUnsynchronized sets SuccessfullySelected only after OnSelect returns.
         // The current choice and each claim awaiting a child page still count as pending on their own pages.
-        return stack.Any(state => state.set.Rewards.Count(reward => !reward.SuccessfullySelected) > 1);
+        return GetRewardStack(player).Any(state => state.set.Rewards.Count(reward => !reward.SuccessfullySelected) > 1);
     }
 
     /// <summary>Resolves the source and sibling reward for an unclaimed relic on a mandatory two-relic page.</summary>
     public static (NeowsBones Bones, RelicReward Other)? GetNeowsBonesReward(Player player, RelicModel hovered)
     {
-        var page = RunManager.Instance.RewardsSetSynchronizer
-            .GetRewardStateForPlayer(player).rewardsStack.LastOrDefault()?.set;
+        var page = GetRewardStack(player).LastOrDefault()?.set;
         if (page == null || !BonesSources.TryGetValue(page, out var bones) ||
             page is not { DisallowSkipping: true, Rewards: [RelicReward first, RelicReward second] })
         {
@@ -80,6 +77,19 @@ internal static class RewardPagePredictionContext
         }
 
         return null;
+    }
+
+    private static IReadOnlyList<RewardsSetSynchronizer.RewardsSetState> GetRewardStack(Player player)
+    {
+        // During reload the hovered control, run and reward synchronizer can belong to different sessions.
+        var manager = RunManager.Instance;
+        var synchronizer = manager.RewardsSetSynchronizer;
+        if (player.RunState != manager.State || synchronizer?._playerCollection != manager.State)
+        {
+            return [];
+        }
+
+        return synchronizer.GetRewardStateForPlayer(player).rewardsStack;
     }
 
     private static IEnumerable<Reward> FlattenRewards(IEnumerable<Reward> rewards)
