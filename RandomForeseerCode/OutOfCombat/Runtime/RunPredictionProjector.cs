@@ -67,6 +67,10 @@ internal static class RunPredictionProjector
                     tips.Add(PredictionHoverTipFactory.Potion(offer.Potion));
                     break;
 
+                case RelicChoicesGenerated choices:
+                    tips.AddRange(choices.Relics.ToPredictionHoverTips());
+                    break;
+
                 // A simulated claim can follow its own offer. Keep its effects and any other copy.
                 case RelicObtained obtained when !shownRelics.Contains(obtained.Relic):
                     tips.Add(PredictionHoverTipFactory.Relic(obtained.Relic));

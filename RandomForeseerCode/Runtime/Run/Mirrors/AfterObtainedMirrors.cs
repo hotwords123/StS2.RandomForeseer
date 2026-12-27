@@ -496,9 +496,7 @@ internal static class AfterObtainedMirrors
         var cards = CardSelectCmdMirrors.FromDeckForRemoval(context, relic.Owner, prefs);
         foreach (var card in cards)
         {
-            // Mirrors CardPileCmd.RemoveFromDeck.
-            CardPileMirrors.RemoveInternal(context, relic.Owner.Deck, card);
-            card.HasBeenRemovedFromState = true;
+            CardPileCmdMirrors.RemoveFromDeck(context, card);
         }
     }
 

@@ -52,6 +52,9 @@ internal sealed record RunSavePoint : RunPredictionEvent;
 /// <summary>A relic added to the inventory, before its pickup effects run.</summary>
 internal sealed record RelicObtained(RelicModel Relic) : RunPredictionEvent;
 
+/// <summary>Canonical relics shown as mutually exclusive event options, in display order.</summary>
+internal sealed record RelicChoicesGenerated(IReadOnlyList<RelicModel> Relics) : RunPredictionEvent;
+
 /// <summary>A potion successfully placed in the player's inventory.</summary>
 internal sealed record PotionProcured(PotionModel Potion) : RunPredictionEvent;
 

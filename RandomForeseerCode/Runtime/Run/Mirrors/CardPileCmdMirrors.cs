@@ -9,6 +9,13 @@ namespace RandomForeseer.Runtime.Run.Mirrors;
 
 internal static class CardPileCmdMirrors
 {
+    /// <summary>Mirrors <see cref="CardPileCmd.RemoveFromDeck(CardModel, bool)"/>.</summary>
+    public static void RemoveFromDeck(RunContext context, CardModel card)
+    {
+        CardPileMirrors.RemoveInternal(context, card.Owner.Deck, card);
+        card.HasBeenRemovedFromState = true;
+    }
+
     /// <summary>Mirrors <see cref="CardPileCmd.AddCurseToDeck{T}"/>.</summary>
     public static CardModel AddCurseToDeck<T>(RunContext context, Player owner) where T : CardModel
     {

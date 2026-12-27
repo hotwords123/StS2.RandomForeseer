@@ -1,8 +1,10 @@
 using System.Diagnostics.CodeAnalysis;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.Events;
+using MegaCrit.Sts2.Core.Extensions;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
@@ -76,6 +78,10 @@ internal static class RuntimeEventOptionPrediction
             static key => key.StartsWith(EventCardRewardOptions.PhilosopherPrefix, StringComparison.Ordinal),
             ColorfulPhilosophersOfferRewards);
 
+        registry.Register<DollRoom>("DOLL_ROOM.pages.INITIAL.options.RANDOM", DollRoomChooseRandom);
+        registry.Register<DollRoom>("DOLL_ROOM.pages.INITIAL.options.TAKE_SOME_TIME", DollRoomTakeSomeTime);
+        registry.Register<DollRoom>("DOLL_ROOM.pages.INITIAL.options.EXAMINE", DollRoomExamine);
+
         registry.Register<EndlessConveyor>("ENDLESS_CONVEYOR.pages.ALL.options.FRIED_EEL", EndlessConveyorFriedEel);
 
         registry.Register<InfestedAutomaton>("INFESTED_AUTOMATON.pages.INITIAL.options.STUDY", InfestedAutomatonStudy);
@@ -86,6 +92,8 @@ internal static class RuntimeEventOptionPrediction
         registry.Register<LuminousChoir>("LUMINOUS_CHOIR.pages.INITIAL.options.OFFER_TRIBUTE", ObtainRandomRelic);
 
         registry.Register<MuseumOfTorture>("MUSEUM_OF_TORTURE.pages.DISPLAY.options.TAKE", MuseumOfTortureTakeRelic);
+
+        registry.Register<PunchOff>("PUNCH_OFF.pages.INITIAL.options.NAB", PunchOffNab);
 
         // Ranwid already captured the selected potion and relic in the OnChosen closures.
         // Skip all three payments while draws and pickups are independent of the gold spent,
@@ -110,6 +118,10 @@ internal static class RuntimeEventOptionPrediction
         registry.Register<Trial>("TRIAL.pages.NONDESCRIPT.options.GUILTY", TrialNondescriptGuilty);
 
         registry.Register<UnrestSite>("UNREST_SITE.pages.INITIAL.options.KILL", ObtainRandomRelic);
+
+        registry.Register<WarHistorianRepy>(
+            "WAR_HISTORIAN_REPY.pages.INITIAL.options.UNLOCK_CHEST",
+            WarHistorianRepyUnlockChest);
 
         registry.Register<WaterfallOfObviousSecrets>(
             "WATERFALL_OF_OBVIOUS_SECRETS.pages.ENTER.options.BEAT_UP",
@@ -167,6 +179,18 @@ internal static class RuntimeEventOptionPrediction
         }
     }
 
+    private static void DollRoomChooseRandom(RunContext context, DollRoom eventModel, EventOption _)
+    {
+        var choice = eventModel.Rng.NextItem(DollRoom._dolls);
+        RelicCmdMirrors.Obtain(context, choice.relic.ToMutable(), eventModel.Owner!);
+    }
+
+    private static void DollRoomTakeSomeTime(RunContext context, DollRoom eventModel, EventOption _) =>
+        OfferDollChoices(context, eventModel, 2);
+
+    private static void DollRoomExamine(RunContext context, DollRoom eventModel, EventOption _) =>
+        OfferDollChoices(context, eventModel, DollRoom._dolls.Length);
+
     private static void EndlessConveyorFriedEel(RunContext context, EndlessConveyor eventModel, EventOption _)
     {
         GenerateAndAddCardToDeck(
@@ -204,6 +228,13 @@ internal static class RuntimeEventOptionPrediction
 
         // ViewDisplay already shows this relic's tip without setting EventOption.Relic.
         option.WithRelic(relic);
+    }
+
+    private static void PunchOffNab(RunContext context, PunchOff eventModel, EventOption _)
+    {
+        var player = eventModel.Owner!;
+        CardPileCmdMirrors.AddCurseToDeck<Injury>(context, player);
+        OfferAndObtainRelics(context, player, [RelicRewardMirrors.Create(player)]);
     }
 
     private static void RanwidTheElderGiveRelic(RunContext context, RanwidTheElder eventModel, EventOption _) =>
@@ -268,6 +299,29 @@ internal static class RuntimeEventOptionPrediction
         RewardsCmdMirrors.OfferCustom(context, player, rewards);
     }
 
+    private static void WarHistorianRepyUnlockChest(RunContext context, WarHistorianRepy eventModel, EventOption option)
+    {
+        var player = eventModel.Owner!;
+
+        // Both chest options use the same key. Only the initial solo choice leaves spare keys.
+        var keepSpareKeys = context.RunState.Players.Count == 1 && option.OnChosen == eventModel.InitialUnlockChest;
+        foreach (var key in player.Deck.Cards.OfType<LanternKey>().ToArray())
+        {
+            CardPileCmdMirrors.RemoveFromDeck(context, key);
+            if (keepSpareKeys)
+            {
+                break;
+            }
+        }
+
+        OfferAndObtainRelics(context, player, [
+            PotionRewardMirrors.Create(player),
+            PotionRewardMirrors.Create(player),
+            RelicRewardMirrors.Create(player),
+            RelicRewardMirrors.Create(player)
+        ]);
+    }
+
     private static void WaterfallOfObviousSecretsNegotiate(
         RunContext context,
         WaterfallOfObviousSecrets eventModel,
@@ -327,6 +381,29 @@ internal static class RuntimeEventOptionPrediction
             var relic = RelicFactoryMirrors.PullNextRelicFromFront(context, player, eventModel.Rng);
             RelicCmdMirrors.Obtain(context, relic.ToMutable(), player);
         }
+    }
+
+    private static void OfferAndObtainRelics(RunContext context, Player player, List<Reward> rewards)
+    {
+        // Generate the whole page first. Assume the player takes relics in display order.
+        // Taking War Paint and Whetstone in reverse order can change both sets of upgrade targets.
+        // TODO: When RunContext supports forking, branch after generation to preview each relic as the first pickup.
+        var offers = RewardsCmdMirrors.OfferCustom(context, player, rewards);
+        foreach (var reward in offers.OfType<RelicReward>())
+        {
+            if (reward.Relic is { } relic)
+            {
+                RelicCmdMirrors.Obtain(context, relic, player);
+            }
+        }
+    }
+
+    private static void OfferDollChoices(RunContext context, DollRoom eventModel, int count)
+    {
+        // HP loss does not advance the event RNG. Stop at the next page, before the player picks a doll.
+        var dolls = DollRoom._dolls.ToList().StableShuffle(eventModel.Rng);
+        context.Record(new RelicChoicesGenerated([.. dolls.Take(count).Select(choice => choice.relic)]));
+        context.Record(new PlayerDecisionPoint());
     }
 }
 
