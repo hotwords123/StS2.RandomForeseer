@@ -55,7 +55,8 @@ public partial class Entry
         SettingsBootstrap.Register();
         ModSettingsLoggingController.Register();
         PredictionSettingsController.Register();
-        RitsuLibFramework.SubscribeLifecycle<GameReadyEvent>(evt => NHoverTipPeek.Attach(evt.Game));
+        RitsuLibFramework.SubscribeLifecycleOnce<EssentialInitializationCompletedEvent>(_ => PredictionWarmup.Run());
+        RitsuLibFramework.SubscribeLifecycleOnce<GameReadyEvent>(evt => NHoverTipPeek.Attach(evt.Game));
         RitsuLibFramework.RegisterHealthBarForecast<DamagePredictionHealthBarForecastSource>(ModId);
 
         var harmony = new Harmony($"{ModId}.Harmony");

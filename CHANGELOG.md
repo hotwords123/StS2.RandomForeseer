@@ -15,6 +15,11 @@
 - 修复了部分场景下以及启用部分模组时，局外预测可能失败或不完整的问题。<br>
   Fixed an issue where out-of-combat previews could fail or be incomplete in some situations or with certain mods enabled.
 
+### perf
+
+- 减少首次查看事件或遗物预测时的卡顿。<br>
+  Reduced stuttering when first previewing event or relic outcomes.
+
 ## v0.21.0
 
 ### feat

@@ -14,8 +14,9 @@ namespace RandomForeseer.Runtime;
 
 /// <summary>Shares canonical models and copies mutable instances and their reachable state.</summary>
 /// <remarks>
-/// Supply the original run as copier context for every root. Type plans are shared across synchronous
-/// captures on the main thread. Check native methods for global service access before calling them on a copy.
+/// Supply the original run as copier context whenever the graph can reach a <see cref="Player"/> or
+/// <see cref="RunState"/>. Type plans are shared across synchronous captures on the main thread.
+/// Check native methods for global service access before calling them on a copy.
 /// </remarks>
 internal static class RuntimeGraphPolicy
 {
