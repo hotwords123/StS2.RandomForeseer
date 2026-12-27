@@ -15,8 +15,8 @@
 - 公平模式下，金币不足时不再显示该商品的预测提示。<br>
   Fair mode now hides predictions for shop items the player cannot afford.
 
-- 修复了多人游戏中常规遗物候选耗尽时，商店遗物补货预测可能出错的问题。<br>
-  Fixed incorrect shop relic restock previews in multiplayer when the regular relic pool ran out.
+- 修复了多人游戏中常规遗物候选耗尽时，部分事件和商店补货的遗物预测可能出错的问题。<br>
+  Fixed incorrect relic previews for some events and shop restocks in multiplayer when the regular relic pool ran out.
 
 - 修复了反复悬停同一选项时，预测提示偶尔会改变布局的问题。<br>
   Fixed an issue where prediction tooltips could unexpectedly change layout when hovering over the same option again.

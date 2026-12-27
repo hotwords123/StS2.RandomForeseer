@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
@@ -107,6 +108,7 @@ internal static class RuntimeEventOptionPrediction
                         card => card.EnergyCost is { Canonical: 0, CostsX: false })
                     .WithFlags(CardCreationFlags.NoCardPoolModifications)));
 
+        registry.Register<LuminousChoir>("LUMINOUS_CHOIR.pages.INITIAL.options.OFFER_TRIBUTE", ObtainRandomRelic);
         registry.Register<MuseumOfTorture>("MUSEUM_OF_TORTURE.pages.DISPLAY.options.TAKE", TakeRelic);
 
         // Ranwid already chose the potion and relic when building the options. Their identities
@@ -130,10 +132,20 @@ internal static class RuntimeEventOptionPrediction
                         card => card.Rarity == CardRarity.Common)
                     .WithFlags(CardCreationFlags.NoRarityModification)));
 
+        // PickFight leads straight to ContinueFight without rolling the event RNG.
+        registry.Register<RoundTeaParty>("ROUND_TEA_PARTY.pages.INITIAL.options.PICK_FIGHT", ObtainRandomRelic);
+        registry.Register<RoundTeaParty>("ROUND_TEA_PARTY.pages.PICK_FIGHT.options.CONTINUE_FIGHT", ObtainRandomRelic);
+
         registry.Register<TheFutureOfPotions>("THE_FUTURE_OF_POTIONS.pages.INITIAL.options.POTION", Trade);
+        registry.Register<ThisOrThat>("THIS_OR_THAT.pages.INITIAL.options.ORNATE", ObtainRandomRelic);
+        registry.Register<TrashHeap>("TRASH_HEAP.pages.INITIAL.options.DIVE_IN", DiveIn);
         registry.Register<Trial>("TRIAL.pages.MERCHANT.options.GUILTY", MerchantGuilty);
         registry.Register<Trial>("TRIAL.pages.NONDESCRIPT.options.GUILTY", NondescriptGuilty);
+        registry.Register<UnrestSite>("UNREST_SITE.pages.INITIAL.options.KILL", ObtainRandomRelic);
 
+        registry.Register<WaterfallOfObviousSecrets>(
+            "WATERFALL_OF_OBVIOUS_SECRETS.pages.ENTER.options.BEAT_UP",
+            ObtainRandomRelic);
         registry.Register<WaterfallOfObviousSecrets>(
             "WATERFALL_OF_OBVIOUS_SECRETS.pages.ENTER.options.NEGOTIATE",
             static (context, waterfall, _) => GenerateAndAddToDeck(
@@ -145,6 +157,8 @@ internal static class RuntimeEventOptionPrediction
                         CardRarityOddsType.Uniform,
                         card => card.Rarity == CardRarity.Rare)
                     .WithFlags(CardCreationFlags.NoUpgradeRoll)));
+
+        registry.Register<WelcomeToWongos>("WELCOME_TO_WONGOS.pages.INITIAL.options.BARGAIN_BIN", BuyBargainBin);
 
         return registry;
     }
@@ -245,6 +259,23 @@ internal static class RuntimeEventOptionPrediction
         };
 
         RewardsCmdMirrors.OfferCustom(context, player, [reward]);
+    }
+
+    private static void DiveIn(RunContext context, TrashHeap trashHeap, EventOption _)
+    {
+        var relic = trashHeap.Rng.NextItem(TrashHeap.Relics)!;
+        RelicCmdMirrors.Obtain(context, relic.ToMutable(), trashHeap.Owner!);
+    }
+
+    private static void BuyBargainBin(RunContext context, WelcomeToWongos wongos, EventOption _)
+    {
+        var player = wongos.Owner!;
+        var relic = RelicFactoryMirrors.PullNextRelicFromFront(
+            context,
+            player,
+            RelicRarity.Common,
+            static relic => relic.IsAllowedInShops);
+        RelicCmdMirrors.Obtain(context, relic.ToMutable(), player);
     }
 
     private static void MerchantGuilty(RunContext context, Trial trial, EventOption _)

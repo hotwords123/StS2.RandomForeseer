@@ -13,7 +13,7 @@ internal static class RelicFactoryMirrors
     public static RelicModel PullNextRelicForRewardFromFront(RunContext context, Player player)
     {
         context.RequirePredictionPlayer(player);
-        return PullFromFront(player, RelicFactory.RollRarityForReward(player));
+        return PullFromFront(player, RelicFactory.RollRarityForReward(player), static _ => true);
     }
 
     /// <summary>Mirrors <see cref="RelicFactory.PullNextRelicFromFront(Player, Rng)"/>.</summary>
@@ -21,14 +21,22 @@ internal static class RelicFactoryMirrors
     public static RelicModel PullNextRelicFromFront(RunContext context, Player player, Rng rng)
     {
         context.RequirePredictionPlayer(player);
-        return PullFromFront(player, RelicFactory.RollRarity(rng));
+        return PullFromFront(player, RelicFactory.RollRarity(rng), static _ => true);
     }
 
     /// <summary>Mirrors <see cref="RelicFactory.PullNextRelicFromFront(Player, RelicRarity)"/>.</summary>
-    public static RelicModel PullNextRelicFromFront(RunContext context, Player player, RelicRarity rarity)
+    public static RelicModel PullNextRelicFromFront(RunContext context, Player player, RelicRarity rarity) =>
+        PullNextRelicFromFront(context, player, rarity, static _ => true);
+
+    /// <summary>Mirrors <see cref="RelicFactory.PullNextRelicFromFront(Player, RelicRarity, Func{RelicModel, bool})"/>.</summary>
+    public static RelicModel PullNextRelicFromFront(
+        RunContext context,
+        Player player,
+        RelicRarity rarity,
+        Func<RelicModel, bool> filter)
     {
         context.RequirePredictionPlayer(player);
-        return PullFromFront(player, rarity);
+        return PullFromFront(player, rarity, filter);
     }
 
     /// <summary>Mirrors <see cref="RelicFactory.PullNextRelicFromBack"/>.</summary>
@@ -44,10 +52,10 @@ internal static class RelicFactoryMirrors
         return relic;
     }
 
-    private static RelicModel PullFromFront(Player player, RelicRarity rarity)
+    private static RelicModel PullFromFront(Player player, RelicRarity rarity, Func<RelicModel, bool> filter)
     {
         // The vanilla factory also consumes a global relic override. Only advance the copied bags.
-        var relic = player.RelicGrabBag.PullFromFront(rarity, player.RunState) ?? RelicFactory.FallbackRelic;
+        var relic = player.RelicGrabBag.PullFromFront(rarity, filter, player.RunState) ?? RelicFactory.FallbackRelic;
         player.RunState.SharedRelicGrabBag.Remove(relic);
         return relic;
     }
