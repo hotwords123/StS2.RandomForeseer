@@ -8,7 +8,8 @@ namespace RandomForeseer.Tests.ObjectGraph.Infrastructure;
 /// <summary>Records source field/array slots before capture and checks them afterwards without invoking business getters.</summary>
 /// <remarks>
 /// Supports reference roots and the same ordinary field/array and logical collection paths as ObjectGraphAssert.
-/// Records boundary slots but does not enter shared/kept/reset references. Custom adapters require separate source checks.
+/// Records boundary slots without entering shared, kept, reset or excluded references. A skipped dictionary
+/// value is checked for replacement only. Custom adapters require separate source checks.
 /// Nullable presence is recorded before applying the underlying value policy; wrappers do not have their own action.
 /// </remarks>
 internal sealed class GraphSourceSnapshot
@@ -50,7 +51,7 @@ internal sealed class GraphSourceSnapshot
 
             var rule = policy.GetPlan(value.GetType()).ReferenceRule.Strategy;
             var action = rule.Select(new GraphReferenceSelection(value, selectorCopier));
-            if (action == GraphReferenceAction.Share)
+            if (action is GraphReferenceAction.Share or GraphReferenceAction.Exclude)
             {
                 return;
             }
@@ -103,8 +104,10 @@ internal sealed class GraphSourceSnapshot
                             $"{path}[{slot}].Key", selectorCopier);
                     }
 
+                    // The copier never enters the value graph of an excluded key. The source slot
+                    // must still be unchanged, even if the value itself would reject traversal.
                     Visit(contents.ItemType, () => current.Items[slot],
-                        $"{path}[{slot}]", selectorCopier);
+                        $"{path}[{slot}]", selectorCopier, retained: contents.ExcludesKey(slot, selectorCopier));
                 }
 
                 return;

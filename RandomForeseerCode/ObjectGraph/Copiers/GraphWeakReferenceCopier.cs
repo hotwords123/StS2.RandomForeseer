@@ -17,7 +17,7 @@ internal sealed class GraphWeakReferenceCopier : IGraphReferenceCopier
     {
         var reference = (WeakReference)source;
         var destination = (WeakReference)clone;
-        destination.Target = copier.CopyChild(reference.Target, "Target");
+        destination.Target = copier.CopyChildOrDefault(reference.Target, "Target");
     }
 }
 
@@ -41,9 +41,9 @@ internal sealed class GraphWeakReferenceCopier<T> : IGraphReferenceCopier where 
     {
         var reference = (WeakReference<T>)source;
         var destination = (WeakReference<T>)clone;
-        if (reference.TryGetTarget(out var target))
+        if (reference.TryGetTarget(out var target) && copier.TryCopyChild(target, "Target", out var copy))
         {
-            destination.SetTarget(copier.CopyChild(target, "Target"));
+            destination.SetTarget(copy);
         }
     }
 }

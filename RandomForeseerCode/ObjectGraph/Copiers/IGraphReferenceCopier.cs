@@ -20,8 +20,9 @@ internal interface IGraphReferenceCopier
     /// </summary>
     /// <remarks>
     /// Keep the destination identity. Recursive results may still be unfinished; do not run business methods on them.
-    /// Copy children synchronously with copier.CopyChild. Dictionary and set adapters may defer insertion
-    /// until the current root's fields are complete. Key equality must be independent of pending entries.
+    /// Use CopyChild for required references, CopyChildOrDefault for fixed slots, and TryCopyChild
+    /// when exclusion skips an entry. Dictionary and set adapters may defer insertion until the
+    /// current root's fields are complete. Key equality must be independent of pending entries.
     /// </remarks>
     void Populate(object source, object clone, PredictionGraphCopier copier);
 }

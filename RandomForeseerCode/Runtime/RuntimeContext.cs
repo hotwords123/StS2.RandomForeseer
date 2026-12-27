@@ -12,9 +12,9 @@ namespace RandomForeseer.Runtime;
 /// Materialize results before disposal. Results may retain copied models after the mappings are cleared.
 /// If copying or execution fails, discard the context and all partial results. Retry from the original inputs.
 /// </remarks>
-internal abstract class RuntimeContext : IDisposable
+internal abstract class RuntimeContext(IRunState sourceRun) : IDisposable
 {
-    private readonly PredictionGraphCopier _copier = new(new PredictionObjectScope(), RuntimeGraphPolicy.Instance);
+    private readonly PredictionGraphCopier _copier = new(new PredictionObjectScope(), RuntimeGraphPolicy.Instance, sourceRun);
     private readonly PredictionTrace _trace = new();
 
     /// <summary>The run reachable from the captured scene, including its prediction-local RNG streams.</summary>

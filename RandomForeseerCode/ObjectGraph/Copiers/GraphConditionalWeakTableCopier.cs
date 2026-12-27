@@ -18,7 +18,11 @@ internal sealed class GraphConditionalWeakTableCopier<TKey, TValue> : IGraphRefe
         foreach (var (key, value) in table)
         {
             using var path = copier.EnterIndex(index++);
-            destination.Add(copier.CopyChild(key, "Key"), copier.CopyChild(value, "Value"));
+            if (copier.TryCopyChild(key, "Key", out var copiedKey) &&
+                copier.TryCopyChild(value, "Value", out var copiedValue))
+            {
+                destination.Add(copiedKey, copiedValue);
+            }
         }
     }
 }

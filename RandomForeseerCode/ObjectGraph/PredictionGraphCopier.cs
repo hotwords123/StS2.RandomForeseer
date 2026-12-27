@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using RandomForeseer.ObjectGraph.Copiers;
 using RandomForeseer.ObjectGraph.Policies;
@@ -10,7 +11,7 @@ namespace RandomForeseer.ObjectGraph;
 /// before Copy returns. Callers may then modify copies before requesting another root. Later roots reuse
 /// registered copies in their current state. A copy failure invalidates the entire scope.
 ///
-/// Traversal is synchronous, single-threaded DFS. Handlers recurse through CopyChild and must not retain
+/// Traversal is synchronous, single-threaded DFS. Handlers use child copy operations and must not retain
 /// the copier. Recursive results may still be incomplete. Store them without inspecting business state
 /// or publishing them. Dictionaries and sets may have pending entries until traversal of each root finishes.
 /// </remarks>
@@ -63,8 +64,8 @@ internal sealed class PredictionGraphCopier
     /// Call synchronously with an original root, outside any active copy operation. Existing copies are
     /// never refreshed from the source. Access field-owned copies through their owners because they have
     /// no identity mapping.
-    /// Non-null references stay non-null on success; field nullability declarations are not validated.
-    /// Handlers must recurse through CopyChild and propagate failures. Copy failure invalidates the scope.
+    /// Non-null roots stay non-null on success. Excluded children may leave null fields and indexed slots.
+    /// Handlers must propagate failures. Copy failure invalidates the scope.
     /// </remarks>
     public T Copy<T>(T source, string path = "$root")
     {
@@ -107,20 +108,20 @@ internal sealed class PredictionGraphCopier
     /// <summary>Inserts the copied entries at their original indices after this root's field writes.</summary>
     internal void DeferInsertions<TCollection, TEntry>(
         TCollection destination,
-        TEntry[] entries,
+        List<(int Index, TEntry Entry)> entries,
         Action<TCollection, TEntry> insert)
     {
         (_pendingCollections ??= []).Add(([.. _segments], () =>
         {
-            for (var i = 0; i < entries.Length; i++)
+            foreach (var (index, entry) in entries)
             {
-                using var path = EnterIndex(i);
-                insert(destination, entries[i]);
+                using var path = EnterIndex(index);
+                insert(destination, entry);
             }
         }));
     }
 
-    /// <summary>Copies a recursive value by its declared type within an active population phase.</summary>
+    /// <summary>Copies a required child. Excluding a non-null source fails the copy.</summary>
     /// <returns>The copied value or a reference explicitly shared by policy.</returns>
     /// <remarks>
     /// Nullable storage is transparent: empty values pass through, present values recurse by their underlying declared type.
@@ -128,11 +129,28 @@ internal sealed class PredictionGraphCopier
     /// </remarks>
     public T CopyChild<T>(T source)
     {
+        return TryCopyChild(source, out var copy)
+            ? copy
+            : throw Unsupported($"Required reference {source!.GetType()} is excluded.");
+    }
+
+    /// <summary>
+    /// Returns false only for a directly excluded reference. A null source is a valid child.
+    /// Rejections and copy failures still throw.
+    /// </summary>
+    public bool TryCopyChild<T>(T source, [MaybeNullWhen(false)] out T copy)
+    {
+        copy = CopyChildOrDefault(source);
+        return typeof(T).IsValueType || copy is not null || source is null;
+    }
+
+    private T? CopyChildOrDefault<T>(T source)
+    {
         DescribeCurrent(source);
 
         if (!typeof(T).IsValueType)
         {
-            return (T)CopyReference(source, trackIdentity: true)!;
+            return (T?)CopyReference(source, trackIdentity: true);
         }
 
         if (NullableCopier<T>.Copy is { } copier)
@@ -154,26 +172,42 @@ internal sealed class PredictionGraphCopier
         }
     }
 
-    /// <summary>
-    /// See <see cref="CopyChild{T}(T)"/>. This overload enters an element path for diagnostics.
-    /// </summary>
-    public T CopyChild<T>(T source, int index)
+    /// <summary>Tries to copy a named child, retaining its path on failure.</summary>
+    public bool TryCopyChild<T>(T source, string edge, [MaybeNullWhen(false)] out T copy)
+    {
+        using (EnterEdge(edge))
+        {
+            return TryCopyChild(source, out copy);
+        }
+    }
+
+    /// <summary>Copies a field or optional target, clearing the slot when its reference is excluded.</summary>
+    public T? CopyChildOrDefault<T>(T source, string edge)
+    {
+        using (EnterEdge(edge))
+        {
+            return CopyChildOrDefault(source);
+        }
+    }
+
+    /// <summary>Retains the original position of an excluded element as a null slot.</summary>
+    public T? CopyChildOrDefault<T>(T source, int index)
     {
         using (EnterIndex(index))
         {
-            return CopyChild(source);
+            return CopyChildOrDefault(source);
         }
     }
 
     /// <summary>
     /// Copies a reference reached exclusively through its owning field for this capture.
     /// </summary>
-    internal T CopyOwned<T>(T source, string edge) where T : class?
+    internal T? CopyOwned<T>(T source, string edge) where T : class?
     {
         using (EnterEdge(edge))
         {
             DescribeCurrent(source);
-            return (T)CopyReference(source, trackIdentity: false)!;
+            return (T?)CopyReference(source, trackIdentity: false);
         }
     }
 
@@ -278,7 +312,7 @@ internal sealed class PredictionGraphCopier
         }
     }
 
-    /// <summary>Shares or clones an identity-bearing reference, including a real box; null passes through.</summary>
+    /// <summary>Only exclusion can turn a non-null source into null. Null sources pass through.</summary>
     /// <remarks>Called during population only. Inline-value reflection boxes must use the typed value path instead.</remarks>
     private object? CopyReference(object? source, bool trackIdentity)
     {
@@ -297,6 +331,9 @@ internal sealed class PredictionGraphCopier
 
         switch (action)
         {
+            case GraphReferenceAction.Exclude:
+                return null;
+
             case GraphReferenceAction.Share:
                 return source;
 

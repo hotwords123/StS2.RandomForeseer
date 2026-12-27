@@ -9,9 +9,9 @@ namespace RandomForeseer.ObjectGraph.Plans;
 /// <remarks>Field accesses, names and recursive call targets are embedded in the generated IL.</remarks>
 internal static class GraphExecutionCompiler
 {
-    // Match CopyChild<T>(T, string).
-    private static readonly MethodInfo CopyChildMethod = typeof(PredictionGraphCopier).GetMethod(
-        nameof(PredictionGraphCopier.CopyChild),
+    // Match CopyChildOrDefault<T>(T, string).
+    private static readonly MethodInfo CopyChildOrDefaultMethod = typeof(PredictionGraphCopier).GetMethod(
+        nameof(PredictionGraphCopier.CopyChildOrDefault),
         genericParameterCount: 1,
         types: [Type.MakeGenericMethodParameter(0), typeof(string)])!;
 
@@ -146,7 +146,7 @@ internal static class GraphExecutionCompiler
             {
                 var method = plan.Action == GraphFieldAction.CopyOwned
                     ? CopyOwnedMethod
-                    : CopyChildMethod;
+                    : CopyChildOrDefaultMethod;
                 il.Emit(OpCodes.Ldarg, copierArgument);
                 il.Emit(OpCodes.Ldloc, value);
                 il.Emit(OpCodes.Ldstr, field.Name);

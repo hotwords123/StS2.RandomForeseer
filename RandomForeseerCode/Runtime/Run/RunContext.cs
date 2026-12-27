@@ -34,7 +34,7 @@ internal sealed class RunContext : RuntimeContext
     /// <summary>The first known limitation of this prediction, retained even when execution succeeds.</summary>
     public RunPredictionRisk? FirstRisk { get; private set; }
 
-    public RunContext(IRunState source)
+    public RunContext(IRunState source) : base(source)
     {
         ArgumentNullException.ThrowIfNull(source);
 

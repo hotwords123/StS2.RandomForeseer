@@ -22,7 +22,7 @@ internal sealed class GraphListCopier<T> : IGraphReferenceCopier
 
         for (var i = 0; i < items.Count; i++)
         {
-            destination.Add(copier.CopyChild(items[i], i));
+            destination.Add(copier.CopyChildOrDefault(items[i], i)!);
         }
     }
 }

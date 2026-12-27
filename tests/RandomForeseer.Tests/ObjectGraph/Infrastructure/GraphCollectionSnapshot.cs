@@ -1,5 +1,7 @@
 using System.Collections;
+using RandomForeseer.ObjectGraph;
 using RandomForeseer.ObjectGraph.Copiers;
+using RandomForeseer.ObjectGraph.Policies;
 
 namespace RandomForeseer.Tests.ObjectGraph.Infrastructure;
 
@@ -7,6 +9,14 @@ namespace RandomForeseer.Tests.ObjectGraph.Infrastructure;
 internal sealed record GraphCollectionSnapshot(Type ItemType, Type? KeyType, object? Comparer,
     object?[] Items, object?[]? Keys)
 {
+    public bool ExcludesKey(int index, PredictionGraphCopier selector) =>
+        KeyType is { IsValueType: false } && Keys![index] is { } key &&
+        selector.GetReferenceAction(key) == GraphReferenceAction.Exclude;
+
+    public bool ExcludesItem(int index, PredictionGraphCopier selector) =>
+        !ItemType.IsValueType && Items[index] is { } item &&
+        selector.GetReferenceAction(item) == GraphReferenceAction.Exclude;
+
     public static bool Supports(IGraphReferenceCopier? copier) =>
         copier?.GetType() is { IsGenericType: true } type &&
         (type.GetGenericTypeDefinition() == typeof(GraphListCopier<>) ||

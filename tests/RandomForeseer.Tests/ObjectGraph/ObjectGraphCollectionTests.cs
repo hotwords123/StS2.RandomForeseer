@@ -12,8 +12,8 @@ namespace RandomForeseer.Tests.ObjectGraph;
 /// <summary>Protects query semantics, cycles and element aliases of the collections admitted by <see cref="GraphCopyPolicy"/>.</summary>
 /// <remarks>
 /// Exercises default equality for inline values, records and captured callbacks, including keys reached before remapping.
-/// Insertion timing depends on the declared key type and copy policy. Both paths preserve the failing element's index
-/// and reject collisions introduced by field resets. Unknown comparers are rejected even on empty tables.
+/// Insertion timing depends on the declared key type and copy policy. Failures preserve the source index even
+/// after exclusions. Both paths reject collisions introduced by field resets. Unknown comparers are rejected on empty tables.
 /// Rejected nested elements retain complete field/index/key/value paths through <see cref="PredictionGraphCopier"/>.
 /// Regular copying and hash lookups still use the actual instance and its equality implementation.
 /// Bulk array/list copies must honor policy-local field rules, nullable presence and per-instance sharing.
@@ -287,6 +287,7 @@ public sealed class ObjectGraphCollectionTests
         object[] source = [pending, immediate];
         using var scope = new PredictionObjectScope();
         var policy = new GraphCopyPolicy(
+            referenceRules: [new("test.skip-endpoint", type => type == typeof(Endpoint), GraphReferenceStrategy.Exclude)],
             referenceFallback: GraphReferenceStrategy.Clone,
             valueFallback: GraphValueAction.Fields);
         var copier = new PredictionGraphCopier(scope, policy);

@@ -10,7 +10,8 @@ namespace RandomForeseer.Tests.ObjectGraph.Infrastructure;
 /// Reads ordinary fields, arrays and public collection contents; supports Keep and transparent nullable storage.
 /// Nullable presence is checked before matching the underlying value's policy, independently of copier dispatch.
 /// Hash adapters also have dedicated lookup tests. Other custom adapters require their own semantic assertions and are explicitly rejected by this checker.
-/// Policy selectors must obey their no-side-effects contract. Shared boundaries stop traversal and are reported.
+/// Policy selectors must obey their no-side-effects contract. Exclusion clears positional slots and
+/// removes keyed entries. Required roots and delegate targets cannot be excluded.
 /// </remarks>
 internal static class ObjectGraphAssert
 {
@@ -61,6 +62,13 @@ internal static class ObjectGraphAssert
 
     private sealed class Comparison(PredictionObjectScope scope, GraphCopyPolicy policy, object? context)
     {
+        public enum Edge
+        {
+            Required,
+            Slot,
+            Owned
+        }
+
         // Resolve selectors with the capture's policy/context; this checker never asks the copier to copy anything.
         private readonly PredictionGraphCopier _selectorCopier = new(scope, policy, context);
         private readonly HashSet<object> _visited = new(ReferenceEqualityComparer.Instance);
@@ -72,7 +80,7 @@ internal static class ObjectGraphAssert
             object? source,
             object? clone,
             string path,
-            bool owned = false)
+            Edge edge = Edge.Required)
         {
             if (type.IsValueType)
             {
@@ -80,16 +88,26 @@ internal static class ObjectGraphAssert
                 return;
             }
 
-            Check((source == null) == (clone == null), path, "null reference changed");
             if (source == null)
             {
+                Check(clone == null, path, "null reference changed");
                 return;
             }
 
-            Check(source.GetType() == clone!.GetType(), path, "runtime type changed");
             var match = policy.GetPlan(source.GetType()).ReferenceRule;
             var rule = match.Strategy;
             var action = rule.Select(new GraphReferenceSelection(source, _selectorCopier));
+            if (action == GraphReferenceAction.Exclude)
+            {
+                Check(edge != Edge.Required, path, "required reference excluded");
+                Check(clone == null, path, "excluded reference retained");
+                Check(!scope.TryGetClone(source, out _), path, "excluded source was indexed");
+                Boundaries.Add(new(path, match.Id));
+                return;
+            }
+
+            Check(clone != null, path, "null reference changed");
+            Check(source.GetType() == clone!.GetType(), path, "runtime type changed");
             if (action == GraphReferenceAction.Share)
             {
                 Check(ReferenceEquals(source, clone), path, "shared identity changed");
@@ -99,7 +117,7 @@ internal static class ObjectGraphAssert
 
             Check(action == GraphReferenceAction.Clone, path, "policy rejects this reference");
             Check(!ReferenceEquals(source, clone), path, "mutable source reference leaked into clone");
-            if (owned)
+            if (edge == Edge.Owned)
             {
                 Check(!scope.TryGetClone(source, out _), path, "owned source was indexed");
                 Check(!scope.TryGetSource(clone, out _), path, "owned copy was indexed");
@@ -214,10 +232,10 @@ internal static class ObjectGraphAssert
                 switch (match.Strategy)
                 {
                     case GraphFieldAction.Copy:
-                        Storage(field.FieldType, original, copied, edge);
+                        Storage(field.FieldType, original, copied, edge, Edge.Slot);
                         break;
                     case GraphFieldAction.CopyOwned:
-                        Storage(field.FieldType, original, copied, edge, owned: true);
+                        Storage(field.FieldType, original, copied, edge, Edge.Owned);
                         break;
 
                     case GraphFieldAction.Keep:
@@ -240,26 +258,34 @@ internal static class ObjectGraphAssert
         {
             var original = GraphCollectionSnapshot.Read(source);
             var copied = GraphCollectionSnapshot.Read(clone);
-            Check(original.Items.Length == copied.Items.Length, path, "collection count changed");
             Check(ReferenceEquals(original.Comparer, copied.Comparer), path, "collection comparer changed");
-            if (original.Comparer != null)
+            if (original.Comparer == null)
             {
-                Boundaries.Add(new(path + ".Comparer", "Reviewed immutable collection comparer"));
+                Check(original.Items.Length == copied.Items.Length, path, "list count changed");
+                for (var index = 0; index < original.Items.Length; index++)
+                {
+                    Storage(original.ItemType, original.Items[index], copied.Items[index], $"{path}[{index}]", Edge.Slot);
+                }
+
+                return;
             }
 
+            Boundaries.Add(new(path + ".Comparer", "Reviewed immutable collection comparer"));
+            var expectedCount = 0;
             for (var index = 0; index < original.Items.Length; index++)
             {
-                var target = index;
-                if (original.Comparer != null)
+                if (original.ExcludesKey(index, _selectorCopier) || original.ExcludesItem(index, _selectorCopier))
                 {
-                    var keyType = original.KeyType ?? original.ItemType;
-                    var key = (original.Keys ?? original.Items)[index];
-                    var expected = !keyType.IsValueType && key != null && scope.TryGetClone(key, out var mapped)
-                        ? mapped : key;
-                    target = Array.FindIndex(copied.Keys ?? copied.Items, candidate => keyType.IsValueType
-                        ? Equals(expected, candidate) : ReferenceEquals(expected, candidate));
-                    Check(target >= 0, path, "copied collection key missing");
+                    continue;
                 }
+
+                expectedCount++;
+                var keyType = original.KeyType ?? original.ItemType;
+                var key = (original.Keys ?? original.Items)[index];
+                var target = Array.FindIndex(
+                    copied.Keys ?? copied.Items,
+                    candidate => MatchesKey(keyType, key, candidate));
+                Check(target >= 0, $"{path}[{index}]", "copied collection key missing");
 
                 if (original.Keys != null)
                 {
@@ -268,6 +294,44 @@ internal static class ObjectGraphAssert
 
                 Storage(original.ItemType, original.Items[index], copied.Items[target], $"{path}[{index}]");
             }
+
+            Check(expectedCount == copied.Items.Length, path, "unexpected collection entries");
+        }
+
+        // Inline keys can contain remapped or excluded references. Locate their counterpart
+        // without assuming source equality or enumeration order. Storage checks the full copy.
+        private bool MatchesKey(Type type, object? source, object? candidate)
+        {
+            if (source == null)
+            {
+                return candidate == null;
+            }
+
+            if (!type.IsValueType)
+            {
+                if (scope.TryGetClone(source, out var mapped))
+                {
+                    return ReferenceEquals(mapped, candidate);
+                }
+
+                return candidate == null
+                    ? _selectorCopier.GetReferenceAction(source) == GraphReferenceAction.Exclude
+                    : ReferenceEquals(source, candidate);
+            }
+
+            type = Nullable.GetUnderlyingType(type) ?? type;
+            if (policy.GetPlan(type).ValueRule.Strategy != GraphValueAction.Fields)
+            {
+                return Equals(source, candidate);
+            }
+
+            return candidate != null && GraphTypeLayout.For(type).Fields.All(field =>
+                policy.GetFieldRule(field).Strategy switch
+                {
+                    GraphFieldAction.Reset => true,
+                    GraphFieldAction.Keep => Equals(field.GetValue(source), field.GetValue(candidate)),
+                    _ => MatchesKey(field.FieldType, field.GetValue(source), field.GetValue(candidate))
+                });
         }
 
         private void ArrayContents(Array source, Array clone, string path)
@@ -283,7 +347,7 @@ internal static class ObjectGraphAssert
             foreach (var original in source)
             {
                 Check(copied.MoveNext(), path, "array element missing");
-                Storage(source.GetType().GetElementType()!, original, copied.Current, $"{path}[{index++}]");
+                Storage(source.GetType().GetElementType()!, original, copied.Current, $"{path}[{index++}]", Edge.Slot);
             }
         }
     }

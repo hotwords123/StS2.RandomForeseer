@@ -1,6 +1,7 @@
 using System.Reflection;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
@@ -13,21 +14,35 @@ namespace RandomForeseer.Runtime;
 
 /// <summary>Shares canonical models and copies mutable instances and their reachable state.</summary>
 /// <remarks>
-/// Reuses type plans across synchronous captures on the main thread. Check any native method
-/// for access to global services before calling it on a copy.
+/// Supply the original run as copier context for every root. Type plans are shared across synchronous
+/// captures on the main thread. Check native methods for global service access before calling them on a copy.
 /// </remarks>
 internal static class RuntimeGraphPolicy
 {
     public static GraphCopyPolicy Instance { get; } = new(
-        referenceRules: [CommonGraphRules.Models],
+        referenceRules:
+        [
+            CommonGraphRules.Models,
+            CommonGraphRules.ExcludeGodotObject,
+            CommonGraphRules.ExcludeExecutionState,
+            new("runtime.synchronizer", IsSynchronizer, GraphReferenceStrategy.Exclude),
+            new(
+                "runtime.card_selector_stack",
+                typeof(CardSelectorStack).IsAssignableFrom,
+                GraphReferenceStrategy.Exclude),
+            new(
+                "runtime.player",
+                type => typeof(Player).IsAssignableFrom(type),
+                GraphReferenceStrategy.Choose(selection =>
+                    SelectRun(selection.GetSource<Player>()._runState, selection))),
+            new(
+                "runtime.run",
+                type => typeof(RunState).IsAssignableFrom(type),
+                GraphReferenceStrategy.Choose(selection =>
+                    SelectRun(selection.GetSource<IRunState>(), selection)))
+        ],
         fieldRules:
         [
-            // Synchronous mirrors never resume live tasks or animations on the copied graph.
-            CommonGraphRules.ResetGodotObject,
-            CommonGraphRules.ResetGameExecutionContext,
-            CommonGraphRules.ResetRuntimeExecutionState,
-            new("runtime.synchronizer", IsSynchronizer, GraphFieldAction.Reset),
-            new("runtime.card_selector_stack", IsCardSelectorStack, GraphFieldAction.Reset),
             new("runtime.hover_tips", IsHoverTipSequence, GraphFieldAction.Reset),
             new("runtime.event_callback", IsEventOptionCallback, GraphFieldAction.Reset),
             new("runtime.act_cache", IsDerivedActCache, GraphFieldAction.Reset),
@@ -36,21 +51,21 @@ internal static class RuntimeGraphPolicy
         referenceFallback: GraphReferenceStrategy.Clone,
         valueFallback: GraphValueAction.Fields);
 
+    // Mod caches can retain players from earlier runs with the same NetId. NullRunState does
+    // not establish ownership, and the scope may not have reached all current players yet.
+    private static GraphReferenceAction SelectRun(IRunState owner, GraphReferenceSelection selection) =>
+        owner is RunState && owner != selection.GetContext<IRunState>()
+            ? GraphReferenceAction.Exclude
+            : GraphReferenceAction.Clone;
+
     // Vanilla synchronizers have no common base type. Capture their gameplay data (e.g. inventory)
     // separately. Mod-defined synchronizers may own gameplay state even when their names match.
-    private static bool IsSynchronizer(FieldInfo field)
-    {
-        var type = field.FieldType;
-
-        return type.IsClass &&
-               type.Assembly == typeof(RunManager).Assembly &&
-               type.Name.EndsWith("Synchronizer", StringComparison.Ordinal) &&
-               (NamespaceUtils.IsWithin(type.Namespace, "MegaCrit.Sts2.Core.GameActions.Multiplayer") ||
-                NamespaceUtils.IsWithin(type.Namespace, "MegaCrit.Sts2.Core.Multiplayer"));
-    }
-
-    private static bool IsCardSelectorStack(FieldInfo field) =>
-        field.FieldType == typeof(CardSelectorStack);
+    private static bool IsSynchronizer(Type type) =>
+        type.IsClass &&
+        type.Assembly == typeof(RunManager).Assembly &&
+        type.Name.EndsWith("Synchronizer", StringComparison.Ordinal) &&
+        (NamespaceUtils.IsWithin(type.Namespace, "MegaCrit.Sts2.Core.GameActions.Multiplayer") ||
+         NamespaceUtils.IsWithin(type.Namespace, "MegaCrit.Sts2.Core.Multiplayer"));
 
     // Presentation sequences can hold deferred iterators. Build prediction tips from model data,
     // since native getters may try to enumerate a field reset to null.

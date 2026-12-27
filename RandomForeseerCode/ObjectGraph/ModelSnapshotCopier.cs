@@ -34,14 +34,9 @@ internal static class ModelSnapshotCopier
                     typeof(ICombatState).IsAssignableFrom(type) ||
                     typeof(CardPile).IsAssignableFrom(type),
                 GraphReferenceStrategy.Share),
-            CommonGraphRules.ShareVisualResource
-        ],
-        fieldRules:
-        [
-            CommonGraphRules.KeepVisualResource,
-            CommonGraphRules.ResetGodotObject,
-            CommonGraphRules.ResetGameExecutionContext,
-            CommonGraphRules.ResetRuntimeExecutionState
+            CommonGraphRules.ShareVisualResource,
+            CommonGraphRules.ExcludeGodotObject,
+            CommonGraphRules.ExcludeExecutionState
         ],
         referenceFallback: GraphReferenceStrategy.Clone,
         valueFallback: GraphValueAction.Fields);

@@ -110,42 +110,33 @@ internal static class CommonGraphRules
         ResetEvent, ResetModelDisposable
     ];
 
-    /// <summary>Opt-in sharing of external visual resources.</summary>
+    /// <summary>Share visual resources in snapshots. Match these before excluding other Godot objects.</summary>
     public static GraphReferenceRule ShareVisualResource { get; } =
         new("reference.visual_resource", IsVisualResource, GraphReferenceStrategy.Share);
 
-    /// <summary>Opt-in retention of visual resource fields; place before Godot object reset rules.</summary>
-    public static GraphFieldRule KeepVisualResource { get; } =
-        new("field.visual_resource", field => IsVisualResource(field.FieldType), GraphFieldAction.Keep);
+    /// <summary>Omit Godot objects without traversing or disposing them.</summary>
+    public static GraphReferenceRule ExcludeGodotObject { get; } =
+        new("reference.godot_object", typeof(Godot.GodotObject).IsAssignableFrom, GraphReferenceStrategy.Exclude);
 
-    /// <summary>Opt-in omission of Godot object fields without traversing or disposing the source objects.</summary>
-    public static GraphFieldRule ResetGodotObject { get; } = new(
-        "field.godot_object",
-        field => typeof(Godot.GodotObject).IsAssignableFrom(field.FieldType),
-        GraphFieldAction.Reset);
+    /// <summary>Omit live commands, choice contexts, asynchronous work and locks.</summary>
+    public static GraphReferenceRule ExcludeExecutionState { get; } = new(
+        "reference.execution_state",
+        type => IsGameExecutionContext(type) || IsRuntimeExecutionState(type),
+        GraphReferenceStrategy.Exclude);
 
-    /// <summary>Opt-in omission of transient game commands, actions and choice contexts.</summary>
-    public static GraphFieldRule ResetGameExecutionContext { get; } = new(
-        "field.game_execution_context",
-        field =>
-            typeof(AttackCommand).IsAssignableFrom(field.FieldType) ||
-            typeof(AttackContext).IsAssignableFrom(field.FieldType) ||
-            typeof(PlayerChoiceContext).IsAssignableFrom(field.FieldType) ||
-            typeof(GameAction).IsAssignableFrom(field.FieldType),
-        GraphFieldAction.Reset);
+    private static bool IsGameExecutionContext(Type type) =>
+        typeof(AttackCommand).IsAssignableFrom(type) ||
+        typeof(AttackContext).IsAssignableFrom(type) ||
+        typeof(PlayerChoiceContext).IsAssignableFrom(type) ||
+        typeof(GameAction).IsAssignableFrom(type);
 
-    /// <summary>Opt-in omission of asynchronous work, cancellation sources, locks and running animations.</summary>
-    public static GraphFieldRule ResetRuntimeExecutionState { get; } = new(
-        "field.runtime_execution_state",
-        field =>
-            typeof(Task).IsAssignableFrom(field.FieldType) ||
-            typeof(TaskCompletionSource).IsAssignableFrom(field.FieldType) ||
-            GraphTypeTraits.IsOrDerivesFromGeneric(field.FieldType, typeof(TaskCompletionSource<>)) ||
-            typeof(CancellationTokenSource).IsAssignableFrom(field.FieldType) ||
-            field.FieldType == typeof(SemaphoreSlim) ||
-            field.FieldType == typeof(Lock) ||
-            typeof(Godot.Tween).IsAssignableFrom(field.FieldType),
-        GraphFieldAction.Reset);
+    private static bool IsRuntimeExecutionState(Type type) =>
+        typeof(Task).IsAssignableFrom(type) ||
+        typeof(TaskCompletionSource).IsAssignableFrom(type) ||
+        GraphTypeTraits.IsOrDerivesFromGeneric(type, typeof(TaskCompletionSource<>)) ||
+        typeof(CancellationTokenSource).IsAssignableFrom(type) ||
+        typeof(SemaphoreSlim).IsAssignableFrom(type) ||
+        type == typeof(Lock);
 
     private static bool IsVisualResource(Type type) =>
         typeof(Godot.Texture).IsAssignableFrom(type) ||

@@ -1,7 +1,10 @@
 namespace RandomForeseer.ObjectGraph.Copiers;
 
 /// <summary>Builds a dictionary from copied keys/values using the original reviewed comparer.</summary>
-/// <remarks>Copy children at their original paths even when insertion waits for field remapping.</remarks>
+/// <remarks>
+/// Excluding either child drops the entry. Copy keys first so an excluded key skips the entire value graph.
+/// A key copied before its value is excluded remains mapped for other references.
+/// </remarks>
 internal sealed class GraphDictionaryCopier<TKey, TValue> : IGraphReferenceCopier where TKey : notnull
 {
     private GraphKeyPolicy<TKey> _keys;
@@ -19,27 +22,30 @@ internal sealed class GraphDictionaryCopier<TKey, TValue> : IGraphReferenceCopie
         var immediate = _keys.CanInsertImmediately(dictionary.Comparer, copier);
         var pending = immediate || dictionary.Count == 0
             ? null
-            : new (TKey Key, TValue Value)[dictionary.Count];
+            : new List<(int Index, (TKey Key, TValue Value) Entry)>(dictionary.Count);
 
         var index = 0;
         foreach (var (key, value) in dictionary)
         {
-            using var path = copier.EnterIndex(index);
-            var copiedKey = copier.CopyChild(key, "Key");
-            var copiedValue = copier.CopyChild(value, "Value");
+            var sourceIndex = index++;
+            using var path = copier.EnterIndex(sourceIndex);
+            if (!copier.TryCopyChild(key, "Key", out var copiedKey) ||
+                !copier.TryCopyChild(value, "Value", out var copiedValue))
+            {
+                continue;
+            }
+
             if (pending == null)
             {
                 destination.Add(copiedKey, copiedValue);
             }
             else
             {
-                pending[index] = (copiedKey, copiedValue);
+                pending.Add((sourceIndex, (copiedKey, copiedValue)));
             }
-
-            index++;
         }
 
-        if (pending != null)
+        if (pending is { Count: > 0 })
         {
             copier.DeferInsertions(destination, pending, static (target, entry) =>
                 target.Add(entry.Key, entry.Value));

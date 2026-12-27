@@ -25,6 +25,7 @@ using MegaCrit.Sts2.Core.Timeline;
 using MegaCrit.Sts2.Core.Unlocks;
 using RandomForeseer.Common;
 using RandomForeseer.HoverTips;
+using RandomForeseer.ObjectGraph;
 using RandomForeseer.Runtime.Mirrors;
 using RandomForeseer.Runtime.Run;
 using RandomForeseer.Runtime.Run.Mirrors;
@@ -35,6 +36,8 @@ namespace RandomForeseer.Tests.OutOfCombat;
 using Runtime = RandomForeseer.OutOfCombat.Runtime;
 
 /// <summary>
+/// Checks that <see cref="RunContext"/> excludes stale players and runs from mod-held state.
+/// Both run capture and <see cref="ModelSnapshotCopier"/> omit pending work inside mod collections.
 /// Verifies shared RNG and choice identity across <see cref="RunContext"/> roots, isolated relic
 /// offer snapshots and pickup through <see cref="RewardsCmdMirrors"/> and <see cref="RelicCmdMirrors"/>,
 /// monster card offers through <see cref="RewardsSetMirrors"/>, and ordered reward and
@@ -50,6 +53,50 @@ using Runtime = RandomForeseer.OutOfCombat.Runtime;
 [Collection(GameTestCollection.Name)]
 public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices: true)
 {
+    [Fact]
+    public void RunModelKeepsOnlyCurrentPlayersWhenRunsShareNetIds()
+    {
+        var (oldRun, oldPlayer) = CreateRun();
+        var (run, player) = CreateRun(multiplayer: true);
+        var teammate = run.Players[1];
+        var model = AddPlayerState(run);
+
+        // A mod singleton can carry the same dictionary across runs. Both first players have NetId 1.
+        model.Flags[oldPlayer] = false;
+        model.Flags[player] = true;
+        model.Flags[teammate] = false;
+        model.PreviousPlayer = oldPlayer;
+        model.PreviousRun = oldRun;
+
+        using var context = new RunContext(run);
+        var copy = context.GetClone(model);
+
+        Assert.Equal(2, copy.Flags.Count);
+        Assert.True(copy.Flags[context.GetClone(player)]);
+        Assert.False(copy.Flags[context.GetClone(teammate)]);
+        Assert.Null(copy.PreviousPlayer);
+        Assert.Null(copy.PreviousRun);
+
+        Assert.False(model.Flags[oldPlayer]);
+        Assert.Same(oldPlayer, model.PreviousPlayer);
+        Assert.Same(oldRun, model.PreviousRun);
+    }
+
+    [Fact]
+    public void PendingTasksAreRemovedWithoutDiscardingTheirDictionary()
+    {
+        var (run, player) = CreateRun();
+        var model = AddPlayerState(run);
+        model.Pending[player] = Task.CompletedTask;
+
+        using var context = new RunContext(run);
+        var snapshot = ModelSnapshotCopier.Copy(model);
+
+        Assert.Empty(context.GetClone(model).Pending);
+        Assert.Empty(snapshot.Pending);
+        Assert.True(model.Pending.ContainsKey(player));
+    }
+
     [Fact]
     public void MerchantEntryContinuesTheShopStreamUsedByExternalOptions()
     {
@@ -107,7 +154,7 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
     }
 
     [Fact]
-    public void ExtraCardRewardSharesItsOverrideWithTheCopiedEventStream()
+    public void ExtraCardRewardDropsLiveServicesAndSharesItsOverrideWithTheCopiedEventStream()
     {
         var (run, player) = CreateRun();
         ModelDb.Inject(typeof(BattlewornDummyEventV1Encounter));
@@ -125,6 +172,8 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         var copied = context.CopyCardReward(reward);
         var expected = new Rng(42);
 
+        Assert.Null(copied._synchronizer);
+        Assert.Null(copied._selectorStack);
         Assert.Equal(expected.NextUnsignedLong(), copied.RerollOptions.RngOverride!.NextUnsignedLong());
         Assert.Equal(expected.NextUnsignedLong(), context.CopyRng(rng).NextUnsignedLong());
         Assert.Equal(new Rng(42).NextUnsignedLong(), rng.NextUnsignedLong());
@@ -635,15 +684,40 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         Assert.False(registry.TryGetRegisteredInvoker(relic, out _));
     }
 
-    private static (RunState Run, Player Player) CreateRun()
+    private sealed class PlayerStateModel : RunModel
+    {
+        public readonly Dictionary<Player, bool> Flags = [];
+        public readonly Dictionary<Player, Task> Pending = [];
+        public Player? PreviousPlayer;
+        public IRunState? PreviousRun;
+    }
+
+    private static PlayerStateModel AddPlayerState(RunState run)
+    {
+        ModelDb.Inject(typeof(PlayerStateModel));
+        var model = (PlayerStateModel)ModelDb.RunModel<PlayerStateModel>().MutableClone();
+        model.OnRunCreated(run);
+        run.RunModels = [.. run.RunModels, model];
+        return model;
+    }
+
+    private static (RunState Run, Player Player) CreateRun(bool multiplayer = false)
     {
         ModelDb.Inject(typeof(Ironclad));
         ModelDb.Inject(typeof(Overgrowth));
         ModelDb.Inject(typeof(MultiplayerScalingModel));
 
-        var player = new Player(
+        var player = CreatePlayer(1);
+        var run = RunState.CreateForTest(
+            multiplayer ? [player, CreatePlayer(2)] : [player],
+            [ModelDb.Act<Overgrowth>()],
+            seed: "run-context");
+
+        return (run, player);
+
+        static Player CreatePlayer(ulong netId) => new(
             ModelDb.Character<Ironclad>(),
-            1,
+            netId,
             80,
             80,
             3,
@@ -652,8 +726,5 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
             0,
             new RelicGrabBag(),
             new UnlockState([], [], 2));
-        var run = RunState.CreateForTest([player], [ModelDb.Act<Overgrowth>()], seed: "run-context");
-
-        return (run, player);
     }
 }

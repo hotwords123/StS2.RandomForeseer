@@ -32,10 +32,17 @@ internal sealed record GraphFieldRule(string Id, Func<FieldInfo, GraphFieldActio
 
 internal sealed record GraphRuleMatch<T>(string Id, T Strategy);
 
-/// <summary>Controls whether an identity-bearing object is shared, cloned or rejected.</summary>
+/// <summary>Controls how a non-null reference is handled under the active policy and context.</summary>
 internal enum GraphReferenceAction
 {
     Reject,
+
+    /// <summary>
+    /// Omit this reference without traversing or registering it. Fields and indexed slots become null,
+    /// keyed collections skip the entry, and required references such as roots fail the copy.
+    /// An omission inside a copied object or struct does not exclude its owner.
+    /// </summary>
+    Exclude,
 
     /// <summary>Use the original object without traversing or registering it.</summary>
     Share,
@@ -109,6 +116,8 @@ internal sealed class GraphReferenceStrategy
     public static GraphReferenceStrategy Share { get; } = new(GraphReferenceAction.Share);
 
     public static GraphReferenceStrategy Reject { get; } = new(GraphReferenceAction.Reject);
+
+    public static GraphReferenceStrategy Exclude { get; } = new(GraphReferenceAction.Exclude);
 
     public static GraphReferenceStrategy Clone { get; } =
         new(GraphReferenceAction.Clone, copier: FieldsGraphReferenceCopier.Instance);

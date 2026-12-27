@@ -46,12 +46,12 @@ public sealed class CombatGraphRunTests() : GameTestBase(isolateGraphSourceServi
         var cardWithKeyword = combat._allCards.First();
         cardWithKeyword._keywordsAddedFromOutside.Add(CardKeyword.Retain);
         var policy = RuntimeGraphPolicy.Instance;
-        var before = GraphSourceSnapshot.Capture(combat, policy);
+        var before = GraphSourceSnapshot.Capture(combat, policy, run);
         var expectedRunRng = new Rng(run.Rng.CombatTargets.ToSerializable());
         var expectedPlayerRng = new Rng(player.PlayerRng.Rewards.ToSerializable());
         var profileReads = SaveManagerReads;
         using var scope = new PredictionObjectScope(CombatGraphCopy.EstimateCapacity(combat));
-        var copier = new PredictionGraphCopier(scope, policy);
+        var copier = new PredictionGraphCopier(scope, policy, run);
         if (relicFirst)
         {
             copier.Copy(relic);
@@ -61,7 +61,7 @@ public sealed class CombatGraphRunTests() : GameTestBase(isolateGraphSourceServi
         var copiedRun = scope.GetClone(run);
         var copiedPlayer = scope.GetClone(player);
         var copiedRelic = scope.GetClone(relic);
-        var boundaries = ObjectGraphAssert.Equivalent(combat, clone, scope, policy);
+        var boundaries = ObjectGraphAssert.Equivalent(combat, clone, scope, policy, run);
         Assert.Same(copiedRun, copier.Copy(run));
         Assert.Same(copiedRun, clone.RunState);
         Assert.Same(copiedRun, copiedPlayer.RunState);
@@ -123,13 +123,13 @@ public sealed class CombatGraphRunTests() : GameTestBase(isolateGraphSourceServi
     {
         var (run, combat, _, _) = CreateRunCombat(GameMode.Dread);
         var policy = RuntimeGraphPolicy.Instance;
-        var before = GraphSourceSnapshot.Capture(combat, policy);
+        var before = GraphSourceSnapshot.Capture(combat, policy, run);
         using var scope = new PredictionObjectScope(CombatGraphCopy.EstimateCapacity(combat));
-        var clone = new PredictionGraphCopier(scope, policy).Copy(combat);
+        var clone = new PredictionGraphCopier(scope, policy, run).Copy(combat);
         var copiedRun = scope.GetClone(run);
         var copiedDominion = scope.GetClone(run.Dominion!);
 
-        ObjectGraphAssert.Equivalent(combat, clone, scope, policy);
+        ObjectGraphAssert.Equivalent(combat, clone, scope, policy, run);
         Assert.Same(copiedDominion, clone.Dominion);
         Assert.Same(copiedDominion, copiedRun.Dominion);
         Assert.Same(copiedRun, copiedDominion.RunState);
@@ -152,7 +152,7 @@ public sealed class CombatGraphRunTests() : GameTestBase(isolateGraphSourceServi
     [InlineData(true)]
     public void InitializedEnemyCopiesAiCallbacksAndClearsEvents(bool monsterFirst)
     {
-        var (_, combat, player, _) = CreateRunCombat();
+        var (run, combat, player, _) = CreateRunCombat();
         ModelDb.Inject(typeof(BigDummy));
         var monster = ModelDb.Monster<BigDummy>().ToMutable();
         var creature = combat.CreateCreature(monster, CombatSide.Enemy, "graph-b8");
@@ -175,16 +175,16 @@ public sealed class CombatGraphRunTests() : GameTestBase(isolateGraphSourceServi
         }
 
         var policy = RuntimeGraphPolicy.Instance;
-        var before = GraphSourceSnapshot.Capture(combat, policy);
+        var before = GraphSourceSnapshot.Capture(combat, policy, run);
         using var scope = new PredictionObjectScope(CombatGraphCopy.EstimateCapacity(combat));
-        var copier = new PredictionGraphCopier(scope, policy);
+        var copier = new PredictionGraphCopier(scope, policy, run);
         if (monsterFirst)
         {
             copier.Copy(monster);
         }
 
         var clone = copier.Copy(combat);
-        var boundaries = ObjectGraphAssert.Equivalent(combat, clone, scope, policy);
+        var boundaries = ObjectGraphAssert.Equivalent(combat, clone, scope, policy, run);
         var copiedCreature = Assert.Single(clone.Enemies);
         var copiedMonster = copiedCreature.Monster!;
         Assert.NotSame(monster, copiedMonster);
@@ -218,7 +218,7 @@ public sealed class CombatGraphRunTests() : GameTestBase(isolateGraphSourceServi
     [InlineData(typeof(Mawler), true)]
     public void InitializedBranchesUseCopiedOwnerAndPreserveRngSequence(Type monsterType, bool machineFirst)
     {
-        var (_, combat, _, _) = CreateRunCombat();
+        var (run, combat, _, _) = CreateRunCombat();
         ModelDb.Inject(monsterType);
         var monster = ((MonsterModel)ModelDb.Get(monsterType)).ToMutable();
         var creature = combat.CreateCreature(monster, CombatSide.Enemy, "graph-ai-branches");
@@ -227,16 +227,16 @@ public sealed class CombatGraphRunTests() : GameTestBase(isolateGraphSourceServi
         monster.RollMove(combat.Allies);
         var machine = monster.MoveStateMachine!;
         var policy = RuntimeGraphPolicy.Instance;
-        var before = GraphSourceSnapshot.Capture(combat, policy);
+        var before = GraphSourceSnapshot.Capture(combat, policy, run);
         using var scope = new PredictionObjectScope(CombatGraphCopy.EstimateCapacity(combat));
-        var copier = new PredictionGraphCopier(scope, policy);
+        var copier = new PredictionGraphCopier(scope, policy, run);
         if (machineFirst)
         {
             copier.Copy(machine);
         }
 
         var clone = copier.Copy(combat);
-        ObjectGraphAssert.Equivalent(combat, clone, scope, policy);
+        ObjectGraphAssert.Equivalent(combat, clone, scope, policy, run);
         var copiedMonster = scope.GetClone(monster);
         var copiedMachine = copiedMonster.MoveStateMachine!;
         Assert.NotSame(machine, copiedMachine);

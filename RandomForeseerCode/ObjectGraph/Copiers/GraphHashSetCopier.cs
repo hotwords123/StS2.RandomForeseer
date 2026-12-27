@@ -22,26 +22,29 @@ internal sealed class GraphHashSetCopier<T> : IGraphReferenceCopier
         var immediate = _keys.CanInsertImmediately(set.Comparer, copier);
         var pending = immediate || set.Count == 0
             ? null
-            : new T[set.Count];
+            : new List<(int Index, T Entry)>(set.Count);
 
         var index = 0;
         foreach (var item in set)
         {
-            using var path = copier.EnterIndex(index);
-            var copy = copier.CopyChild(item);
+            var sourceIndex = index++;
+            using var path = copier.EnterIndex(sourceIndex);
+            if (!copier.TryCopyChild(item, out var copy))
+            {
+                continue;
+            }
+
             if (pending == null)
             {
                 Insert(destination, copy);
             }
             else
             {
-                pending[index] = copy;
+                pending.Add((sourceIndex, copy));
             }
-
-            index++;
         }
 
-        if (pending != null)
+        if (pending is { Count: > 0 })
         {
             copier.DeferInsertions(destination, pending, Insert);
         }
