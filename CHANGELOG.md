@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### fix
+
+- 修复了部分场景下以及启用部分模组时，局外预测可能失败或不完整的问题。<br>
+  Fixed an issue where out-of-combat previews could fail or be incomplete in some situations or with certain mods enabled.
+
 ## v0.21.1
 
 ### feat

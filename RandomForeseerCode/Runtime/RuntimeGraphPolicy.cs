@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.Unlocks;
 using RandomForeseer.ObjectGraph.Policies;
 using RandomForeseer.Utils;
 
@@ -23,6 +24,12 @@ internal static class RuntimeGraphPolicy
         referenceRules:
         [
             CommonGraphRules.Models,
+            // Mods can identify the live unlock snapshot by reference. Vanilla also reuses
+            // temporary star costs when cloning a card, copying only the list that holds them.
+            new(
+                "runtime.readonly_state",
+                type => type == typeof(UnlockState) || type == typeof(TemporaryCardCost),
+                GraphReferenceStrategy.Share),
             CommonGraphRules.ExcludeGodotObject,
             CommonGraphRules.ExcludeAnimationState,
             CommonGraphRules.ExcludeExecutionState,
