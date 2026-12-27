@@ -116,6 +116,11 @@ workspace still contains Markdown notes, prepare and review it again. The script
 `upload -w <workspace> -i <itemId> --full` to sync content and listing metadata together.
 Running with just `--branch public` prepares and uploads immediately.
 
+During a live upload the script checks the [upstream manifest](https://github.com/BAKAOLC/STS2-WorkshopUploaderMod/blob/main/mod_manifest.json)
+in parallel, with a five-second timeout. After the uploader exits, it warns if a newer version
+is on `main` or the check failed. The check leaves the upload result and local installation
+unchanged. Upstream `main` can be ahead of the Steam Workshop release.
+
 For a feature released on both branches:
 
 1. Commit the implementation on main and backport it to the compatibility source branch.

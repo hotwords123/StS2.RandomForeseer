@@ -2,10 +2,16 @@
 """Prepare and upload the multi-version Workshop package or check its review status."""
 
 import argparse
+import json
 import shutil
 import subprocess
+import sys
 from copy import deepcopy
+from http.client import HTTPException
 from pathlib import Path
+from threading import Thread
+from time import monotonic
+from urllib.request import urlopen
 
 from release_tools.common import (
     MOD_ID,
@@ -26,14 +32,51 @@ from release_tools.common import (
 )
 
 Package = tuple[Manifest, Path]
+UPLOADER_REPO = "BAKAOLC/STS2-WorkshopUploaderMod"
+UPDATE_TIMEOUT = 5
 
 
-def check_uploader(uploader: str) -> None:
+def check_uploader(uploader: str) -> Version:
     # Older versions can make an existing item private on --full when visibility is omitted.
     banner = run(uploader, "--version", capture=True).stdout.strip()
     name, _, version = banner.partition(" ")
-    if name != "STS2-WorkshopUploader.Cli" or Version(version) < Version("0.2.3"):
+    current = Version(version) if name == "STS2-WorkshopUploader.Cli" else None
+    if current is None or current < Version("0.2.3"):
         raise ValueError(f"Set uploaderPath to STS2-WorkshopUploader.Cli v0.2.3 or newer. Found: {banner}")
+    return current
+
+
+def upload_with_update_check(root: Path, upload: list[str], current: Version) -> None:
+    warning = None
+
+    def check_for_update() -> None:
+        nonlocal warning
+        url = f"https://raw.githubusercontent.com/{UPLOADER_REPO}/main/mod_manifest.json"
+        try:
+            with urlopen(url, timeout=UPDATE_TIMEOUT) as response:
+                latest = Version(json.load(response)["version"])
+        except (OSError, HTTPException, ValueError, KeyError, TypeError):
+            warning = "Could not check for STS2-WorkshopUploader.Cli updates."
+            return
+
+        if latest > current:
+            warning = (
+                f"STS2-WorkshopUploader.Cli update available on main: {current.value} -> {latest.value}\n"
+                f"          https://github.com/{UPLOADER_REPO}"
+            )
+
+    # Share the timeout with the upload. A stalled DNS lookup must not hold the process open.
+    check = Thread(target=check_for_update, daemon=True)
+    deadline = monotonic() + UPDATE_TIMEOUT
+    check.start()
+    try:
+        run(*upload, cwd=root)
+    finally:
+        check.join(timeout=max(0, deadline - monotonic()))
+        if check.is_alive():
+            print("[warning] STS2-WorkshopUploader.Cli update check timed out.", file=sys.stderr)
+        elif warning:
+            print(f"[warning] {warning}", file=sys.stderr)
 
 
 def select_packages(
@@ -171,7 +214,7 @@ def prepare(root: Path, workspace: Path, selected: list[Package], note: str, *, 
     write_json(content / "mod-variants.manifest", {"schema": 1, "variants": variants})
     write_json(workspace / "workshop.json", metadata)
     shutil.copy2(image, workspace / "image.png")
-    print(f"Workshop workspace prepared: {workspace}")
+    print(f"Workshop workspace prepared: {workspace}", flush=True)
 
 
 def main() -> None:
@@ -196,7 +239,7 @@ def main() -> None:
 
     workspace = artifact_child(root, local["workspaceDir"])
     uploader = str(root / local["uploaderPath"])
-    check_uploader(uploader)
+    current = check_uploader(uploader)
     target = ["-w", str(workspace), "-i", str(local["itemId"])]
     if args.status:
         result = run(uploader, "status", *target, cwd=root, check=False)
@@ -231,8 +274,9 @@ def main() -> None:
 
     upload = [uploader, "upload", *target, "--full"]
     if args.dry_run:
-        upload.append("--dry-run")
-    run(*upload, cwd=root)
+        run(*upload, "--dry-run", cwd=root)
+    else:
+        upload_with_update_check(root, upload, current)
 
 
 if __name__ == "__main__":
