@@ -40,7 +40,7 @@ internal static class RuntimeNeowsBonesPrediction
         var (forwardBones, offers) = Draw(context, player, bones);
         if (offers.Length != 2)
         {
-            return new Result.OffersOnly(forwardBones, context.History);
+            return new Result.OffersOnly(forwardBones, context.RunHistory);
         }
 
         using var reverse = new RunContext(player.RunState);
@@ -80,7 +80,7 @@ internal static class RuntimeNeowsBonesPrediction
         var firstPickup = Obtain(context, bones.Owner, first);
         context.Record(new PlayerDecisionPoint()); // Return to the other unclaimed reward.
         var secondPickup = SimulateLastReward(context, bones, second, saveAfterEvent);
-        return new Outcome(bones, context.History, firstPickup, secondPickup);
+        return new Outcome(bones, context.RunHistory, firstPickup, secondPickup);
     }
 
     /// <summary>Take the final offer and finish the event using the state after the first pickup.</summary>
@@ -119,8 +119,8 @@ internal static class RuntimeNeowsBonesPrediction
 
     private static Pickup Obtain(RunContext context, Player player, RelicModel relic)
     {
-        var start = context.History.Count;
+        var start = context.RunHistory.Count;
         RelicCmdMirrors.Obtain(context, relic, player);
-        return new Pickup(relic, start..context.History.Count);
+        return new Pickup(relic, start..context.RunHistory.Count);
     }
 }

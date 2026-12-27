@@ -62,7 +62,7 @@ internal static class RuntimeRelicPickupPrediction
         if (other.SuccessfullySelected)
         {
             RuntimeNeowsBonesPrediction.SimulateLastReward(context, bonesCopy, current, SavesAfterAncientEvent);
-            return RunPredictionProjector.Project(context.History.GetVisibleHistory(fairModeEnabled), current);
+            return RunPredictionProjector.Project(context.RunHistory.GetVisibleHistory(fairModeEnabled), current);
         }
 
         var outcome = RuntimeNeowsBonesPrediction.SimulateOrder(
@@ -103,7 +103,9 @@ internal static class RuntimeRelicPickupPrediction
             PredictNextCombatReward(context, tress);
         }
 
-        return RunPredictionProjector.Project(context.History.GetVisibleHistory(fairModeEnabled), rootRelic: copy);
+        return RunPredictionProjector.Project(
+            context.RunHistory.GetVisibleHistory(fairModeEnabled),
+            rootRelic: copy);
     }
 
     /// <summary>See <see cref="EventRoom.OnEventStateChanged"/> after the entire ancient option resolves.</summary>

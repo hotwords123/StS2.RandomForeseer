@@ -18,7 +18,7 @@ internal static class CardPileCmdMirrors
             throw new ArgumentException($"{curse.Id} is not a curse.");
         }
 
-        return AddToDeck(context, context.CreateCard(curse, owner)).cardAdded;
+        return AddToDeck(context, RunStateMirrors.CreateCard(context, curse, owner)).cardAdded;
     }
 
     /// <summary>Mirrors <see cref="CardPileCmd.Add(CardModel, PileType, CardPilePosition, AbstractModel, bool)"/>.</summary>
@@ -49,7 +49,7 @@ internal static class CardPileCmdMirrors
         }
 
         card.FloorAddedToDeck = context.RunState.TotalFloor;
-        var added = DeckCardHookMirrors.ModifyCardBeingAddedToDeck(context, card, out var modifiers);
+        var added = ModifyCardBeingAddedToDeckMirrors.Invoke(context, card, out var modifiers);
         CardPileMirrors.AddInternal(context, player.Deck, added);
 
         result.success = true;
@@ -57,7 +57,7 @@ internal static class CardPileCmdMirrors
         result.modifyingModels = modifiers.Count > 0 ? modifiers : null;
 
         context.Record(new DeckCardAdded(ModelSnapshotCopier.Copy(added), isRandom));
-        DeckCardHookMirrors.AfterCardChangedPiles(context, added, PileType.None, clonedBy);
+        AfterCardChangedPilesMirrors.Invoke(context, added, PileType.None, clonedBy);
         return result;
     }
 }

@@ -47,7 +47,7 @@ internal static class RuntimeEventOptionPrediction
                     handler(context, eventModel, context.CopyEventOption(option));
                 }
 
-                var visible = context.History.GetVisibleHistory(ModData.Settings.FairModeEnabled);
+                var visible = context.RunHistory.GetVisibleHistory(ModData.Settings.FairModeEnabled);
                 return RunPredictionProjector.Project(visible);
             },
             out tips);

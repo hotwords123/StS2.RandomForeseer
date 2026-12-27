@@ -53,13 +53,13 @@ internal static class CardCmdMirrors
             }
 
             // Transform bypasses ShouldAddToDeck and appends the modified replacement to the deck.
-            var added = DeckCardHookMirrors.ModifyCardBeingAddedToDeck(context, replacement, out var modifiers);
+            var added = ModifyCardBeingAddedToDeckMirrors.Invoke(context, replacement, out var modifiers);
             added.FloorAddedToDeck = context.RunState.TotalFloor;
             CardPileMirrors.AddInternal(context, pile, added);
             context.Record(new DeckCardTransformed(
                 ModelSnapshotCopier.Copy(change.Original),
                 ModelSnapshotCopier.Copy(added)));
-            DeckCardHookMirrors.AfterCardChangedPiles(context, added, pile.Type, null);
+            AfterCardChangedPilesMirrors.Invoke(context, added, pile.Type, null);
             // The only vanilla transformation callback removes Sovereign Blade's combat visual.
             results.Add(new CardPileAddResult { success = true, cardAdded = added, modifyingModels = modifiers });
         }

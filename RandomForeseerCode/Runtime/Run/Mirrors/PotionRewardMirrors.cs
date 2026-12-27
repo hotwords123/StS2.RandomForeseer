@@ -27,7 +27,7 @@ internal static class PotionRewardMirrors
         }
 
         var rng = reward._rngOverride ?? reward.Player.PlayerRng.Rewards;
-        if (PickPotion(reward.Player, rng, context.DecisionProviders) is { } potion)
+        if (PickPotion(reward.Player, rng, context.RunDecisionProviders) is { } potion)
         {
             reward.Potion = PotionFactoryMirrors.CreatePreview(potion);
         }

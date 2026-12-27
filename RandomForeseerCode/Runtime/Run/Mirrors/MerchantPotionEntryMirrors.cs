@@ -15,7 +15,7 @@ internal static class MerchantPotionEntryMirrors
     /// <returns>The new potion in the copied slot, or null if the offer was omitted.</returns>
     public static PotionModel? RestockAfterPurchase(RunContext context, MerchantPotionEntry entry)
     {
-        var offer = CreateRestockOffer(entry, entry.Player.PlayerRng.Shops, context.DecisionProviders);
+        var offer = CreateRestockOffer(entry, entry.Player.PlayerRng.Shops, context.RunDecisionProviders);
         if (offer is not var (canonical, price))
         {
             return null;

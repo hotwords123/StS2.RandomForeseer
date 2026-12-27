@@ -26,7 +26,7 @@ internal static class CardFactoryMirrors
         var candidates = options == null
             ? CardFactory.GetDefaultTransformationOptions(original, isInCombat: false)
             : CardFactory.GetFilteredTransformationOptions(original, options, isInCombat: false);
-        return context.CreateCard(rng.NextItem(candidates)!, original.Owner);
+        return RunStateMirrors.CreateCard(context, rng.NextItem(candidates)!, original.Owner);
     }
 
     /// <summary>Mirrors <see cref="CardFactory.CreateForReward(Player, int, CardCreationOptions)"/>.</summary>
@@ -96,7 +96,7 @@ internal static class CardFactoryMirrors
         var rng = options.RngOverride ?? player.PlayerRng.Rewards;
         var canonical = rng.NextItem(candidates)
                         ?? throw new InvalidOperationException($"No valid reward card for {options.RarityOdds}.");
-        return context.CreateCard(canonical, player);
+        return RunStateMirrors.CreateCard(context, canonical, player);
     }
 
     /// <summary>Mirrors <see cref="CardFactory.RollForUpgrade(Player, CardModel, decimal, Rng)"/>.</summary>

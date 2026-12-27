@@ -57,7 +57,7 @@ internal static class DeckTransformPreview
                         CardCmdMirrors.Upgrade(context, preview);
                     }
 
-                    preview = DeckCardHookMirrors.ModifyCardBeingAddedToDeck(context, preview, out _);
+                    preview = ModifyCardBeingAddedToDeckMirrors.Invoke(context, preview, out _);
                     previews.Add(result, preview);
                 }
 

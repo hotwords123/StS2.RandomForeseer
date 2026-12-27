@@ -149,7 +149,7 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
 
         var preset = CardRewardMirrors.Create(
             context,
-            [context.CreateCard<Anger>(copy)],
+            [RunStateMirrors.CreateCard<Anger>(context, copy)],
             CardCreationSource.Other,
             copy,
             CardCreationOptions.ForNonCombatWithDefaultOdds([]));
@@ -221,13 +221,13 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         }
         Offer(ModelDb.Card<PommelStrike>());
 
-        var pages = context.History.Where(entry => entry.Event is CardRewardOffered);
+        var pages = context.RunHistory.Where(entry => entry.Event is CardRewardOffered);
         Assert.Collection(
             pages,
             page => Assert.Same(source, page.Trace?.Source),
             page => Assert.Null(page.Trace));
 
-        var bundles = Runtime.RunPredictionProjector.Project(context.History)
+        var bundles = Runtime.RunPredictionProjector.Project(context.RunHistory)
             .Cast<PredictionCardBundleHoverTip>()
             .ToList();
         Assert.Null(bundles[0].Source); // Event traces have no card badge.
@@ -246,21 +246,24 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         var copy = context.GetClone(player);
 
         context.Record(new PlayerDecisionPoint());
-        CardSelectCmdMirrors.FromChooseACardScreen(context, [context.CreateCard<Anger>(copy)]);
-        CardPileCmdMirrors.AddToDeck(context, context.CreateCard<PommelStrike>(copy), isRandom: true);
+        CardSelectCmdMirrors.FromChooseACardScreen(context, [RunStateMirrors.CreateCard<Anger>(context, copy)]);
+        CardPileCmdMirrors.AddToDeck(
+            context,
+            RunStateMirrors.CreateCard<PommelStrike>(context, copy),
+            isRandom: true);
         // The optional card alone cannot guarantee a selection screen after the grant.
         var prefs = new CardSelectorPrefs(CardSelectorPrefs.TransformSelectionPrompt, 1);
         CardSelectCmdMirrors.FromDeckForTransformation(context, copy, prefs, out _);
         context.Record(new RunSavePoint());
         context.Record(new PlayerDecisionPoint());
 
-        var visible = context.History.GetVisibleHistory(fairModeEnabled: true);
+        var visible = context.RunHistory.GetVisibleHistory(fairModeEnabled: true);
         var tip = Assert.Single(Runtime.RunPredictionProjector.Project(visible));
         var offer = Assert.IsType<PredictionCardBundleHoverTip>(tip);
         Assert.IsType<Anger>(Assert.Single(offer.Cards));
 
         Assert.IsType<PommelStrike>(Assert.Single(copy.Deck.Cards));
-        var full = context.History.GetVisibleHistory(fairModeEnabled: false);
+        var full = context.RunHistory.GetVisibleHistory(fairModeEnabled: false);
         Assert.Contains(full, entry => entry.Event is DeckCardAdded);
     }
 
@@ -278,7 +281,9 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         CardCmdMirrors.Upgrade(context, card);
         CardCmdMirrors.Enchant<Swift>(context, card, 2);
 
-        var tips = Runtime.RunPredictionProjector.Project(context.History).Cast<PredictionCardHoverTip>().ToList();
+        var tips = Runtime.RunPredictionProjector.Project(context.RunHistory)
+            .Cast<PredictionCardHoverTip>()
+            .ToList();
         Assert.Equal(2, tips.Count);
         Assert.True(tips[0].Card.IsUpgraded);
         Assert.Null(tips[0].Card.Enchantment);
@@ -309,7 +314,7 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         RewardsCmdMirrors.OfferCustom(context, copy, [preset, drawn]);
 
         crucible.TimesUsed++;
-        var offers = context.History.Select(entry => entry.Event).OfType<RelicRewardOffered>();
+        var offers = context.RunHistory.Select(entry => entry.Event).OfType<RelicRewardOffered>();
         Assert.Collection(
             offers,
             offer => Assert.Equal(0, Assert.IsType<SilverCrucible>(offer.Snapshot).TimesUsed),
@@ -392,13 +397,13 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
 
         using var context = new RunContext(run);
         var copy = context.GetClone(player);
-        CardPileCmdMirrors.AddToDeck(context, context.CreateCard<Anger>(copy), isRandom: true);
+        CardPileCmdMirrors.AddToDeck(context, RunStateMirrors.CreateCard<Anger>(context, copy), isRandom: true);
 
         Assert.Equal(2, copy.Deck.Cards.Count);
         Assert.All(copy.Deck.Cards, card => Assert.True(card.IsUpgraded));
-        var additions = context.History.Select(entry => entry.Event).OfType<DeckCardAdded>();
+        var additions = context.RunHistory.Select(entry => entry.Event).OfType<DeckCardAdded>();
         Assert.Equal([true, true], additions.Select(entry => entry.Snapshot.IsUpgraded));
-        var tip = Assert.Single(Runtime.RunPredictionProjector.Project(context.History));
+        var tip = Assert.Single(Runtime.RunPredictionProjector.Project(context.RunHistory));
         Assert.True(Assert.IsType<PredictionCardHoverTip>(tip).Card.IsUpgraded);
         Assert.Empty(player.Deck.Cards);
     }
@@ -421,7 +426,7 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         using (var empty = new RunContext(run))
         {
             var owner = empty.GetClone(player);
-            CardSelectCmdMirrors.FromChooseACardScreen(empty, [empty.CreateCard<Anger>(owner)]);
+            CardSelectCmdMirrors.FromChooseACardScreen(empty, [RunStateMirrors.CreateCard<Anger>(empty, owner)]);
             var optional = CardSelectCmdMirrors.FromDeckForTransformation(empty, owner, pickOne, out var determined);
             Assert.False(determined);
             Assert.IsType<Anger>(Assert.Single(optional));
@@ -430,7 +435,11 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         using var context = new RunContext(run);
         var copy = context.GetClone(player);
         var pool = MockCardPool.Create(ModelDb.Card<Anger>(), ModelDb.Card<PommelStrike>());
-        CardModel[] originals = [context.CreateCard<StrikeIronclad>(copy), context.CreateCard<StrikeIronclad>(copy)];
+        CardModel[] originals =
+        [
+            RunStateMirrors.CreateCard<StrikeIronclad>(context, copy),
+            RunStateMirrors.CreateCard<StrikeIronclad>(context, copy)
+        ];
         foreach (var card in originals)
         {
             card._pool = pool;
@@ -444,7 +453,7 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         Assert.Equal(originals, all);
 
         // Taking Anger allows either pick position. It can only become Pommel Strike.
-        var anger = context.CreateCard<Anger>(copy);
+        var anger = RunStateMirrors.CreateCard<Anger>(context, copy);
         anger._pool = pool;
         context.Record(new CardRewardOffered([anger]));
 
@@ -455,10 +464,10 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         Assert.False(isSelectionDetermined);
         Assert.Equal([.. originals, anger], cards);
 
-        var start = context.History.Count;
+        var start = context.RunHistory.Count;
         var choices = DeckTransformPreview.Calculate(context, cards, 2, rng);
         context.Record(new DeckTransformChoicesGenerated(choices));
-        var groups = Runtime.RunPredictionProjector.Project(context.History.Skip(start))
+        var groups = Runtime.RunPredictionProjector.Project(context.RunHistory.Skip(start))
             .Cast<PredictionCardBundleHoverTip>()
             .ToList();
 
@@ -490,12 +499,12 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         var cards = copy.Deck.Cards;
         CardTransformation[] changes =
         [
-            new(cards[1], context.CreateCard<Anger>(copy)),
-            new(cards[0], context.CreateCard<PommelStrike>(copy))
+            new(cards[1], RunStateMirrors.CreateCard<Anger>(context, copy)),
+            new(cards[0], RunStateMirrors.CreateCard<PommelStrike>(context, copy))
         ];
         CardCmdMirrors.Transform(context, changes, null);
 
-        var tips = Runtime.RunPredictionProjector.Project(context.History).Cast<PredictionCardHoverTip>();
+        var tips = Runtime.RunPredictionProjector.Project(context.RunHistory).Cast<PredictionCardHoverTip>();
         Assert.Equal([typeof(PommelStrike), typeof(Anger)], cards.Select(card => card.GetType()));
         Assert.All(cards, card => Assert.True(card.IsUpgraded));
         Assert.Equal(
@@ -526,7 +535,7 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         Assert.False(rejected.success);
         Assert.IsType<BlockPotion>(copy.PotionSlots[newSlot]);
         Assert.IsType<FirePotion>(copy.PotionSlots[0]);
-        var acquired = context.History.Select(entry => entry.Event).OfType<PotionProcured>();
+        var acquired = context.RunHistory.Select(entry => entry.Event).OfType<PotionProcured>();
         Assert.Equal([block.Id, fire.Id], acquired.Select(entry => entry.Potion.Id));
         Assert.Equal(newSlot, player.MaxPotionCount);
         Assert.Empty(player.Potions);
@@ -560,7 +569,7 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
 
         // Whetstone acts before the new Strike. Toxic Egg is active when the Defend enters.
         Assert.Equal([true, false, true], copy.Deck.Cards.Select(card => card.IsUpgraded));
-        var pickups = context.History
+        var pickups = context.RunHistory
             .Select(entry => entry.Event)
             .Where(effect => effect is RelicObtained or DeckCardUpgraded);
         Assert.Collection(
@@ -587,7 +596,7 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         var copy = context.GetClone(player);
         RelicCmdMirrors.Obtain(context, context.CopyRelicForPickup(offer), copy);
 
-        var obtained = Assert.IsType<RelicObtained>(Assert.Single(context.History).Event);
+        var obtained = Assert.IsType<RelicObtained>(Assert.Single(context.RunHistory).Event);
         Assert.Same(copy, obtained.Relic.Owner);
         Assert.Contains(obtained.Relic, copy.Relics);
         Assert.False(copy.RelicGrabBag.Contains(canonical));

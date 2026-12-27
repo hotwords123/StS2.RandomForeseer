@@ -181,7 +181,7 @@ internal static class AfterObtainedMirrors
 
         for (var i = 0; i < relic.DynamicVars.Cards.IntValue; i++)
         {
-            CardPileCmdMirrors.AddToDeck(context, context.CreateCard<Apparition>(player));
+            CardPileCmdMirrors.AddToDeck(context, RunStateMirrors.CreateCard<Apparition>(context, player));
         }
     }
 
@@ -201,12 +201,13 @@ internal static class AfterObtainedMirrors
             var curse = player.PlayerRng.NonCombatGeneration.NextItem(curses)
                         ?? throw context.Unsupported("No eligible curse remains.");
             curses.Remove(curse);
-            CardPileCmdMirrors.AddToDeck(context, context.CreateCard(curse, player), isRandom: true);
+            var card = RunStateMirrors.CreateCard(context, curse, player);
+            CardPileCmdMirrors.AddToDeck(context, card, isRandom: true);
         }
     }
 
     private static void HandleDowsingRod(DowsingRod relic, RunContext context) =>
-        CardPileCmdMirrors.AddToDeck(context, context.CreateCard<Dowsing>(relic.Owner));
+        CardPileCmdMirrors.AddToDeck(context, RunStateMirrors.CreateCard<Dowsing>(context, relic.Owner));
 
     private static void HandleFragrantMushroom(FragrantMushroom relic, RunContext context)
     {
@@ -243,7 +244,7 @@ internal static class AfterObtainedMirrors
     {
         GenerateChoices(context, relic, relic.DynamicVars.Cards.IntValue, RareCharacterCardOptions(relic));
         // Injury enters the deck even if the player skips the rare card.
-        CardPileCmdMirrors.AddToDeck(context, context.CreateCard<Injury>(relic.Owner));
+        CardPileCmdMirrors.AddToDeck(context, RunStateMirrors.CreateCard<Injury>(context, relic.Owner));
     }
 
     private static CardCreationOptions RareCharacterCardOptions(RelicModel relic) =>
@@ -293,9 +294,9 @@ internal static class AfterObtainedMirrors
         }
 
         var strike = LargeCapsule.GetStrikeForCharacter(player.Character);
-        CardPileCmdMirrors.AddToDeck(context, context.CreateCard(strike, player));
+        CardPileCmdMirrors.AddToDeck(context, RunStateMirrors.CreateCard(context, strike, player));
         var defend = LargeCapsule.GetDefendForCharacter(player.Character);
-        CardPileCmdMirrors.AddToDeck(context, context.CreateCard(defend, player));
+        CardPileCmdMirrors.AddToDeck(context, RunStateMirrors.CreateCard(context, defend, player));
     }
 
     private static void HandleLeadPaperweight(LeadPaperweight relic, RunContext context)
@@ -366,7 +367,7 @@ internal static class AfterObtainedMirrors
         var player = relic.Owner;
         var potion = PotionFactoryMirrors.CreatePreview(ModelDb.Potion<Ambergris>());
         PotionCmdMirrors.TryToProcure(context, potion, player);
-        CardPileCmdMirrors.AddToDeck(context, context.CreateCard<Guilty>(player));
+        CardPileCmdMirrors.AddToDeck(context, RunStateMirrors.CreateCard<Guilty>(context, player));
     }
 
     private static void HandleNeowsTalisman(NeowsTalisman relic, RunContext context)
@@ -387,7 +388,7 @@ internal static class AfterObtainedMirrors
     }
 
     private static void HandleNeowsTorment(NeowsTorment relic, RunContext context) =>
-        CardPileCmdMirrors.AddToDeck(context, context.CreateCard<NeowsFury>(relic.Owner));
+        CardPileCmdMirrors.AddToDeck(context, RunStateMirrors.CreateCard<NeowsFury>(context, relic.Owner));
 
     private static void HandleNewLeaf(NewLeaf relic, RunContext context)
     {
@@ -456,7 +457,7 @@ internal static class AfterObtainedMirrors
     {
         var player = relic.Owner;
         var candidates = PotionFactoryMirrors.GetOutOfCombatOptions(player);
-        var providers = context.DecisionProviders;
+        var providers = context.RunDecisionProviders;
         if (providers != null)
         {
             var batch = new RandomPotionBatchContext(relic, count, candidates);
@@ -531,7 +532,7 @@ internal static class AfterObtainedMirrors
         var player = relic.Owner;
         var bundles = GenerateRandomBundles(context, player, player.PlayerRng.Rewards)
             .ConvertAll(IReadOnlyList<CardModel> (bundle) =>
-                [.. bundle.Select(card => context.CreateCard(card, player))]);
+                [.. bundle.Select(card => RunStateMirrors.CreateCard(context, card, player))]);
 
         CardSelectCmdMirrors.FromChooseABundleScreen(context, bundles);
     }

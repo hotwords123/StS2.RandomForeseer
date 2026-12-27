@@ -21,7 +21,7 @@ internal static class PotionRewardOddsMirrors
         }
 
         chance += roomType == RoomType.Elite ? PotionRewardOdds.eliteBonus * 0.5f : 0f;
-        var decision = context.DecisionProviders?.Invoke(
+        var decision = context.RunDecisionProviders?.Invoke(
             new PotionRewardRollContext(player, chance),
             static (provider, roll) => provider.RollPotionReward(roll)) ?? default;
 

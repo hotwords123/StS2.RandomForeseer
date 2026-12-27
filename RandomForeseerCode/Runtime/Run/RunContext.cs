@@ -18,18 +18,18 @@ namespace RandomForeseer.Runtime.Run;
 /// </remarks>
 internal sealed class RunContext : RuntimeContext
 {
-    private readonly List<RunPredictionHistoryEntry> _history = [];
+    private readonly List<RunPredictionHistoryEntry> _runHistory = [];
 
     public override IRunState RunState { get; }
 
     /// <summary>Deck choices still open in this prediction, including those from nested effects.</summary>
     /// <remarks>Current sequences simulate choices for one player and leave them unresolved.</remarks>
-    public PendingDeckChoice? PendingDeckChoice => PendingDeckChoice.FromHistory(History);
+    public PendingDeckChoice? PendingDeckChoice => PendingDeckChoice.FromHistory(RunHistory);
 
-    public DecisionProviders<RunDecisionProvider>? DecisionProviders { get; }
+    public DecisionProviders<RunDecisionProvider>? RunDecisionProviders { get; }
 
     /// <summary>Events in simulation order for this prediction only.</summary>
-    public IReadOnlyList<RunPredictionHistoryEntry> History => _history;
+    public IReadOnlyList<RunPredictionHistoryEntry> RunHistory => _runHistory;
 
     /// <summary>The first known limitation of this prediction, retained even when execution succeeds.</summary>
     public RunPredictionRisk? FirstRisk { get; private set; }
@@ -39,7 +39,7 @@ internal sealed class RunContext : RuntimeContext
         ArgumentNullException.ThrowIfNull(source);
 
         RunState = Copy(source, "$run");
-        DecisionProviders = PredictionApi.CreateRunProviders(source);
+        RunDecisionProviders = PredictionApi.CreateRunProviders(source);
     }
 
     /// <summary>Rejects players from the live run or another prediction.</summary>
@@ -62,33 +62,11 @@ internal sealed class RunContext : RuntimeContext
 
     /// <summary>Capture any data needed for display before subsequent operations change it.</summary>
     public void Record(RunPredictionEvent predictionEvent) =>
-        _history.Add(new RunPredictionHistoryEntry(predictionEvent, CurrentFrame));
+        _runHistory.Add(new RunPredictionHistoryEntry(predictionEvent, CurrentFrame));
 
     /// <summary>See <see cref="IRunState.IterateHookListeners"/> outside combat.</summary>
     public IEnumerable<AbstractModel> IterateHookListeners() =>
         CompatibilityUtils.FilterHookListeners(RunState.IterateHookListeners(null));
-
-    /// <summary>Mirrors <see cref="ICardScope.CreateCard{T}(Player)"/>.</summary>
-    public T CreateCard<T>(Player owner) where T : CardModel =>
-        (T)CreateCard(ModelDb.Card<T>(), owner);
-
-    /// <summary>Mirrors <see cref="ICardScope.CreateCard(CardModel, Player)"/>.</summary>
-    public CardModel CreateCard(CardModel canonicalCard, Player owner)
-    {
-        RequirePredictionPlayer(owner);
-
-        var card = canonicalCard.ToMutable();
-        RunState.AddCard(card, owner);
-        // CardModel.AfterCreated is not mirrored. Current predictions do not depend on it.
-        return card;
-    }
-
-    /// <summary>Mirrors <see cref="ICardScope.CloneCard"/>.</summary>
-    public CardModel CloneCard(CardModel mutableCard)
-    {
-        RequirePredictionCard(mutableCard);
-        return RunState.CloneCard(mutableCard);
-    }
 
     /// <summary>Copies the original merchant inventory into the same graph as its player.</summary>
     /// <remarks>
