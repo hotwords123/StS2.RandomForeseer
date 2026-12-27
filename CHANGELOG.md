@@ -4,10 +4,16 @@
 
 ### feat
 
+- 关闭公平模式后，重拳出击和战痕累累的训练假人会预览钓鱼竿的战后升级目标。训练假人还会预览佩尔之牙返还的卡牌。<br>
+  With fair mode off, Punch Off and Battleworn Dummy now preview Fishing Rod upgrades after combat. Battleworn Dummy also previews the card returned by Pael's Tooth.
+
 - 海玻璃的拾取预览现在会展开显示全部 15 张可选卡牌。<br>
   The Sea Glass pickup preview now shows all 15 cards individually.
 
 ### fix
+
+- 修复了重拳出击和战痕累累的训练假人战斗后获得战纹涂料或磨刀石时，升级目标可能预测错误的问题。<br>
+  Fixed incorrect upgrade previews for War Paint and Whetstone obtained after the fights in Punch Off and Battleworn Dummy.
 
 - 修复了审判和长者兰伟德事件中连续获得两件遗物时，第二件遗物的升级目标可能预测错误的问题。<br>
   Fixed incorrect upgrade previews for the second relic when receiving two relics in The Trial or Ranwid the Elder.

@@ -9,10 +9,10 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
-using RandomForeseer.Api;
 using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
 using RandomForeseer.HoverTips;
+using RandomForeseer.OutOfCombat.Events;
 using RandomForeseer.OutOfCombat.Mirrors;
 
 namespace RandomForeseer.OutOfCombat;
@@ -197,31 +197,8 @@ internal static class OutOfCombatPredictionUtils
 
     public static IReadOnlyList<IHoverTip> UniformPotionTips(EventModel source, PotionRarity? rarity = null)
     {
-        var player = source.Owner!;
-        // These events sample the unlocked pool directly, without a rarity roll.
-        var options = PotionFactory.GetPotionOptions(player);
-        if (rarity != null)
-        {
-            options = options.Where(potion => potion.Rarity == rarity);
-        }
-
-        var candidates = options.ToArray();
-        if (candidates.Length == 0)
-        {
-            return [];
-        }
-
-        var context = new RunPredictionContext(player);
-        var decision = context.DecisionProviders?.Invoke(
-            new UniformPotionContext(source, candidates),
-            static (provider, draw) => provider.PickUniformPotion(draw)) ?? default;
-
-        var potion = decision.Kind switch
-        {
-            DecisionKind.Handled => decision.Value,
-            DecisionKind.Unsupported => null,
-            _ => context.Rng.Rewards.NextItem(candidates)
-        };
+        var context = new RunPredictionContext(source.Owner!);
+        var potion = EventPotions.PickUniformPotion(source, context.Rng.Rewards, context.DecisionProviders, rarity);
 
         return potion == null
             ? []

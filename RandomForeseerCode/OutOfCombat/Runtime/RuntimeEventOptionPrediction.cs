@@ -14,10 +14,12 @@ using MegaCrit.Sts2.Core.Models.Events;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Common;
+using RandomForeseer.Common.Mirrors;
 using RandomForeseer.Data;
 using RandomForeseer.OutOfCombat.Events;
 using RandomForeseer.Runtime.Run;
 using RandomForeseer.Runtime.Run.Mirrors;
+using RandomForeseer.Runtime.Run.Mirrors.Hooks;
 
 namespace RandomForeseer.OutOfCombat.Runtime;
 
@@ -53,23 +55,41 @@ internal static class RuntimeEventOptionPrediction
                 }
 
                 var visible = context.RunHistory.GetVisibleHistory(ModData.Settings.FairModeEnabled);
-                return RunPredictionProjector.Project(visible.Where(ShouldShowEffect), rootRelic: copiedOption.Relic);
+                return RunPredictionProjector.Project(
+                    visible.Where(entry => ShouldShowEffect(entry, eventModel.Owner!)),
+                    rootRelic: copiedOption.Relic);
             },
             out tips);
     }
 
-    private static bool ShouldShowEffect(RunPredictionHistoryEntry entry)
+    private static bool ShouldShowEffect(RunPredictionHistoryEntry entry, Player player)
     {
-        // The grant belongs to the event. Only its AfterObtained subtree follows the pickup setting.
-        var pickup = entry.Trace?.Ancestors().FirstOrDefault(static frame =>
-            frame.Parent?.Invocation.Action == PredictionActionKind.EventOption &&
-            frame.Invocation.Method?.Name == nameof(RelicModel.AfterObtained));
-        return pickup?.Source is not RelicModel relic || RelicPickupPrediction.IsPredictionEnabled(relic);
+        var effect = entry.Trace?.Ancestors().FirstOrDefault(static frame =>
+            frame.Parent?.Invocation.Action == PredictionActionKind.EventOption);
+        if (effect?.Source is not RelicModel relic)
+        {
+            return true;
+        }
+
+        return effect.Invocation.Method?.Name switch
+        {
+            // Simulate the whole party, but show only the event owner's combat-end effects.
+            nameof(AbstractModel.AfterCombatEnd) => relic.Owner == player,
+
+            // The grant belongs to the event. Only its AfterObtained subtree follows the pickup setting.
+            nameof(RelicModel.AfterObtained) => RelicPickupPrediction.IsPredictionEnabled(relic),
+
+            _ => true
+        };
     }
 
     private static RuntimeEventPredictionRegistry CreateRegistry()
     {
         var registry = new RuntimeEventPredictionRegistry();
+
+        registry.Register<BattlewornDummy>("BATTLEWORN_DUMMY.pages.INITIAL.options.SETTING_1", BattlewornDummySetting1);
+        registry.Register<BattlewornDummy>("BATTLEWORN_DUMMY.pages.INITIAL.options.SETTING_2", BattlewornDummySetting2);
+        registry.Register<BattlewornDummy>("BATTLEWORN_DUMMY.pages.INITIAL.options.SETTING_3", BattlewornDummySetting3);
 
         registry.Register<BrainLeech>("BRAIN_LEECH.pages.INITIAL.options.SHARE_KNOWLEDGE", BrainLeechShareKnowledge);
         registry.Register<BrainLeech>("BRAIN_LEECH.pages.INITIAL.options.RIP", BrainLeechRip);
@@ -94,6 +114,8 @@ internal static class RuntimeEventOptionPrediction
         registry.Register<MuseumOfTorture>("MUSEUM_OF_TORTURE.pages.DISPLAY.options.TAKE", MuseumOfTortureTakeRelic);
 
         registry.Register<PunchOff>("PUNCH_OFF.pages.INITIAL.options.NAB", PunchOffNab);
+        registry.Register<PunchOff>("PUNCH_OFF.pages.INITIAL.options.I_CAN_TAKE_THEM", PunchOffFight);
+        registry.Register<PunchOff>("PUNCH_OFF.pages.I_CAN_TAKE_THEM.options.FIGHT", PunchOffFight);
 
         // Ranwid already captured the selected potion and relic in the OnChosen closures.
         // Skip all three payments while draws and pickups are independent of the gold spent,
@@ -135,6 +157,67 @@ internal static class RuntimeEventOptionPrediction
             WelcomeToWongosBuyBargainBin);
 
         return registry;
+    }
+
+    private static void BattlewornDummySetting1(RunContext context, BattlewornDummy eventModel, EventOption _)
+    {
+        if (!TryFinishDummyCombat(context))
+        {
+            return;
+        }
+
+        var player = eventModel.Owner!;
+        var potion = EventPotions.PickUniformPotion(eventModel, player.PlayerRng.Rewards, context.RunDecisionProviders);
+        if (potion != null)
+        {
+            var reward = PotionRewardMirrors.Create(PotionFactoryMirrors.CreatePreview(potion), player);
+            RewardsCmdMirrors.OfferCustom(context, player, [reward]);
+        }
+    }
+
+    private static void BattlewornDummySetting2(RunContext context, BattlewornDummy eventModel, EventOption _)
+    {
+        if (!TryFinishDummyCombat(context))
+        {
+            return;
+        }
+
+        var cards = eventModel.Owner!.Deck.Cards
+            .Where(card => card.IsUpgradable)
+            .ToList()
+            .StableShuffle(eventModel.Rng)
+            .Take(2);
+        foreach (var card in cards)
+        {
+            CardCmdMirrors.Upgrade(context, card);
+        }
+    }
+
+    private static void BattlewornDummySetting3(RunContext context, BattlewornDummy eventModel, EventOption _)
+    {
+        if (!TryFinishDummyCombat(context))
+        {
+            return;
+        }
+
+        var player = eventModel.Owner!;
+        var relic = RelicFactoryMirrors.PullNextRelicFromFront(context, player, eventModel.Rng).ToMutable();
+        OfferAndObtainRelics(context, player, [RelicRewardMirrors.Create(relic, player, eventModel.Rng)]);
+    }
+
+    private static bool TryFinishDummyCombat(RunContext context)
+    {
+        if (!ModData.Settings.Allows(PredictionFairness.UnfairInAllModes))
+        {
+            return false;
+        }
+
+        // Assume victory before timeout. The dummy has fixed HP, but SetUniqueMonsterHpValue
+        // still draws once. There are no ordinary room rewards before BattlewornDummy.Resume.
+        context.Record(new RunSavePoint());
+        context.RunState.Rng.Niche.NextInt(1);
+        AfterCombatEndMirrors.AfterMonsterCombatEnd(context);
+        return true;
     }
 
     private static void BrainLeechShareKnowledge(RunContext context, BrainLeech eventModel, EventOption _)
@@ -235,6 +318,32 @@ internal static class RuntimeEventOptionPrediction
         var player = eventModel.Owner!;
         CardPileCmdMirrors.AddCurseToDeck<Injury>(context, player);
         OfferAndObtainRelics(context, player, [RelicRewardMirrors.Create(player)]);
+    }
+
+    private static void PunchOffFight(RunContext context, PunchOff eventModel, EventOption _)
+    {
+        if (!ModData.Settings.Allows(PredictionFairness.UnfairInAllModes))
+        {
+            return;
+        }
+
+        // TakeThem only opens the confirmation page. Fight reuses the layout's monsters and HP rolls.
+        context.Record(new RunSavePoint());
+        AfterCombatEndMirrors.AfterMonsterCombatEnd(context);
+        foreach (var player in context.RunState.Players)
+        {
+            // CombatRoom generates each player's normal rewards, then their extras, before any claims.
+            // Only show the owner's extras. Populate in event order and display in reward page order.
+            RewardsSetMirrors.GenerateMonsterCardReward(context, player);
+            List<Reward> extras = [RelicRewardMirrors.Create(player), PotionRewardMirrors.Create(player)];
+            if (player == eventModel.Owner)
+            {
+                OfferAndObtainRelics(context, player, extras);
+                return;
+            }
+
+            RewardsSetMirrors.GenerateWithoutOffering(context, new RewardsSet(player).WithCustomRewards(extras));
+        }
     }
 
     private static void RanwidTheElderGiveRelic(RunContext context, RanwidTheElder eventModel, EventOption _) =>
