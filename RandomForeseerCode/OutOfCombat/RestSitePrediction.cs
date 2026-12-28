@@ -19,6 +19,11 @@ internal static class RestSitePrediction
             return [];
         }
 
+        if (Runtime.RuntimeRestSitePrediction.TryPredict(option, out var tips))
+        {
+            return tips;
+        }
+
         return option switch
         {
             DigRestSiteOption => PredictDigTips(option.Owner),

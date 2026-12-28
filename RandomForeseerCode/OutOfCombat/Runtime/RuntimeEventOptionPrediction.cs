@@ -95,6 +95,8 @@ internal static class RuntimeEventOptionPrediction
             static key => key.StartsWith(EventCardRewardOptions.PhilosopherPrefix, StringComparison.Ordinal),
             ColorfulPhilosophersOfferRewards);
 
+        registry.Register<DenseVegetation>("DENSE_VEGETATION.pages.INITIAL.options.REST", DenseVegetationRest);
+
         registry.Register<DollRoom>("DOLL_ROOM.pages.INITIAL.options.RANDOM", DollRoomChooseRandom);
         registry.Register<DollRoom>("DOLL_ROOM.pages.INITIAL.options.TAKE_SOME_TIME", DollRoomTakeSomeTime);
         registry.Register<DollRoom>("DOLL_ROOM.pages.INITIAL.options.EXAMINE", DollRoomExamine);
@@ -300,6 +302,9 @@ internal static class RuntimeEventOptionPrediction
             RewardsCmdMirrors.OfferCustom(context, player, rewards);
         }
     }
+
+    private static void DenseVegetationRest(RunContext context, DenseVegetation eventModel, EventOption _) =>
+        HealRestSiteOptionMirrors.ExecuteRestSiteHeal(context, eventModel.Owner!, isMimicked: true);
 
     private static void DollRoomChooseRandom(RunContext context, DollRoom eventModel, EventOption _)
     {
