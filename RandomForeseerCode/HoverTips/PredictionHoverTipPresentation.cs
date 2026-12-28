@@ -10,6 +10,7 @@ namespace RandomForeseer.HoverTips;
 internal sealed class PredictionHoverTipPresentation
 {
     private readonly IReadOnlyList<IHoverTip>[] _pages;
+    private List<IHoverTip>? _removedVanillaTips;
 
     public int Index { get; private set; }
 
@@ -17,12 +18,15 @@ internal sealed class PredictionHoverTipPresentation
 
     public IReadOnlyList<IHoverTip> Current => _pages[Index];
 
+    /// <summary>Vanilla tips removed from the initial page. Shared tips are accounted for once per hover.</summary>
+    public IReadOnlyList<IHoverTip> RemovedVanillaTips => _removedVanillaTips as IReadOnlyList<IHoverTip> ?? [];
+
     public PredictionHoverTipPresentation(List<IHoverTip> tips, ModSettings settings)
     {
         var index = tips.FindIndex(static tip => tip is PredictionHoverTipPages);
         if (index < 0)
         {
-            _pages = [PreparePage(tips, settings)];
+            _pages = [PreparePage(tips, settings, firstPage: true)];
             return;
         }
 
@@ -37,7 +41,7 @@ internal sealed class PredictionHoverTipPresentation
         {
             List<IHoverTip> page = [.. tips];
             page.InsertRange(index, group.Pages[i]);
-            _pages[i] = PreparePage(page, settings);
+            _pages[i] = PreparePage(page, settings, firstPage: i == 0);
         }
     }
 
@@ -45,14 +49,14 @@ internal sealed class PredictionHoverTipPresentation
 
     public void MovePrevious() => Index = (Index + Count - 1) % Count;
 
-    private static List<IHoverTip> PreparePage(List<IHoverTip> tips, ModSettings settings)
+    private List<IHoverTip> PreparePage(List<IHoverTip> tips, ModSettings settings, bool firstPage)
     {
-        ApplyRemovals(tips);
+        ApplyRemovals(tips, firstPage);
         ResolveBundles(tips);
         return ApplyPredictionOrder(tips, settings);
     }
 
-    private static void ApplyRemovals(List<IHoverTip> tips)
+    private void ApplyRemovals(List<IHoverTip> tips, bool firstPage)
     {
         var removals = tips.OfType<PredictionHoverTipRemoval>().ToArray();
         if (removals.Length == 0)
@@ -61,8 +65,24 @@ internal sealed class PredictionHoverTipPresentation
         }
 
         tips.RemoveAll(tip =>
-            tip is PredictionHoverTipRemoval ||
-            (!tip.IsPredictionHoverTip() && removals.Any(removal => removal.Matches(tip))));
+        {
+            if (tip is PredictionHoverTipRemoval)
+            {
+                return true;
+            }
+
+            if (tip.IsPredictionHoverTip() || !removals.Any(removal => removal.Matches(tip)))
+            {
+                return false;
+            }
+
+            if (firstPage)
+            {
+                (_removedVanillaTips ??= []).Add(tip);
+            }
+
+            return true;
+        });
     }
 
     /// <summary>

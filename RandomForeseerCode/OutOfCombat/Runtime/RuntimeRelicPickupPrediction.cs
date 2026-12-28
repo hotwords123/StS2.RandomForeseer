@@ -1,7 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Rewards;
@@ -9,6 +11,7 @@ using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Common;
 using RandomForeseer.Data;
+using RandomForeseer.HoverTips;
 using RandomForeseer.Runtime.Run;
 using RandomForeseer.Runtime.Run.Mirrors;
 
@@ -33,8 +36,8 @@ internal static class RuntimeRelicPickupPrediction
         }
 
         // These effects matter to subsequent pickups but have no standalone prediction.
-        if (relic is CursedPearl or DowsingRod or NeowsSacrifice or NeowsTalisman or NeowsTorment or
-            Pomander or PrecariousShears or PreciseScissors)
+        if (relic is CursedPearl or DowsingRod or NeowsSacrifice or NeowsTalisman or Pomander or
+            PrecariousShears or PreciseScissors)
         {
             tips = [];
             return true;
@@ -62,7 +65,8 @@ internal static class RuntimeRelicPickupPrediction
         if (other.SuccessfullySelected)
         {
             RuntimeNeowsBonesPrediction.SimulateLastReward(context, bonesCopy, current, SavesAfterAncientEvent);
-            return RunPredictionProjector.Project(context.RunHistory.GetVisibleHistory(fairModeEnabled), current);
+            var tips = RunPredictionProjector.Project(context.RunHistory.GetVisibleHistory(fairModeEnabled), current);
+            return ReplaceVanillaCard(current, tips);
         }
 
         var outcome = RuntimeNeowsBonesPrediction.SimulateOrder(
@@ -71,7 +75,7 @@ internal static class RuntimeRelicPickupPrediction
             current,
             context.CopyRelicForPickup(other.Relic!),
             SavesAfterAncientEvent);
-        return NeowsBonesProjector.Project(outcome, fairModeEnabled);
+        return ReplaceVanillaCard(current, NeowsBonesProjector.Project(outcome, fairModeEnabled));
     }
 
     private static IReadOnlyList<IHoverTip> Predict(RunContext context, Player player, RelicModel relic)
@@ -103,9 +107,36 @@ internal static class RuntimeRelicPickupPrediction
             PredictNextCombatReward(context, tress);
         }
 
-        return RunPredictionProjector.Project(
+        var tips = RunPredictionProjector.Project(
             context.RunHistory.GetVisibleHistory(fairModeEnabled),
             rootRelic: copy);
+        return ReplaceVanillaCard(copy, tips);
+    }
+
+    // Only the hovered relic contributes vanilla card tips. A nested pickup (including either
+    // order on Neow's Bones itself) or a later Whetstone upgrade must keep its own prediction.
+    private static List<IHoverTip> ReplaceVanillaCard(RelicModel hovered, List<IHoverTip> tips)
+    {
+        switch (hovered)
+        {
+            case NeowsTorment when tips.Exists(static tip =>
+                tip is PredictionCardHoverTip { Source: NeowsTorment, Card: NeowsFury }):
+                tips.Add(PredictionHoverTipFactory.RemoveVanilla(static tip =>
+                    tip is CardHoverTip { Card: NeowsFury }));
+                break;
+
+            case DistinguishedCape when tips.Find(IsUpgradedApparition) is { } apparition:
+                var ethereal = HoverTipFactory.FromKeyword(CardKeyword.Ethereal).Id;
+                tips.RemoveAll(tip => IsUpgradedApparition(tip) && !ReferenceEquals(tip, apparition));
+                tips.Add(PredictionHoverTipFactory.RemoveVanilla(tip =>
+                    tip is CardHoverTip { Card: Apparition } || tip.Id == ethereal));
+                break;
+        }
+
+        return tips;
+
+        static bool IsUpgradedApparition(IHoverTip tip) =>
+            tip is PredictionCardHoverTip { Source: DistinguishedCape, Card: Apparition { IsUpgraded: true } };
     }
 
     /// <summary>See <see cref="EventRoom.OnEventStateChanged"/> after the entire ancient option resolves.</summary>

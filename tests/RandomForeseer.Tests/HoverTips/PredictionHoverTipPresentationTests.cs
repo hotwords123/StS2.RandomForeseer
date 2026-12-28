@@ -15,23 +15,29 @@ namespace RandomForeseer.Tests.HoverTips;
 public sealed class PredictionHoverTipPresentationTests : GameTestBase
 {
     [Fact]
-    public void RemovalOnlyHidesMatchingVanillaTipsOnItsPage()
+    public void RemovalsApplyPerPageButOnlyReportVanillaTipsRemovedFromTheFirstPage()
     {
         ModelDb.Inject(typeof(StrikeIronclad));
+        ModelDb.Inject(typeof(DefendIronclad));
         var strike = ModelDb.Card<StrikeIronclad>();
+        var defend = ModelDb.Card<DefendIronclad>();
         var removeCards = PredictionHoverTipFactory.RemoveVanilla(static tip => tip is CardHoverTip);
-        var pages = PredictionHoverTipFactory.Pages([removeCards], []);
+        var removeText = PredictionHoverTipFactory.RemoveVanilla(static tip => tip is HoverTip);
+        var pages = PredictionHoverTipFactory.Pages([removeCards], [removeText]);
         var presentation = new PredictionHoverTipPresentation(
-            [new CardHoverTip(strike), default(HoverTip), PredictionHoverTipFactory.Card(strike), pages],
+            [new CardHoverTip(strike), default(HoverTip), PredictionHoverTipFactory.Card(defend), pages],
             new ModSettings { PredictionCardHoverTipOrder = PredictionHoverTipOrder.AfterVanilla });
 
         Assert.Collection(
             presentation.Current,
             tip => Assert.IsType<HoverTip>(tip),
             tip => Assert.IsType<PredictionCardHoverTip>(tip));
+        Assert.Null(presentation.Current[1].CanonicalModel);
+        Assert.Equal(strike.Id, Assert.Single(presentation.RemovedVanillaTips).CanonicalModel?.Id);
 
         presentation.MoveNext();
         Assert.Contains(presentation.Current, tip => tip.GetType() == typeof(CardHoverTip));
+        Assert.DoesNotContain(presentation.Current, tip => tip is HoverTip);
     }
 
     [Fact]

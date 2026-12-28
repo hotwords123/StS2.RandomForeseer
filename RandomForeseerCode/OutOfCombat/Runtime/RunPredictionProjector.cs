@@ -14,7 +14,7 @@ internal static class RunPredictionProjector
     /// Pass the simulated relic instance if its tip is already shown elsewhere.
     /// This omits its acquisition tip while keeping its pickup effects.
     /// </param>
-    public static IReadOnlyList<IHoverTip> Project(
+    public static List<IHoverTip> Project(
         IEnumerable<RunPredictionHistoryEntry> history,
         RelicModel? rootRelic = null)
     {

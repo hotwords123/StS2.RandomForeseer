@@ -13,14 +13,14 @@ namespace RandomForeseer.OutOfCombat.Runtime;
 internal static class NeowsBonesProjector
 {
     private sealed record OrderTips(
-        IReadOnlyList<IHoverTip> First,
-        IReadOnlyList<IHoverTip> Second,
-        IReadOnlyList<IHoverTip> Remaining)
+        List<IHoverTip> First,
+        List<IHoverTip> Second,
+        List<IHoverTip> Remaining)
     {
         public IEnumerable<IHoverTip> All => First.Concat(Second).Concat(Remaining);
     }
 
-    public static IReadOnlyList<IHoverTip> Project(Result result, bool fairModeEnabled) =>
+    public static List<IHoverTip> Project(Result result, bool fairModeEnabled) =>
         result switch
         {
             Result.OffersOnly offers => RunPredictionProjector.Project(
@@ -33,7 +33,7 @@ internal static class NeowsBonesProjector
         };
 
     /// <summary>Show the order selected by the hover, without repeating the offers already on screen.</summary>
-    public static IReadOnlyList<IHoverTip> Project(Outcome outcome, bool fairModeEnabled)
+    public static List<IHoverTip> Project(Outcome outcome, bool fairModeEnabled)
     {
         var visible = outcome.History.GetVisibleHistory(fairModeEnabled).ToArray();
         var effects = ProjectEffects(outcome, visible);
@@ -42,11 +42,11 @@ internal static class NeowsBonesProjector
             : [OrderTip(outcome), .. effects.All];
     }
 
-    private static IReadOnlyList<IHoverTip> ProjectOrders(Outcome forward, Outcome reverse, bool fairModeEnabled)
+    private static List<IHoverTip> ProjectOrders(Outcome forward, Outcome reverse, bool fairModeEnabled)
     {
         // Keep both offers in their original positions when switching pickup order.
         var visible = forward.History.GetVisibleHistory(fairModeEnabled).ToArray();
-        var shared = RunPredictionProjector.Project(visible.Take(..forward.First.Range.Start), forward.Bones);
+        var tips = RunPredictionProjector.Project(visible.Take(..forward.First.Range.Start), forward.Bones);
         var forwardTips = ProjectEffects(forward, visible);
 
         var reverseVisible = reverse.History.GetVisibleHistory(fairModeEnabled).ToArray();
@@ -56,16 +56,16 @@ internal static class NeowsBonesProjector
             forwardTips.Second.SequenceEqual(reverseTips.First, TipComparer) &&
             forwardTips.Remaining.SequenceEqual(reverseTips.Remaining, TipComparer))
         {
-            return [.. shared, .. forwardTips.All];
+            tips.AddRange(forwardTips.All);
+        }
+        else
+        {
+            tips.Add(PredictionHoverTipFactory.Pages(
+                [OrderTip(forward, 1), .. forwardTips.All],
+                [OrderTip(reverse, 2), .. reverseTips.All]));
         }
 
-        return
-        [
-            .. shared,
-            PredictionHoverTipFactory.Pages(
-                [OrderTip(forward, 1), .. forwardTips.All],
-                [OrderTip(reverse, 2), .. reverseTips.All])
-        ];
+        return tips;
     }
 
     private static OrderTips ProjectEffects(Outcome outcome, IReadOnlyList<RunPredictionHistoryEntry> visible)

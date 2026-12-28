@@ -1,7 +1,9 @@
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
+using MegaCrit.Sts2.Core.Saves;
 using RandomForeseer.Data;
 
 namespace RandomForeseer.HoverTips.Patches;
@@ -18,10 +20,19 @@ internal static class PredictionHoverTipPreparationPatch
             return;
         }
 
-        var presentation = new PredictionHoverTipPresentation([
-            .. hoverTips,
-            .. ControlHoverTipPredictionRegistry.GetHoverTips(owner)
-        ], ModData.Settings);
+        var presentation = new PredictionHoverTipPresentation(
+            [.. hoverTips, .. ControlHoverTipPredictionRegistry.GetHoverTips(owner)],
+            ModData.Settings);
+
+        // Match NHoverTipSet.Init's IHoverTip lookup so a custom card tip can opt out of discovery.
+        foreach (var tip in presentation.RemovedVanillaTips)
+        {
+            if (tip is CardHoverTip && tip.CanonicalModel is CardModel card)
+            {
+                SaveManager.Instance.MarkCardAsSeen(card);
+            }
+        }
+
         if (presentation.Count > 1)
         {
             NPredictionHoverTipPager.Attach(__instance, presentation);
