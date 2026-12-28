@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Entities.Potions;
 using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.Extensions;
@@ -103,6 +104,9 @@ internal static class RuntimeEventOptionPrediction
         registry.Register<DollRoom>("DOLL_ROOM.pages.INITIAL.options.EXAMINE", DollRoomExamine);
 
         registry.Register<EndlessConveyor>("ENDLESS_CONVEYOR.pages.ALL.options.FRIED_EEL", EndlessConveyorFriedEel);
+        registry.Register<EndlessConveyor>(
+            "ENDLESS_CONVEYOR.pages.ALL.options.SUSPICIOUS_CONDIMENT",
+            OfferUniformPotion);
 
         registry.Register<InfestedAutomaton>("INFESTED_AUTOMATON.pages.INITIAL.options.STUDY", InfestedAutomatonStudy);
         registry.Register<InfestedAutomaton>(
@@ -112,6 +116,8 @@ internal static class RuntimeEventOptionPrediction
         registry.Register<LuminousChoir>("LUMINOUS_CHOIR.pages.INITIAL.options.OFFER_TRIBUTE", ObtainRandomRelic);
 
         registry.Register<MuseumOfTorture>("MUSEUM_OF_TORTURE.pages.DISPLAY.options.TAKE", MuseumOfTortureTakeRelic);
+
+        registry.Register<PotionCourier>("POTION_COURIER.pages.INITIAL.options.RANSACK", PotionCourierRansack);
 
         registry.Register<PunchOff>("PUNCH_OFF.pages.INITIAL.options.NAB", PunchOffNab);
         registry.Register<PunchOff>("PUNCH_OFF.pages.INITIAL.options.I_CAN_TAKE_THEM", PunchOffFight);
@@ -132,9 +138,15 @@ internal static class RuntimeEventOptionPrediction
 
         registry.Register<TheFutureOfPotions>(TheFutureOfPotions._choiceKey, TheFutureOfPotionsTrade);
 
+        // Assume the player survives the damage before the potion offer.
+        registry.Register<TheLegendsWereTrue>(
+            "THE_LEGENDS_WERE_TRUE.pages.INITIAL.options.SLOWLY_FIND_AN_EXIT",
+            OfferUniformPotion);
+
         registry.Register<ThisOrThat>("THIS_OR_THAT.pages.INITIAL.options.ORNATE", ObtainRandomRelic);
 
         registry.Register<TrashHeap>("TRASH_HEAP.pages.INITIAL.options.DIVE_IN", TrashHeapDiveIn);
+        registry.Register<TrashHeap>("TRASH_HEAP.pages.INITIAL.options.GRAB", TrashHeapGrab);
 
         registry.Register<Trial>("TRIAL.pages.MERCHANT.options.GUILTY", TrialMerchantGuilty);
         registry.Register<Trial>("TRIAL.pages.NONDESCRIPT.options.GUILTY", TrialNondescriptGuilty);
@@ -156,6 +168,12 @@ internal static class RuntimeEventOptionPrediction
             "WELCOME_TO_WONGOS.pages.INITIAL.options.BARGAIN_BIN",
             WelcomeToWongosBuyBargainBin);
 
+        registry.Register<Wellspring>("WELLSPRING.pages.INITIAL.options.BOTTLE", OfferUniformPotion);
+
+        registry.Register<WhisperingHollow>("WHISPERING_HOLLOW.pages.INITIAL.options.GOLD", WhisperingHollowGold);
+
+        registry.Register<WuppyInTrouble>("WUPPY_IN_TROUBLE.pages.INITIAL.options.IGNORE", OfferUniformPotion);
+
         return registry;
     }
 
@@ -166,13 +184,7 @@ internal static class RuntimeEventOptionPrediction
             return;
         }
 
-        var player = eventModel.Owner!;
-        var potion = EventPotions.PickUniformPotion(eventModel, player.PlayerRng.Rewards, context.RunDecisionProviders);
-        if (potion != null)
-        {
-            var reward = PotionRewardMirrors.Create(PotionFactoryMirrors.CreatePreview(potion), player);
-            RewardsCmdMirrors.OfferCustom(context, player, [reward]);
-        }
+        OfferUniformPotion(context, eventModel);
     }
 
     private static void BattlewornDummySetting2(RunContext context, BattlewornDummy eventModel, EventOption _)
@@ -313,6 +325,9 @@ internal static class RuntimeEventOptionPrediction
         option.WithRelic(relic);
     }
 
+    private static void PotionCourierRansack(RunContext context, PotionCourier eventModel, EventOption _) =>
+        OfferUniformPotion(context, eventModel, PotionRarity.Uncommon);
+
     private static void PunchOffNab(RunContext context, PunchOff eventModel, EventOption _)
     {
         var player = eventModel.Owner!;
@@ -389,6 +404,13 @@ internal static class RuntimeEventOptionPrediction
         RelicCmdMirrors.Obtain(context, relic.ToMutable(), eventModel.Owner!);
     }
 
+    private static void TrashHeapGrab(RunContext context, TrashHeap eventModel, EventOption _)
+    {
+        var selected = eventModel.Rng.NextItem(TrashHeap.Cards)!;
+        var card = RunStateMirrors.CreateCard(context, selected, eventModel.Owner!);
+        CardPileCmdMirrors.AddToDeck(context, card, isRandom: true);
+    }
+
     private static void TrialMerchantGuilty(RunContext context, Trial eventModel, EventOption _)
     {
         CardPileCmdMirrors.AddCurseToDeck<Regret>(context, eventModel.Owner!);
@@ -458,6 +480,15 @@ internal static class RuntimeEventOptionPrediction
         RelicCmdMirrors.Obtain(context, relic.ToMutable(), player);
     }
 
+    private static void WhisperingHollowGold(RunContext context, WhisperingHollow eventModel, EventOption _)
+    {
+        var player = eventModel.Owner!;
+        RewardsCmdMirrors.OfferCustom(context, player, [
+            PotionRewardMirrors.Create(player),
+            PotionRewardMirrors.Create(player)
+        ]);
+    }
+
     private static void GenerateAndAddCardToDeck(RunContext context, EventModel eventModel, CardCreationOptions options)
     {
         var cards = CardFactoryMirrors.CreateForReward(context, eventModel.Owner!, 1, options);
@@ -513,6 +544,25 @@ internal static class RuntimeEventOptionPrediction
         var dolls = DollRoom._dolls.ToList().StableShuffle(eventModel.Rng);
         context.Record(new RelicChoicesGenerated([.. dolls.Take(count).Select(choice => choice.relic)]));
         context.Record(new PlayerDecisionPoint());
+    }
+
+    private static void OfferUniformPotion(RunContext context, EventModel eventModel, EventOption _) =>
+        OfferUniformPotion(context, eventModel);
+
+    private static void OfferUniformPotion(RunContext context, EventModel eventModel, PotionRarity? rarity = null)
+    {
+        var player = eventModel.Owner!;
+        var potion = EventPotions.PickUniformPotion(
+            eventModel,
+            player.PlayerRng.Rewards,
+            context.RunDecisionProviders,
+            rarity);
+        if (potion != null)
+        {
+            // A preset reward keeps Populate from rolling a second potion by rarity.
+            var reward = PotionRewardMirrors.Create(PotionFactoryMirrors.CreatePreview(potion), player);
+            RewardsCmdMirrors.OfferCustom(context, player, [reward]);
+        }
     }
 }
 

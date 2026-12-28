@@ -4,6 +4,9 @@
 
 ### fix
 
+- 垃圾堆事件的卡牌预览现在会显示入牌组时获得的升级和附魔。<br>
+  The Trash Heap card preview now shows upgrades and enchantments applied when the card enters your deck.
+
 - 修复了部分场景下以及启用部分模组时，局外预测可能失败或不完整的问题。<br>
   Fixed an issue where out-of-combat previews could fail or be incomplete in some situations or with certain mods enabled.
 
