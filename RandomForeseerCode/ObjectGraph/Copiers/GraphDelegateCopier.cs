@@ -6,7 +6,7 @@ using RandomForeseer.Utils;
 namespace RandomForeseer.ObjectGraph.Copiers;
 
 /// <summary>Preserves delegate bindings while remapping captured objects and multicast entries.</summary>
-/// <remarks>Supports .NET 9 CoreCLR and Mono layouts; Clone retains method pointers and runtime binding metadata.</remarks>
+/// <remarks>Supports CoreCLR 9–11 and Mono 9 layouts. Clone retains method pointers and runtime binding metadata.</remarks>
 internal sealed class GraphDelegateCopier : IGraphReferenceCopier
 {
     private delegate void PopulateDelegate(Delegate source, Delegate clone, PredictionGraphCopier copier);
@@ -29,6 +29,28 @@ internal sealed class GraphDelegateCopier : IGraphReferenceCopier
             copier.CopyChild(InvocationList((MulticastDelegate)source), "InvocationList");
     }
 
+    private static void PopulateCoreClr11(Delegate source, Delegate clone, PredictionGraphCopier copier)
+    {
+        Target(clone) = copier.CopyChild(Target(source), "Target");
+        if (source.HasSingleTarget)
+        {
+            // Single-cast delegates use _helperObject for runtime metadata.
+            return;
+        }
+
+        // The backing array can contain callbacks appended to another delegate sharing the same storage.
+        using var listPath = copier.EnterEdge("InvocationList");
+        var entries = source.GetInvocationList();
+        for (var i = 0; i < entries.Length; i++)
+        {
+            using var path = copier.EnterIndex(i);
+            entries[i] = copier.CopyChild(entries[i]);
+        }
+
+        // Keep the registered clone and its invocation count. Let CoreCLR build the private Wrapper[].
+        HelperObject(clone) = HelperObject(Delegate.Combine(entries)!);
+    }
+
     private static void PopulateMono(Delegate source, Delegate clone, PredictionGraphCopier copier)
     {
         Target(clone) = copier.CopyChild(Target(source), "Target");
@@ -46,13 +68,18 @@ internal sealed class GraphDelegateCopier : IGraphReferenceCopier
                 return PopulateCoreClr;
             }
 
+            if (HasField(typeof(Delegate), "_helperObject", typeof(object)))
+            {
+                return PopulateCoreClr11;
+            }
+
             if (HasField(typeof(MulticastDelegate), "delegates", typeof(Delegate[])))
             {
                 return PopulateMono;
             }
         }
 
-        return (_, _, copier) => throw copier.Unsupported("Unsupported runtime delegate layout.");
+        return static (_, _, copier) => throw copier.Unsupported("Unsupported runtime delegate layout.");
 
         static bool HasField(Type declaringType, string name, Type fieldType) => declaringType
             .GetField(name, ReflectionFlags.NonPublicInstance | BindingFlags.DeclaredOnly)?.FieldType == fieldType;
@@ -72,6 +99,9 @@ internal sealed class GraphDelegateCopier : IGraphReferenceCopier
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_invocationList")]
     private static extern ref object? InvocationList(MulticastDelegate source);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_helperObject")]
+    private static extern ref object? HelperObject(Delegate source);
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "delegates")]
     private static extern ref Delegate[]? MonoInvocationList(MulticastDelegate source);
