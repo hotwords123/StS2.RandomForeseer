@@ -4,6 +4,9 @@
 
 ### fix
 
+- 事件选项的变牌预览现在会显示加入牌组时获得的升级和附魔。自动全选时，预览会按牌组顺序显示实际变化结果。<br>
+  Event option previews now show upgrades and enchantments applied when transformed cards enter your deck. When all eligible cards are selected automatically, the preview shows the actual transformations in deck order.
+
 - 真理石板的连续解读预览现在会计入同一张牌的多次升级，并在下一次解读会致死时停止。<br>
   Tablet of Truth previews now account for repeated upgrades to the same card and stop before a lethal Max HP loss.
 

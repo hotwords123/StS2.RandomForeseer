@@ -88,6 +88,8 @@ internal static class RuntimeEventOptionPrediction
     {
         var registry = new RuntimeEventPredictionRegistry();
 
+        registry.Register<AromaOfChaos>("AROMA_OF_CHAOS.pages.INITIAL.options.LET_GO", TransformOneCard);
+
         registry.Register<BattlewornDummy>("BATTLEWORN_DUMMY.pages.INITIAL.options.SETTING_1", BattlewornDummySetting1);
         registry.Register<BattlewornDummy>("BATTLEWORN_DUMMY.pages.INITIAL.options.SETTING_2", BattlewornDummySetting2);
         registry.Register<BattlewornDummy>("BATTLEWORN_DUMMY.pages.INITIAL.options.SETTING_3", BattlewornDummySetting3);
@@ -105,6 +107,7 @@ internal static class RuntimeEventOptionPrediction
 
         registry.Register<EndlessConveyor>("ENDLESS_CONVEYOR.pages.INITIAL.options.OBSERVE_CHEF", UpgradeRandomCard);
         registry.Register<EndlessConveyor>("ENDLESS_CONVEYOR.pages.ALL.options.FRIED_EEL", EndlessConveyorFriedEel);
+        registry.Register<EndlessConveyor>("ENDLESS_CONVEYOR.pages.ALL.options.JELLY_LIVER", TransformOneCard);
         registry.Register<EndlessConveyor>("ENDLESS_CONVEYOR.pages.ALL.options.SPICY_SNAPPY", UpgradeRandomCard);
         registry.Register<EndlessConveyor>(
             "ENDLESS_CONVEYOR.pages.ALL.options.SUSPICIOUS_CONDIMENT",
@@ -116,6 +119,8 @@ internal static class RuntimeEventOptionPrediction
             InfestedAutomatonTouchCore);
 
         registry.Register<LuminousChoir>("LUMINOUS_CHOIR.pages.INITIAL.options.OFFER_TRIBUTE", ObtainRandomRelic);
+
+        registry.Register<MorphicGrove>("MORPHIC_GROVE.pages.INITIAL.options.GROUP", MorphicGroveGroup);
 
         registry.Register<MuseumOfTorture>("MUSEUM_OF_TORTURE.pages.DISPLAY.options.TAKE", MuseumOfTortureTakeRelic);
 
@@ -140,6 +145,8 @@ internal static class RuntimeEventOptionPrediction
         registry.Register<RoundTeaParty>("ROUND_TEA_PARTY.pages.INITIAL.options.PICK_FIGHT", ObtainRandomRelic);
         registry.Register<RoundTeaParty>("ROUND_TEA_PARTY.pages.PICK_FIGHT.options.CONTINUE_FIGHT", ObtainRandomRelic);
 
+        registry.Register<Symbiote>("SYMBIOTE.pages.INITIAL.options.KILL_WITH_FIRE", SymbioteKillWithFire);
+
         registry.Register<TabletOfTruth>(
             static key => key is "TABLET_OF_TRUTH.pages.INITIAL.options.DECIPHER_1"
                 or "TABLET_OF_TRUTH.pages.DECIPHER_1.options.DECIPHER"
@@ -161,6 +168,7 @@ internal static class RuntimeEventOptionPrediction
 
         registry.Register<Trial>("TRIAL.pages.MERCHANT.options.GUILTY", TrialMerchantGuilty);
         registry.Register<Trial>("TRIAL.pages.NONDESCRIPT.options.GUILTY", TrialNondescriptGuilty);
+        registry.Register<Trial>("TRIAL.pages.NONDESCRIPT.options.INNOCENT", TrialNondescriptInnocent);
 
         registry.Register<UnrestSite>("UNREST_SITE.pages.INITIAL.options.KILL", ObtainRandomRelic);
 
@@ -183,6 +191,7 @@ internal static class RuntimeEventOptionPrediction
         registry.Register<Wellspring>("WELLSPRING.pages.INITIAL.options.BOTTLE", OfferUniformPotion);
 
         registry.Register<WhisperingHollow>("WHISPERING_HOLLOW.pages.INITIAL.options.GOLD", WhisperingHollowGold);
+        registry.Register<WhisperingHollow>("WHISPERING_HOLLOW.pages.INITIAL.options.HUG", TransformOneCard);
 
         registry.Register<WuppyInTrouble>("WUPPY_IN_TROUBLE.pages.INITIAL.options.IGNORE", OfferUniformPotion);
 
@@ -327,6 +336,10 @@ internal static class RuntimeEventOptionPrediction
                 .WithFlags(CardCreationFlags.NoCardPoolModifications));
     }
 
+    // Losing all gold before selection does not affect the transform pool or deck entry modifiers.
+    private static void MorphicGroveGroup(RunContext context, MorphicGrove eventModel, EventOption _) =>
+        TransformDeckCards(context, eventModel, MorphicGrove._transformCount);
+
     private static void MuseumOfTortureTakeRelic(RunContext context, MuseumOfTorture eventModel, EventOption option)
     {
         var player = eventModel.Owner!;
@@ -408,6 +421,9 @@ internal static class RuntimeEventOptionPrediction
                 .WithFlags(CardCreationFlags.NoRarityModification));
     }
 
+    private static void SymbioteKillWithFire(RunContext context, Symbiote eventModel, EventOption _) =>
+        TransformDeckCards(context, eventModel, eventModel.DynamicVars.Cards.IntValue);
+
     private static void TabletOfTruthDecipher(RunContext context, TabletOfTruth eventModel, EventOption option)
     {
         var creature = eventModel.Owner!.Creature;
@@ -475,6 +491,13 @@ internal static class RuntimeEventOptionPrediction
         }
 
         RewardsCmdMirrors.OfferCustom(context, player, rewards);
+    }
+
+    private static void TrialNondescriptInnocent(RunContext context, Trial eventModel, EventOption _)
+    {
+        // Doubt and any copies it generates are eligible for the same selection.
+        CardPileCmdMirrors.AddCurseToDeck<Doubt>(context, eventModel.Owner!);
+        TransformDeckCards(context, eventModel, 2);
     }
 
     private static void WarHistorianRepyUnlockChest(RunContext context, WarHistorianRepy eventModel, EventOption option)
@@ -609,6 +632,30 @@ internal static class RuntimeEventOptionPrediction
             // A preset reward keeps Populate from rolling a second potion by rarity.
             var reward = PotionRewardMirrors.Create(PotionFactoryMirrors.CreatePreview(potion), player);
             RewardsCmdMirrors.OfferCustom(context, player, [reward]);
+        }
+    }
+
+    private static void TransformOneCard(RunContext context, EventModel eventModel, EventOption _) =>
+        TransformDeckCards(context, eventModel, 1);
+
+    private static void TransformDeckCards(RunContext context, EventModel eventModel, int count)
+    {
+        var cards = CardSelectCmdMirrors.FromDeckForTransformation(
+            context,
+            eventModel.Owner!,
+            new CardSelectorPrefs(CardSelectorPrefs.TransformSelectionPrompt, count),
+            out var isSelectionDetermined);
+        if (!isSelectionDetermined)
+        {
+            var choices = DeckTransformPreview.Calculate(context, cards, count, eventModel.Rng);
+            context.Record(new DeckTransformChoicesGenerated(choices));
+            return;
+        }
+
+        // Automatic selection follows deck order. Each TransformToRandom resolves before the next roll.
+        foreach (var card in cards)
+        {
+            CardCmdMirrors.Transform(context, [new CardTransformation(card)], eventModel.Rng);
         }
     }
 
