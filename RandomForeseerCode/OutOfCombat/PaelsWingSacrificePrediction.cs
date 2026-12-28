@@ -18,6 +18,11 @@ internal static class PaelsWingSacrificePrediction
             return [];
         }
 
+        if (Runtime.RuntimePaelsWingSacrificePrediction.TryPredict(paelsWing, out var tips))
+        {
+            return tips;
+        }
+
         return OutOfCombatPredictionUtils.RelicTipsWithPickup(
             reward.Player,
             OutOfCombatPredictionUtils.PredictRelicRewards(reward.Player, 1));
