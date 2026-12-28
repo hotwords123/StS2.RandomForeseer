@@ -37,7 +37,6 @@ internal sealed record TinkerTimeOptions(CardType Type, params Rider[] Riders)
         })
     ];
 
-    public static IHoverTip RemoveVanillaCard(Rider rider = Rider.None) =>
-        PredictionHoverTipFactory.RemoveVanilla(tip =>
-            tip is CardHoverTip { Card: MadScience card } && card.TinkerTimeRider == rider);
+    public static IHoverTip RemoveVanillaCard() =>
+        PredictionHoverTipFactory.RemoveVanilla(tip => tip is CardHoverTip { Card: MadScience });
 }

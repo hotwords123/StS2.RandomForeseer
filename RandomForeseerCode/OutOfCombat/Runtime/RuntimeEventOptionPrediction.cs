@@ -57,11 +57,28 @@ internal static class RuntimeEventOptionPrediction
                 }
 
                 var visible = context.RunHistory.GetVisibleHistory(ModData.Settings.FairModeEnabled);
-                return RunPredictionProjector.Project(
-                    visible.Where(entry => ShouldShowEffect(entry, eventModel.Owner!)),
-                    rootRelic: copiedOption.Relic);
+                return Project(eventModel, copiedOption, visible);
             },
             out tips);
+    }
+
+    private static IReadOnlyList<IHoverTip> Project(
+        EventModel eventModel,
+        EventOption option,
+        IEnumerable<RunPredictionHistoryEntry> entries)
+    {
+        var tips = RunPredictionProjector.Project(
+            entries.Where(entry => ShouldShowEffect(entry, eventModel.Owner!)),
+            rootRelic: option.Relic);
+
+        // Both pages show Mad Science. Replace the type preview with the two candidates,
+        // or the chosen rider with its modified grant, only when the replacement is visible.
+        if (eventModel is TinkerTime && tips.Any(tip => tip is PredictionCardHoverTip { Card: MadScience }))
+        {
+            return [TinkerTimeOptions.RemoveVanillaCard(), .. tips];
+        }
+
+        return tips;
     }
 
     private static bool ShouldShowEffect(RunPredictionHistoryEntry entry, Player player)
@@ -509,7 +526,6 @@ internal static class RuntimeEventOptionPrediction
             .Select(card => ModifyCardBeingAddedToDeckMirrors.Invoke(context, card, out _))
             .ToArray();
 
-        context.Record(new AdditionalHoverTips(TinkerTimeOptions.RemoveVanillaCard()));
         context.Record(new DeckCardChoicesGenerated(DeckCardChoiceScreen.EventOption, cards));
         context.Record(new PlayerDecisionPoint());
     }
@@ -519,15 +535,7 @@ internal static class RuntimeEventOptionPrediction
         var card = RunStateMirrors.CreateCard<MadScience>(context, eventModel.Owner!);
         card.TinkerTimeType = eventModel.ChosenCardType;
         card.TinkerTimeRider = rider;
-
-        // The option already shows the chosen variant. Only replace it if the direct grant changed.
-        var result = CardPileCmdMirrors.AddToDeck(context, card);
-        if (result.modifyingModels is { Count: > 0 })
-        {
-            context.Record(new AdditionalHoverTips(
-                TinkerTimeOptions.RemoveVanillaCard(rider),
-                PredictionHoverTipFactory.Card(result.cardAdded)));
-        }
+        CardPileCmdMirrors.AddToDeck(context, card);
     }
 
     private static void TrashHeapDiveIn(RunContext context, TrashHeap eventModel, EventOption _)

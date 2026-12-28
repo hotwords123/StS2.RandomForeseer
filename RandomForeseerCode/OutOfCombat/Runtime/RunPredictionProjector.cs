@@ -31,12 +31,9 @@ internal static class RunPredictionProjector
             var source = entry.Trace?.Source as RelicModel;
             switch (entry.Event)
             {
-                case AdditionalHoverTips additional:
-                    tips.AddRange(additional.Tips);
-                    break;
-
-                // Fixed grants already have vanilla tips. Copies repeat the original draw.
-                case DeckCardAdded { IsRandom: true } added:
+                // Entry modifiers can change a known grant. Copies repeat the original result.
+                case DeckCardAdded added and
+                    ({ Kind: DeckCardAdditionKind.Random } or { Kind: DeckCardAdditionKind.Fixed, IsModified: true }):
                     tips.Add(PredictionHoverTipFactory.Card(added.Snapshot, source: source));
                     break;
 

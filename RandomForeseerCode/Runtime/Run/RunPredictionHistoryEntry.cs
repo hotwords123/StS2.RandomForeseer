@@ -1,4 +1,3 @@
-using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using RandomForeseer.Common;
 
@@ -50,9 +49,6 @@ internal sealed record PlayerDecisionPoint : RunPredictionEvent;
 /// <summary>Reloading will no longer return to the start of this prediction.</summary>
 internal sealed record RunSavePoint : RunPredictionEvent;
 
-/// <summary>Scene-specific tips and directives subject to the same visibility rules as other history entries.</summary>
-internal sealed record AdditionalHoverTips(params IReadOnlyList<IHoverTip> Tips) : RunPredictionEvent;
-
 /// <summary>A relic added to the inventory, before its pickup effects run.</summary>
 internal sealed record RelicObtained(RelicModel Relic) : RunPredictionEvent;
 
@@ -62,8 +58,18 @@ internal sealed record RelicChoicesGenerated(IReadOnlyList<RelicModel> Relics) :
 /// <summary>A potion successfully placed in the player's inventory.</summary>
 internal sealed record PotionProcured(PotionModel Potion) : RunPredictionEvent;
 
+internal enum DeckCardAdditionKind
+{
+    Fixed,
+    Random,
+    Copy
+}
+
 /// <summary>The card after entry modifiers, before effects triggered by joining the deck.</summary>
-internal sealed record DeckCardAdded(CardModel Snapshot, bool IsRandom) : RunPredictionEvent;
+internal sealed record DeckCardAdded(
+    CardModel Snapshot,
+    DeckCardAdditionKind Kind,
+    bool IsModified) : RunPredictionEvent;
 
 /// <summary>A detached preview of the deck card immediately after the change.</summary>
 internal abstract record DeckCardChanged(CardModel Snapshot) : RunPredictionEvent;
