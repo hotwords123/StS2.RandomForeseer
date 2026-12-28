@@ -7,7 +7,6 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Common;
-using RandomForeseer.HoverTips;
 using RandomForeseer.OutOfCombat.Mirrors;
 using RandomForeseer.Runtime.Run.Mirrors;
 
@@ -84,11 +83,7 @@ internal static class MerchantRestockPrediction
         cost = Mathf.RoundToInt(cost * context.Rng.Shops.NextFloat(0.95f, 1.05f));
         cost = (int)HookMirrors.ModifyMerchantPrice(context.RunState, player, entry, cost);
 
-        return
-        [
-            MerchantRestockPreview.CreateTextTip(result.Card.Title, cost),
-            PredictionHoverTipFactory.Card(result.Card)
-        ];
+        return MerchantRestockPreview.CreateCardTips(result.Card, cost);
     }
 
     // Keep the fallback independent of Runtime's inventory copy and mutable slot updates.

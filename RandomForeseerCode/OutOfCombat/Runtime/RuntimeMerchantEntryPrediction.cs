@@ -15,7 +15,7 @@ internal static class RuntimeMerchantEntryPrediction
         MerchantInventory inventory,
         [NotNullWhen(true)] out IReadOnlyList<IHoverTip>? tips)
     {
-        if (entry is not MerchantRelicEntry and not MerchantPotionEntry)
+        if (entry is not MerchantCardEntry and not MerchantRelicEntry and not MerchantPotionEntry)
         {
             tips = null;
             return false;
@@ -30,12 +30,23 @@ internal static class RuntimeMerchantEntryPrediction
                 var stock = context.CopyMerchantInventory(inventory);
                 return context.GetClone(entry) switch
                 {
+                    MerchantCardEntry card => PredictCard(context, card, stock),
                     MerchantRelicEntry relic => PredictRelic(context, relic, stock),
                     MerchantPotionEntry potion => PredictPotion(context, potion),
                     _ => throw context.Unsupported("Unsupported merchant entry.")
                 };
             },
             out tips);
+    }
+
+    private static IReadOnlyList<IHoverTip> PredictCard(
+        RunContext context,
+        MerchantCardEntry entry,
+        MerchantInventory inventory)
+    {
+        // Vanilla deck entry effects and payment do not affect the replacement or its price.
+        var card = MerchantCardEntryMirrors.RestockAfterPurchase(context, entry, inventory);
+        return MerchantRestockPreview.CreateCardTips(card, GetCost(entry));
     }
 
     private static IReadOnlyList<IHoverTip> PredictRelic(

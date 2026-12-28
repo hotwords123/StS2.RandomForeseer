@@ -14,6 +14,15 @@ internal static class MerchantRestockPreview
         return HookMirrors.ShouldProcurePotion(entry.Model!, entry.Player);
     }
 
+    public static IReadOnlyList<IHoverTip> CreateCardTips(CardModel card, int cost)
+    {
+        return
+        [
+            CreateTextTip(card.Title, cost),
+            PredictionHoverTipFactory.Card(card)
+        ];
+    }
+
     public static IReadOnlyList<IHoverTip> CreatePotionTips(PotionModel potion, int cost)
     {
         return
@@ -32,7 +41,7 @@ internal static class MerchantRestockPreview
         ];
     }
 
-    public static IHoverTip CreateTextTip(string modelName, int cost)
+    private static IHoverTip CreateTextTip(string modelName, int cost)
     {
         return PredictionHoverTipFactory.Text("merchant_restock", description =>
         {

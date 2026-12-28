@@ -1,6 +1,7 @@
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Factories;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Runs;
@@ -11,6 +12,74 @@ namespace RandomForeseer.Runtime.Run.Mirrors;
 /// <summary>Mirrors <see cref="CardFactory"/> outside combat.</summary>
 internal static class CardFactoryMirrors
 {
+    /// <summary>
+    /// Mirrors <see cref="CardFactory.CreateForMerchant(Player, IEnumerable{CardModel}, IEnumerable{CardModel}, CardType)"/>.
+    /// </summary>
+    public static CardCreationResult CreateForMerchant(
+        RunContext context,
+        Player player,
+        IEnumerable<CardModel> options,
+        IEnumerable<CardModel> blacklist,
+        CardType type)
+    {
+        var available = GetMerchantOptions(context, player, options, blacklist);
+        var rarity = player.PlayerOdds.CardRarity.RollWithoutChangingFutureOdds(
+            CardRarityOddsType.Shop,
+            player.PlayerRng.Shops);
+        rarity = MerchantHookMirrors.ModifyMerchantCardRarity(context, player, rarity);
+        rarity = CardFactory.GetNextAllowedRarity(
+            rarity,
+            candidate => available.Any(card => card.Rarity == candidate && card.Type == type));
+        if (rarity == CardRarity.None)
+        {
+            throw new InvalidOperationException($"No valid merchant card rarity for {type}.");
+        }
+
+        var candidates = available.Where(card => card.Rarity == rarity && card.Type == type);
+        return CreateMerchantCard(context, player, candidates);
+    }
+
+    /// <summary>
+    /// Mirrors <see cref="CardFactory.CreateForMerchant(Player, IEnumerable{CardModel}, IEnumerable{CardModel}, CardRarity)"/>.
+    /// </summary>
+    public static CardCreationResult CreateForMerchant(
+        RunContext context,
+        Player player,
+        IEnumerable<CardModel> options,
+        IEnumerable<CardModel> blacklist,
+        CardRarity rarity)
+    {
+        var available = GetMerchantOptions(context, player, options, blacklist);
+        rarity = MerchantHookMirrors.ModifyMerchantCardRarity(context, player, rarity);
+        return CreateMerchantCard(context, player, available.Where(card => card.Rarity == rarity));
+    }
+
+    private static CardModel[] GetMerchantOptions(
+        RunContext context,
+        Player player,
+        IEnumerable<CardModel> options,
+        IEnumerable<CardModel> blacklist)
+    {
+        options = MerchantHookMirrors.ModifyMerchantCardPool(context, player, options);
+        options = options.Where(card => card.Rarity != CardRarity.Basic);
+        return [.. CardFactory.FilterForRun(context.RunState, options).Except(blacklist)];
+    }
+
+    private static CardCreationResult CreateMerchantCard(
+        RunContext context,
+        Player player,
+        IEnumerable<CardModel> candidates)
+    {
+        var rng = player.PlayerRng.Shops;
+        var canonical = rng.NextItem(candidates)
+                        ?? throw new InvalidOperationException("No valid merchant card.");
+        var card = RunStateMirrors.CreateCard(context, canonical, player);
+
+        // Even a negative upgrade chance consumes a Shops roll before the price roll.
+        RollForUpgrade(context, player, card, -Really.bigNumber, rng);
+        return new CardCreationResult(card);
+    }
+
     /// <summary>
     /// Mirrors <see cref="CardFactory.CreateRandomCardForTransform(CardModel, bool, Rng)"/> and
     /// <see cref="CardFactory.CreateRandomCardForTransform(CardModel, IEnumerable{CardModel}, bool, Rng)"/>.
