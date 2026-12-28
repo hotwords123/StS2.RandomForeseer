@@ -508,9 +508,18 @@ internal static class AfterObtainedMirrors
     private static void HandleScrollBoxes(ScrollBoxes relic, RunContext context)
     {
         var player = relic.Owner;
+
+        // Scroll Boxes bypasses reward result hooks. Preview the entry modifiers that
+        // vanilla applies to the chosen bundle without adding either bundle to the deck.
         var bundles = GenerateRandomBundles(context, player, player.PlayerRng.Rewards)
             .ConvertAll(IReadOnlyList<CardModel> (bundle) =>
-                [.. bundle.Select(card => RunStateMirrors.CreateCard(context, card, player))]);
+            [
+                .. bundle.Select(canonical =>
+                {
+                    var card = RunStateMirrors.CreateCard(context, canonical, player);
+                    return ModifyCardBeingAddedToDeckMirrors.Invoke(context, card, out _);
+                })
+            ]);
 
         CardSelectCmdMirrors.FromChooseABundleScreen(context, bundles);
     }

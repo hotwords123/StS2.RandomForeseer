@@ -24,7 +24,7 @@ internal static class ModifyCardBeingAddedToDeckMirrors
 
     static ModifyCardBeingAddedToDeckMirrors()
     {
-        // Mutually exclusive transformation previews share one context.
+        // Mutually exclusive card and bundle previews share one context.
         // Before registering a stateful modifier in either phase, isolate its counters and RNG
         // so one preview cannot consume effects needed by other candidates or later pickups.
         RegisterModifier<FrozenEgg>();

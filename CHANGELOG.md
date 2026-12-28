@@ -4,8 +4,8 @@
 
 ### fix
 
-- 遗物直接给予指定卡牌时，拾取预览现在会显示这些牌加入牌组时获得的升级和附魔。<br>
-  Relic pickup previews now show upgrades and enchantments applied when specific cards granted by a relic enter your deck.
+- 卷轴箱的两组候选牌和遗物直接给予的指定卡牌现在都会预览加入牌组时获得的升级和附魔。<br>
+  Previews for both Scroll Boxes bundles and specific cards granted by relics now show upgrades and enchantments applied when the cards enter your deck.
 
 - 打造时间的卡牌类型和附加效果选择页现在都会预览疯狂科学加入牌组时获得的升级和附魔。<br>
   Both the card type and rider choices in Tinker Time now preview upgrades and enchantments applied when Mad Science enters your deck.
