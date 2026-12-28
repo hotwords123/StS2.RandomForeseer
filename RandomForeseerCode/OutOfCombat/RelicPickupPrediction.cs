@@ -26,7 +26,8 @@ internal static class RelicPickupPrediction
 
     public static IReadOnlyList<IHoverTip> GetHoverTips(Player player, RelicModel relic)
     {
-        if (!IsPredictionEnabled(relic))
+        var settings = ModData.Settings;
+        if (!settings.IsPredictionEnabled || !settings.AllowsRelicPickupPrediction(relic))
         {
             return [];
         }
@@ -142,22 +143,6 @@ internal static class RelicPickupPrediction
                 TelemetryContext.ForModel(relic));
             return [];
         }
-    }
-
-    internal static bool IsPredictionEnabled(RelicModel relic)
-    {
-        var settings = ModData.Settings;
-        if (!settings.IsPredictionEnabled)
-        {
-            return false;
-        }
-
-        return relic.Rarity switch
-        {
-            RelicRarity.Ancient => settings.AncientRelicPickupPredictionEnabled,
-            RelicRarity.Event => settings.EventOptionPredictionEnabled,
-            _ => settings.RelicPickupPredictionEnabled
-        };
     }
 
     private static IReadOnlyList<CardModel> PredictRareCharacterCards(RunPredictionContext context, int count)

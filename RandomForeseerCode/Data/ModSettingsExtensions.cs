@@ -1,4 +1,6 @@
 using Godot;
+using MegaCrit.Sts2.Core.Entities.Relics;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Common;
@@ -34,6 +36,13 @@ internal static class ModSettingsExtensions
 
         public bool AllowsEventOptionPrediction(string eventId) =>
             settings.EventOptionPredictionEnabled && !settings.DisabledEventOptionPredictions.Contains(eventId);
+
+        public bool AllowsRelicPickupPrediction(RelicModel relic) => relic.Rarity switch
+        {
+            RelicRarity.Ancient => settings.AncientRelicPickupPredictionEnabled,
+            RelicRarity.Event => settings.EventOptionPredictionEnabled,
+            _ => settings.RelicPickupPredictionEnabled
+        };
 
         public bool Allows(PredictionFairness fairness) =>
             !settings.FairModeEnabled || fairness.IsFair(RunManager.Instance.GetCurrentNetGameType());

@@ -15,7 +15,7 @@ internal static class RunPredictionHistoryExtensions
         /// Apply to the complete history before splitting it by source or pickup order.
         /// Without a save, the simulation must end where the player can inspect the result.
         /// </remarks>
-        public IEnumerable<RunPredictionHistoryEntry> GetVisibleHistory(bool fairModeEnabled)
+        public IEnumerable<RunPredictionHistoryEntry> GetFairModeHistory(bool fairModeEnabled)
         {
             if (!fairModeEnabled)
             {

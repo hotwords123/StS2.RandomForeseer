@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Godot;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
+using RandomForeseer.Data;
 using RandomForeseer.HoverTips;
 using RandomForeseer.Runtime.Run;
 using Outcome = RandomForeseer.OutOfCombat.Runtime.RuntimeNeowsBonesPrediction.Outcome;
@@ -10,47 +11,39 @@ using Result = RandomForeseer.OutOfCombat.Runtime.RuntimeNeowsBonesPrediction.Re
 namespace RandomForeseer.OutOfCombat.Runtime;
 
 /// <summary>Compare visible effects by pickup, preserving the original history order on each page.</summary>
-internal static class NeowsBonesProjector
+internal sealed class NeowsBonesProjector(ModSettings settings)
 {
-    private sealed record OrderTips(
-        List<IHoverTip> First,
-        List<IHoverTip> Second,
-        List<IHoverTip> Remaining)
+    private sealed class OrderTips
     {
+        public List<IHoverTip> First { get; } = [];
+        public List<IHoverTip> Second { get; } = [];
+        public List<IHoverTip> Remaining { get; } = [];
+
         public IEnumerable<IHoverTip> All => First.Concat(Second).Concat(Remaining);
     }
 
-    public static List<IHoverTip> Project(Result result, bool fairModeEnabled) =>
-        result switch
-        {
-            Result.OffersOnly offers => RunPredictionProjector.Project(
-                offers.History.GetVisibleHistory(fairModeEnabled),
-                offers.Bones),
-
-            Result.BothOrders orders => ProjectOrders(orders.Forward, orders.Reverse, fairModeEnabled),
-
-            _ => throw new UnreachableException()
-        };
+    public List<IHoverTip> Project(Result result) => result switch
+    {
+        Result.OffersOnly offers => new RunPredictionProjector(settings, offers.Bones).Project(offers.History),
+        Result.BothOrders orders => ProjectOrders(orders.Forward, orders.Reverse),
+        _ => throw new UnreachableException()
+    };
 
     /// <summary>Show the order selected by the hover, without repeating the offers already on screen.</summary>
-    public static List<IHoverTip> Project(Outcome outcome, bool fairModeEnabled)
+    public List<IHoverTip> Project(Outcome outcome)
     {
-        var visible = outcome.History.GetVisibleHistory(fairModeEnabled).ToArray();
-        var effects = ProjectEffects(outcome, visible);
+        var effects = ProjectEffects(outcome);
         return effects is { Second.Count: 0, Remaining.Count: 0 }
             ? effects.First
             : [OrderTip(outcome), .. effects.All];
     }
 
-    private static List<IHoverTip> ProjectOrders(Outcome forward, Outcome reverse, bool fairModeEnabled)
+    private List<IHoverTip> ProjectOrders(Outcome forward, Outcome reverse)
     {
         // Keep both offers in their original positions when switching pickup order.
-        var visible = forward.History.GetVisibleHistory(fairModeEnabled).ToArray();
-        var tips = RunPredictionProjector.Project(visible.Take(..forward.First.Range.Start), forward.Bones);
-        var forwardTips = ProjectEffects(forward, visible);
-
-        var reverseVisible = reverse.History.GetVisibleHistory(fairModeEnabled).ToArray();
-        var reverseTips = ProjectEffects(reverse, reverseVisible);
+        List<IHoverTip> tips = [];
+        var forwardTips = ProjectEffects(forward, tips);
+        var reverseTips = ProjectEffects(reverse);
 
         if (forwardTips.First.SequenceEqual(reverseTips.Second, TipComparer) &&
             forwardTips.Second.SequenceEqual(reverseTips.First, TipComparer) &&
@@ -68,23 +61,47 @@ internal static class NeowsBonesProjector
         return tips;
     }
 
-    private static OrderTips ProjectEffects(Outcome outcome, IReadOnlyList<RunPredictionHistoryEntry> visible)
+    private OrderTips ProjectEffects(Outcome outcome, List<IHoverTip>? offers = null)
     {
-        // The ranges refer to the full history. Take clips to the visible prefix even mid-pickup.
-        return new OrderTips(
-            RunPredictionProjector.Project(visible.Take(outcome.First.Range), outcome.First.Relic),
-            RunPredictionProjector.Project(visible.Take(outcome.Second.Range), outcome.Second.Relic),
-            RunPredictionProjector.Project(visible.Take(outcome.Second.Range.End..)));
+        var projector = new RunPredictionProjector(settings);
+        var effects = new OrderTips();
+        foreach (var entry in outcome.History.GetFairModeHistory(settings.FairModeEnabled))
+        {
+            // The top-level claims are already shown by the offers or the open reward page.
+            // Offers inside a pickup (e.g. Small Capsule) belong to that pickup instead.
+            if (entry.Trace == null)
+            {
+                if (entry.Event is RelicRewardOffered && offers != null)
+                {
+                    projector.ProjectEntry(entry, offers);
+                }
+
+                continue;
+            }
+
+            // A later Silken Tress reward has the same source as its pickup but a separate action.
+            var root = entry.Trace.Ancestors().Last();
+            var pickup = root.Invocation.Method?.Name == nameof(RelicModel.AfterObtained) ? root.Source : null;
+            var destination = pickup switch
+            {
+                _ when pickup == outcome.First => effects.First,
+                _ when pickup == outcome.Second => effects.Second,
+                _ => effects.Remaining
+            };
+            projector.ProjectEntry(entry, destination);
+        }
+
+        return effects;
     }
 
     private static IHoverTip OrderTip(Outcome outcome, int? page = null)
     {
         return PredictionHoverTipFactory.Text("neows_bones_order", description =>
         {
-            description.Add("FirstIcon", IconPrefix(outcome.First.Relic));
-            description.Add("FirstRelic", outcome.First.Relic.Title);
-            description.Add("SecondIcon", IconPrefix(outcome.Second.Relic));
-            description.Add("SecondRelic", outcome.Second.Relic.Title);
+            description.Add("FirstIcon", IconPrefix(outcome.First));
+            description.Add("FirstRelic", outcome.First.Title);
+            description.Add("SecondIcon", IconPrefix(outcome.Second));
+            description.Add("SecondRelic", outcome.Second.Title);
             description.Add("PageInput", page.HasValue ? PredictionPageInput.GetHint() : string.Empty);
             description.Add("Page", page.GetValueOrDefault());
         });

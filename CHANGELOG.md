@@ -4,6 +4,9 @@
 
 ### fix
 
+- 通过其他遗物获得的遗物现在也遵循各自的拾取预测开关。关闭后仍显示获得的遗物，但隐藏其拾取效果。<br>
+  Relics granted by other relics now respect their own pickup preview settings. Turning a preview off hides the pickup effects while keeping the granted relic visible.
+
 - 卷轴箱的两组候选牌和遗物直接给予的指定卡牌现在都会预览加入牌组时获得的升级和附魔。<br>
   Previews for both Scroll Boxes bundles and specific cards granted by relics now show upgrades and enchantments applied when the cards enter your deck.
 

@@ -56,8 +56,7 @@ internal static class RuntimeEventOptionPrediction
                     handler(context, eventModel, copiedOption);
                 }
 
-                var visible = context.RunHistory.GetVisibleHistory(ModData.Settings.FairModeEnabled);
-                return Project(eventModel, copiedOption, visible);
+                return Project(eventModel, copiedOption, context.RunHistory);
             },
             out tips);
     }
@@ -65,41 +64,18 @@ internal static class RuntimeEventOptionPrediction
     private static IReadOnlyList<IHoverTip> Project(
         EventModel eventModel,
         EventOption option,
-        IEnumerable<RunPredictionHistoryEntry> entries)
+        IReadOnlyList<RunPredictionHistoryEntry> history)
     {
-        var tips = RunPredictionProjector.Project(
-            entries.Where(entry => ShouldShowEffect(entry, eventModel.Owner!)),
-            rootRelic: option.Relic);
+        var tips = new RunPredictionProjector(ModData.Settings, option.Relic).Project(history);
 
         // Both pages show Mad Science. Replace the type preview with the two candidates,
         // or the chosen rider with its modified grant, only when the replacement is visible.
-        if (eventModel is TinkerTime && tips.Any(tip => tip is PredictionCardHoverTip { Card: MadScience }))
+        if (eventModel is TinkerTime && tips.Any(static tip => tip is PredictionCardHoverTip { Card: MadScience }))
         {
-            return [TinkerTimeOptions.RemoveVanillaCard(), .. tips];
+            tips.Add(TinkerTimeOptions.RemoveVanillaCard());
         }
 
         return tips;
-    }
-
-    private static bool ShouldShowEffect(RunPredictionHistoryEntry entry, Player player)
-    {
-        var effect = entry.Trace?.Ancestors().FirstOrDefault(static frame =>
-            frame.Parent?.Invocation.Action == PredictionActionKind.EventOption);
-        if (effect?.Source is not RelicModel relic)
-        {
-            return true;
-        }
-
-        return effect.Invocation.Method?.Name switch
-        {
-            // Simulate the whole party, but show only the event owner's combat-end effects.
-            nameof(AbstractModel.AfterCombatEnd) => relic.Owner == player,
-
-            // The grant belongs to the event. Only its AfterObtained subtree follows the pickup setting.
-            nameof(RelicModel.AfterObtained) => RelicPickupPrediction.IsPredictionEnabled(relic),
-
-            _ => true
-        };
     }
 
     private static RuntimeEventPredictionRegistry CreateRegistry()

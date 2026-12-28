@@ -61,11 +61,11 @@ internal static class RuntimeRelicPickupPrediction
         // The live run already includes the draw and any completed pickup.
         var bonesCopy = context.GetClone(bones);
         var current = context.CopyRelicForPickup(hovered);
-        var fairModeEnabled = ModData.Settings.FairModeEnabled;
+        var settings = ModData.Settings;
         if (other.SuccessfullySelected)
         {
             RuntimeNeowsBonesPrediction.SimulateLastReward(context, bonesCopy, current, SavesAfterAncientEvent);
-            var tips = RunPredictionProjector.Project(context.RunHistory.GetVisibleHistory(fairModeEnabled), current);
+            var tips = new RunPredictionProjector(settings, current).Project(context.RunHistory);
             return ReplaceVanillaCard(current, tips);
         }
 
@@ -75,16 +75,16 @@ internal static class RuntimeRelicPickupPrediction
             current,
             context.CopyRelicForPickup(other.Relic!),
             SavesAfterAncientEvent);
-        return ReplaceVanillaCard(current, NeowsBonesProjector.Project(outcome, fairModeEnabled));
+        return ReplaceVanillaCard(current, new NeowsBonesProjector(settings).Project(outcome));
     }
 
     private static IReadOnlyList<IHoverTip> Predict(RunContext context, Player player, RelicModel relic)
     {
-        var fairModeEnabled = ModData.Settings.FairModeEnabled;
+        var settings = ModData.Settings;
         if (relic is NeowsBones bones)
         {
             var result = RuntimeNeowsBonesPrediction.Simulate(context, player, bones);
-            return NeowsBonesProjector.Project(result, fairModeEnabled);
+            return new NeowsBonesProjector(settings).Project(result);
         }
 
         var copy = context.CopyRelicForPickup(relic);
@@ -107,9 +107,7 @@ internal static class RuntimeRelicPickupPrediction
             PredictNextCombatReward(context, tress);
         }
 
-        var tips = RunPredictionProjector.Project(
-            context.RunHistory.GetVisibleHistory(fairModeEnabled),
-            rootRelic: copy);
+        var tips = new RunPredictionProjector(settings, copy).Project(context.RunHistory);
         return ReplaceVanillaCard(copy, tips);
     }
 

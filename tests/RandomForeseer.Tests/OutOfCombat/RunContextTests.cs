@@ -24,6 +24,7 @@ using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Timeline;
 using MegaCrit.Sts2.Core.Unlocks;
 using RandomForeseer.Common;
+using RandomForeseer.Data;
 using RandomForeseer.HoverTips;
 using RandomForeseer.ObjectGraph;
 using RandomForeseer.Runtime.Mirrors;
@@ -276,7 +277,7 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
             page => Assert.Same(source, page.Trace?.Source),
             page => Assert.Null(page.Trace));
 
-        var bundles = Runtime.RunPredictionProjector.Project(context.RunHistory)
+        var bundles = new Runtime.RunPredictionProjector(ModSettings.Default).Project(context.RunHistory)
             .Cast<PredictionCardBundleHoverTip>()
             .ToList();
         Assert.Null(bundles[0].Source); // Event traces have no card badge.
@@ -306,14 +307,14 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         context.Record(new RunSavePoint());
         context.Record(new PlayerDecisionPoint());
 
-        var visible = context.RunHistory.GetVisibleHistory(fairModeEnabled: true);
-        var tip = Assert.Single(Runtime.RunPredictionProjector.Project(visible));
+        var visible = new Runtime.RunPredictionProjector(new ModSettings { FairModeEnabled = true });
+        var tip = Assert.Single(visible.Project(context.RunHistory));
         var offer = Assert.IsType<PredictionCardBundleHoverTip>(tip);
         Assert.IsType<Anger>(Assert.Single(offer.Cards));
 
         Assert.IsType<PommelStrike>(Assert.Single(copy.Deck.Cards));
-        var full = context.RunHistory.GetVisibleHistory(fairModeEnabled: false);
-        Assert.Contains(full, entry => entry.Event is DeckCardAdded);
+        var full = new Runtime.RunPredictionProjector(new ModSettings { FairModeEnabled = false });
+        Assert.Contains(full.Project(context.RunHistory), tip => tip is PredictionCardHoverTip { Card: PommelStrike });
     }
 
     [Fact]
@@ -330,7 +331,7 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         CardCmdMirrors.Upgrade(context, card);
         CardCmdMirrors.Enchant<Swift>(context, card, 2);
 
-        var tips = Runtime.RunPredictionProjector.Project(context.RunHistory)
+        var tips = new Runtime.RunPredictionProjector(ModSettings.Default).Project(context.RunHistory)
             .Cast<PredictionCardHoverTip>()
             .ToList();
         Assert.Equal(2, tips.Count);
@@ -402,10 +403,20 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         var forward = Simulate(torment, capsule);
         var reverse = Simulate(capsule, torment);
 
-        Assert.Contains(
-            forward.History.Take(forward.Second.Range),
-            entry => entry.Event is DeckCardUpgraded { Snapshot: NeowsFury });
-        Assert.DoesNotContain(reverse.History.Take(reverse.First.Range), entry => entry.Event is DeckCardUpgraded);
+        // Project just the nested upgrades so the test doesn't need Godot relic icons.
+        var upgrades = forward.History.Where(entry => entry.Event is DeckCardUpgraded).ToArray();
+        var visible = new Runtime.RunPredictionProjector(ModSettings.Default).Project(upgrades);
+        Assert.Contains(visible, tip => tip is PredictionCardHoverTip { Card: NeowsFury });
+        var hideWhetstone = new ModSettings { RelicPickupPredictionEnabled = false };
+        var hideCapsule = new ModSettings { AncientRelicPickupPredictionEnabled = false };
+        Assert.Empty(new Runtime.RunPredictionProjector(hideWhetstone).Project(upgrades));
+        Assert.Empty(new Runtime.RunPredictionProjector(hideCapsule).Project(upgrades));
+
+        // The reward page already shows both relics. With their effects hidden, the final
+        // curse beyond the save must not make the projector add a pickup-order heading.
+        Assert.Empty(new Runtime.NeowsBonesProjector(hideCapsule).Project(forward));
+
+        Assert.DoesNotContain(reverse.History, entry => entry.Event is DeckCardUpgraded);
         Assert.Empty(player.Deck.Cards);
         Assert.IsType<NeowsBones>(Assert.Single(player.Relics));
         Assert.Null(torment.Owner);
@@ -425,8 +436,9 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
 
             var rolls = original.Clone();
             rolls.Advance(1); // Whetstone shuffles even when there are no attacks.
-            var remaining = outcome.History.Take(outcome.Second.Range.End..);
-            var curse = Assert.Single(Runtime.RunPredictionProjector.Project(remaining).OfType<PredictionCardHoverTip>());
+            var grants = outcome.History.Where(entry => entry.Event is DeckCardAdded).ToArray();
+            var tips = new Runtime.RunPredictionProjector(ModSettings.Default).Project(grants);
+            var curse = Assert.Single(tips.OfType<PredictionCardHoverTip>());
             Assert.IsType<NeowsBones>(curse.Source);
             Assert.Equal(rolls.NextItem(curses)!.Id, curse.Card.Id);
             Assert.Equal(rolls.NextUnsignedLong(), copy.PlayerRng.NonCombatGeneration.NextUnsignedLong());
@@ -452,7 +464,7 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         Assert.All(copy.Deck.Cards, card => Assert.True(card.IsUpgraded));
         var additions = context.RunHistory.Select(entry => entry.Event).OfType<DeckCardAdded>();
         Assert.Equal([true, true], additions.Select(entry => entry.Snapshot.IsUpgraded));
-        var tip = Assert.Single(Runtime.RunPredictionProjector.Project(context.RunHistory));
+        var tip = Assert.Single(new Runtime.RunPredictionProjector(ModSettings.Default).Project(context.RunHistory));
         Assert.True(Assert.IsType<PredictionCardHoverTip>(tip).Card.IsUpgraded);
         Assert.Empty(player.Deck.Cards);
     }
@@ -513,12 +525,11 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         Assert.False(isSelectionDetermined);
         Assert.Equal([.. originals, anger], cards);
 
-        var start = context.RunHistory.Count;
         var choices = DeckTransformPreview.Calculate(context, cards, 2, rng);
         context.Record(new DeckTransformChoicesGenerated(choices));
-        var groups = Runtime.RunPredictionProjector.Project(context.RunHistory.Skip(start))
-            .Cast<PredictionCardBundleHoverTip>()
-            .ToList();
+        List<IHoverTip> tips = [];
+        new Runtime.RunPredictionProjector(ModSettings.Default).ProjectEntry(context.RunHistory[^1], tips);
+        var groups = tips.Cast<PredictionCardBundleHoverTip>().ToList();
 
         Assert.Equal(originals, copy.Deck.Cards);
         Assert.Equal(next, rng.NextUnsignedLong());
@@ -553,7 +564,8 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         ];
         CardCmdMirrors.Transform(context, changes, null);
 
-        var tips = Runtime.RunPredictionProjector.Project(context.RunHistory).Cast<PredictionCardHoverTip>();
+        var tips = new Runtime.RunPredictionProjector(ModSettings.Default).Project(context.RunHistory)
+            .Cast<PredictionCardHoverTip>();
         Assert.Equal([typeof(PommelStrike), typeof(Anger)], cards.Select(card => card.GetType()));
         Assert.All(cards, card => Assert.True(card.IsUpgraded));
         Assert.Equal(

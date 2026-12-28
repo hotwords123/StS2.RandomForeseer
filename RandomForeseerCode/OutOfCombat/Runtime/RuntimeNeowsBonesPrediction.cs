@@ -25,14 +25,10 @@ internal static class RuntimeNeowsBonesPrediction
         internal sealed record BothOrders(Outcome Forward, Outcome Reverse) : Result;
     }
 
-    /// <summary>Pickup ranges index the full history and include nested effects.</summary>
     internal sealed record Outcome(
-        NeowsBones Bones,
         IReadOnlyList<RunPredictionHistoryEntry> History,
-        Pickup First,
-        Pickup Second);
-
-    internal sealed record Pickup(RelicModel Relic, Range Range);
+        RelicModel First,
+        RelicModel Second);
 
     /// <summary>Start with a fresh context and the original player and relic so both orders share the same starting state.</summary>
     public static Result Simulate(RunContext context, Player player, NeowsBones bones)
@@ -77,21 +73,21 @@ internal static class RuntimeNeowsBonesPrediction
         RelicModel second,
         bool saveAfterEvent)
     {
-        var firstPickup = Obtain(context, bones.Owner, first);
+        RelicCmdMirrors.Obtain(context, first, bones.Owner);
         context.Record(new PlayerDecisionPoint()); // Return to the other unclaimed reward.
-        var secondPickup = SimulateLastReward(context, bones, second, saveAfterEvent);
-        return new Outcome(bones, context.RunHistory, firstPickup, secondPickup);
+        SimulateLastReward(context, bones, second, saveAfterEvent);
+        return new Outcome(context.RunHistory, first, second);
     }
 
     /// <summary>Take the final offer and finish the event using the state after the first pickup.</summary>
-    public static Pickup SimulateLastReward(
+    public static void SimulateLastReward(
         RunContext context,
         NeowsBones bones,
         RelicModel last,
         bool saveAfterEvent)
     {
         var player = bones.Owner;
-        var pickup = Obtain(context, player, last);
+        RelicCmdMirrors.Obtain(context, last, player);
 
         using (context.BeginAction(bones, PredictionActionKind.RelicEffect))
         {
@@ -113,14 +109,5 @@ internal static class RuntimeNeowsBonesPrediction
         {
             RuntimeRelicPickupPrediction.PredictNextCombatReward(context, tress);
         }
-
-        return pickup;
-    }
-
-    private static Pickup Obtain(RunContext context, Player player, RelicModel relic)
-    {
-        var start = context.RunHistory.Count;
-        RelicCmdMirrors.Obtain(context, relic, player);
-        return new Pickup(relic, start..context.RunHistory.Count);
     }
 }

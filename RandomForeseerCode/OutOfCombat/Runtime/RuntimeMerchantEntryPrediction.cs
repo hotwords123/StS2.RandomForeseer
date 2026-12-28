@@ -62,13 +62,8 @@ internal static class RuntimeMerchantEntryPrediction
 
         var restocked = MerchantRelicEntryMirrors.RestockAfterPurchase(context, entry, inventory);
         var restockTips = MerchantRestockPreview.CreateRelicTips(restocked, GetCost(entry));
-        if (!RelicPickupPrediction.IsPredictionEnabled(obtained))
-        {
-            return restockTips;
-        }
-
-        var visible = context.RunHistory.GetVisibleHistory(ModData.Settings.FairModeEnabled);
-        return [.. RunPredictionProjector.Project(visible, rootRelic: obtained), .. restockTips];
+        var projector = new RunPredictionProjector(ModData.Settings, obtained);
+        return [.. projector.Project(context.RunHistory), .. restockTips];
     }
 
     private static IReadOnlyList<IHoverTip> PredictPotion(RunContext context, MerchantPotionEntry entry)
