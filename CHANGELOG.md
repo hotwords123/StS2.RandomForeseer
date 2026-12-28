@@ -4,6 +4,9 @@
 
 ### fix
 
+- 真理石板的连续解读预览现在会计入同一张牌的多次升级，并在下一次解读会致死时停止。<br>
+  Tablet of Truth previews now account for repeated upgrades to the same card and stop before a lethal Max HP loss.
+
 - 垃圾堆事件的卡牌预览现在会显示入牌组时获得的升级和附魔。<br>
   The Trash Heap card preview now shows upgrades and enchantments applied when the card enters your deck.
 

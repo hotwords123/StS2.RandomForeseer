@@ -87,6 +87,19 @@ internal static class CardCmdMirrors
         }
     }
 
+    /// <summary>Mirrors <see cref="CardCmd.Downgrade"/>.</summary>
+    public static void Downgrade(RunContext context, CardModel card)
+    {
+        context.RequirePredictionCard(card);
+
+        var level = card.CurrentUpgradeLevel;
+        card.DowngradeInternal();
+        if (card.CurrentUpgradeLevel != level && card.Pile?.Type == PileType.Deck)
+        {
+            context.Record(new DeckCardDowngraded(ModelSnapshotCopier.Copy(card)));
+        }
+    }
+
     /// <summary>Mirrors <see cref="CardCmd.Enchant{T}(CardModel, decimal)"/>.</summary>
     public static T? Enchant<T>(RunContext context, CardModel card, decimal amount) where T : EnchantmentModel
     {

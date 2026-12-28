@@ -103,7 +103,9 @@ internal static class RuntimeEventOptionPrediction
         registry.Register<DollRoom>("DOLL_ROOM.pages.INITIAL.options.TAKE_SOME_TIME", DollRoomTakeSomeTime);
         registry.Register<DollRoom>("DOLL_ROOM.pages.INITIAL.options.EXAMINE", DollRoomExamine);
 
+        registry.Register<EndlessConveyor>("ENDLESS_CONVEYOR.pages.INITIAL.options.OBSERVE_CHEF", UpgradeRandomCard);
         registry.Register<EndlessConveyor>("ENDLESS_CONVEYOR.pages.ALL.options.FRIED_EEL", EndlessConveyorFriedEel);
+        registry.Register<EndlessConveyor>("ENDLESS_CONVEYOR.pages.ALL.options.SPICY_SNAPPY", UpgradeRandomCard);
         registry.Register<EndlessConveyor>(
             "ENDLESS_CONVEYOR.pages.ALL.options.SUSPICIOUS_CONDIMENT",
             OfferUniformPotion);
@@ -130,11 +132,20 @@ internal static class RuntimeEventOptionPrediction
         registry.Register<RanwidTheElder>("RANWID_THE_ELDER.pages.INITIAL.options.GOLD", ObtainRandomRelic);
         registry.Register<RanwidTheElder>(RanwidTheElder._relicChoiceKey, RanwidTheElderGiveRelic);
 
+        registry.Register<Reflections>("REFLECTIONS.pages.INITIAL.options.TOUCH_A_MIRROR", ReflectionsTouchAMirror);
+
         registry.Register<RoomFullOfCheese>("ROOM_FULL_OF_CHEESE.pages.INITIAL.options.GORGE", RoomFullOfCheeseGorge);
 
         // PickFight leads straight to ContinueFight without rolling the event RNG.
         registry.Register<RoundTeaParty>("ROUND_TEA_PARTY.pages.INITIAL.options.PICK_FIGHT", ObtainRandomRelic);
         registry.Register<RoundTeaParty>("ROUND_TEA_PARTY.pages.PICK_FIGHT.options.CONTINUE_FIGHT", ObtainRandomRelic);
+
+        registry.Register<TabletOfTruth>(
+            static key => key is "TABLET_OF_TRUTH.pages.INITIAL.options.DECIPHER_1"
+                or "TABLET_OF_TRUTH.pages.DECIPHER_1.options.DECIPHER"
+                or "TABLET_OF_TRUTH.pages.DECIPHER_2.options.DECIPHER"
+                or "TABLET_OF_TRUTH.pages.DECIPHER_3.options.DECIPHER",
+            TabletOfTruthDecipher);
 
         registry.Register<TheFutureOfPotions>(TheFutureOfPotions._choiceKey, TheFutureOfPotionsTrade);
 
@@ -167,6 +178,7 @@ internal static class RuntimeEventOptionPrediction
         registry.Register<WelcomeToWongos>(
             "WELCOME_TO_WONGOS.pages.INITIAL.options.BARGAIN_BIN",
             WelcomeToWongosBuyBargainBin);
+        registry.Register<WelcomeToWongos>("WELCOME_TO_WONGOS.pages.INITIAL.options.LEAVE", DowngradeRandomCard);
 
         registry.Register<Wellspring>("WELLSPRING.pages.INITIAL.options.BOTTLE", OfferUniformPotion);
 
@@ -364,6 +376,25 @@ internal static class RuntimeEventOptionPrediction
     private static void RanwidTheElderGiveRelic(RunContext context, RanwidTheElder eventModel, EventOption _) =>
         ObtainRandomRelics(context, eventModel, 2);
 
+    private static void ReflectionsTouchAMirror(RunContext context, Reflections eventModel, EventOption _)
+    {
+        var deck = eventModel.Owner!.Deck.Cards;
+        // Each phase draws without replacement. A downgraded card can be picked again in the second phase.
+        Apply([.. deck.Where(card => card.IsUpgraded)], 2, CardCmdMirrors.Downgrade);
+        Apply([.. deck.Where(card => card.IsUpgradable)], 4, CardCmdMirrors.Upgrade);
+        return;
+
+        void Apply(List<CardModel> candidates, int count, Action<RunContext, CardModel> change)
+        {
+            for (var i = 0; i < count && candidates.Count > 0; i++)
+            {
+                var card = eventModel.Rng.NextItem(candidates)!;
+                candidates.Remove(card);
+                change(context, card);
+            }
+        }
+    }
+
     private static void RoomFullOfCheeseGorge(RunContext context, RoomFullOfCheese eventModel, EventOption _)
     {
         GenerateCardChoices(
@@ -375,6 +406,22 @@ internal static class RuntimeEventOptionPrediction
                     [eventModel.Owner!.Character.CardPool],
                     card => card.Rarity == CardRarity.Common)
                 .WithFlags(CardCreationFlags.NoRarityModification));
+    }
+
+    private static void TabletOfTruthDecipher(RunContext context, TabletOfTruth eventModel, EventOption option)
+    {
+        var creature = eventModel.Owner!.Creature;
+        var cost = eventModel.DynamicVars[TabletOfTruth._decipherHpLossKey].BaseValue;
+
+        // Assume the player keeps deciphering. A lethal payment grants no upgrade, and the fifth
+        // step upgrades the whole deck. Each earlier step can pick a multi-upgrade card again.
+        while (eventModel.DecipherCount < 4 && cost < creature.MaxHp)
+        {
+            creature.SetMaxHpInternal(creature.MaxHp - cost);
+            UpgradeRandomCard(context, eventModel, option);
+            eventModel.DecipherCount++;
+            cost = eventModel.GetDecipherCost();
+        }
     }
 
     private static void TheFutureOfPotionsTrade(RunContext context, TheFutureOfPotions eventModel, EventOption option)
@@ -562,6 +609,24 @@ internal static class RuntimeEventOptionPrediction
             // A preset reward keeps Populate from rolling a second potion by rarity.
             var reward = PotionRewardMirrors.Create(PotionFactoryMirrors.CreatePreview(potion), player);
             RewardsCmdMirrors.OfferCustom(context, player, [reward]);
+        }
+    }
+
+    private static void UpgradeRandomCard(RunContext context, EventModel eventModel, EventOption _)
+    {
+        var candidates = eventModel.Owner!.Deck.Cards.Where(candidate => candidate.IsUpgradable);
+        if (eventModel.Rng.NextItem(candidates) is { } card)
+        {
+            CardCmdMirrors.Upgrade(context, card);
+        }
+    }
+
+    private static void DowngradeRandomCard(RunContext context, EventModel eventModel, EventOption _)
+    {
+        var candidates = eventModel.Owner!.Deck.Cards.Where(candidate => candidate.IsUpgraded);
+        if (eventModel.Rng.NextItem(candidates) is { } card)
+        {
+            CardCmdMirrors.Downgrade(context, card);
         }
     }
 }

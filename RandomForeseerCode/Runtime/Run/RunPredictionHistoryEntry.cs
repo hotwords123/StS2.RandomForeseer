@@ -66,6 +66,8 @@ internal abstract record DeckCardChanged(CardModel Snapshot) : RunPredictionEven
 
 internal sealed record DeckCardUpgraded(CardModel Snapshot) : DeckCardChanged(Snapshot);
 
+internal sealed record DeckCardDowngraded(CardModel Snapshot) : DeckCardChanged(Snapshot);
+
 internal sealed record DeckCardEnchanted(CardModel Snapshot) : DeckCardChanged(Snapshot);
 
 /// <summary>The original deck card and its replacement after entry modifiers.</summary>
