@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using RandomForeseer.Common;
 
@@ -49,6 +50,9 @@ internal sealed record PlayerDecisionPoint : RunPredictionEvent;
 /// <summary>Reloading will no longer return to the start of this prediction.</summary>
 internal sealed record RunSavePoint : RunPredictionEvent;
 
+/// <summary>Scene-specific tips and directives subject to the same visibility rules as other history entries.</summary>
+internal sealed record AdditionalHoverTips(params IReadOnlyList<IHoverTip> Tips) : RunPredictionEvent;
+
 /// <summary>A relic added to the inventory, before its pickup effects run.</summary>
 internal sealed record RelicObtained(RelicModel Relic) : RunPredictionEvent;
 
@@ -77,6 +81,9 @@ internal sealed record DeckCardTransformed(CardModel Original, CardModel Snapsho
 /// <remarks>At least one candidate, with the same number of pick positions for every candidate.</remarks>
 internal sealed record DeckTransformChoicesGenerated(IReadOnlyList<DeckTransformChoice> Choices) : RunPredictionEvent;
 
+/// <summary>A specific card the player can remove or reroll.</summary>
+internal sealed record DeckRemovalOffered(CardModel Card) : RunPredictionEvent;
+
 /// <summary>A manual removal whose targets are not yet known.</summary>
 internal sealed record DeckRemovalPending : RunPredictionEvent;
 
@@ -86,16 +93,14 @@ internal enum DeckCardChoiceScreen
 {
     ChooseACard,
     SimpleGrid,
-    ChooseABundle
+    ChooseABundle,
+    EventOption
 }
 
-/// <summary>Ordered candidates on one selection screen. Only bundle choices have separate groups.</summary>
+/// <summary>Cards offered for addition to the deck, in display order. ChooseABundle records one entry per bundle.</summary>
 internal sealed record DeckCardChoicesGenerated(
     DeckCardChoiceScreen Screen,
-    IReadOnlyList<IReadOnlyList<CardModel>> Groups) : RunPredictionEvent
-{
-    public IEnumerable<CardModel> Cards => Groups.SelectMany(group => group);
-}
+    IReadOnlyList<CardModel> Cards) : RunPredictionEvent;
 
 /// <summary>One offered set of card alternatives, in display order, before a player makes a choice.</summary>
 /// <remarks>The list captures membership. Its cards belong to the prediction and may still be mutable.</remarks>

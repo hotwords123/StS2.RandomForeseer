@@ -13,7 +13,8 @@ internal static class CardSelectCmdMirrors
     {
         if (cards.Count > 0)
         {
-            RecordChoices(context, DeckCardChoiceScreen.ChooseACard, [cards]);
+            context.Record(new DeckCardChoicesGenerated(DeckCardChoiceScreen.ChooseACard, cards));
+            context.Record(new PlayerDecisionPoint());
         }
     }
 
@@ -33,17 +34,25 @@ internal static class CardSelectCmdMirrors
             return choices;
         }
 
-        RecordChoices(context, DeckCardChoiceScreen.SimpleGrid, [choices]);
+        context.Record(new DeckCardChoicesGenerated(DeckCardChoiceScreen.SimpleGrid, choices));
+        context.Record(new PlayerDecisionPoint());
         return [];
     }
 
     /// <summary>Mirrors <see cref="CardSelectCmd.FromChooseABundleScreen"/> until the player chooses a bundle.</summary>
     public static void FromChooseABundleScreen(RunContext context, IReadOnlyList<IReadOnlyList<CardModel>> bundles)
     {
-        if (bundles.Count > 0)
+        if (bundles.Count == 0)
         {
-            RecordChoices(context, DeckCardChoiceScreen.ChooseABundle, bundles);
+            return;
         }
+
+        foreach (var bundle in bundles)
+        {
+            context.Record(new DeckCardChoicesGenerated(DeckCardChoiceScreen.ChooseABundle, bundle));
+        }
+
+        context.Record(new PlayerDecisionPoint());
     }
 
     /// <summary>Mirrors <see cref="CardSelectCmd.FromDeckForUpgrade"/>.</summary>
@@ -113,15 +122,6 @@ internal static class CardSelectCmdMirrors
 
     private static bool OpensSelectionScreen(int candidateCount, CardSelectorPrefs prefs) =>
         candidateCount > 0 && (prefs.RequireManualConfirmation || candidateCount > prefs.MinSelect);
-
-    private static void RecordChoices(
-        RunContext context,
-        DeckCardChoiceScreen screen,
-        IReadOnlyList<IReadOnlyList<CardModel>> groups)
-    {
-        context.Record(new DeckCardChoicesGenerated(screen, groups));
-        context.Record(new PlayerDecisionPoint());
-    }
 
     private static IReadOnlyList<CardModel> ResolveDeckSelection(
         RunContext context,

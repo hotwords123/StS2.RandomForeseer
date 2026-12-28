@@ -4,6 +4,9 @@
 
 ### fix
 
+- 打造时间的卡牌类型和附加效果选择页现在都会预览疯狂科学加入牌组时获得的升级和附魔。<br>
+  Both the card type and rider choices in Tinker Time now preview upgrades and enchantments applied when Mad Science enters your deck.
+
 - 事件选项的变牌预览现在会显示加入牌组时获得的升级和附魔。自动全选时，预览会按牌组顺序显示实际变化结果。<br>
   Event option previews now show upgrades and enchantments applied when transformed cards enter your deck. When all eligible cards are selected automatically, the preview shows the actual transformations in deck order.
 

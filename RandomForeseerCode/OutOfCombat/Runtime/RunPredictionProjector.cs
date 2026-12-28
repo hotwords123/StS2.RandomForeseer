@@ -31,6 +31,10 @@ internal static class RunPredictionProjector
             var source = entry.Trace?.Source as RelicModel;
             switch (entry.Event)
             {
+                case AdditionalHoverTips additional:
+                    tips.AddRange(additional.Tips);
+                    break;
+
                 // Fixed grants already have vanilla tips. Copies repeat the original draw.
                 case DeckCardAdded { IsRandom: true } added:
                     tips.Add(PredictionHoverTipFactory.Card(added.Snapshot, source: source));
@@ -44,15 +48,23 @@ internal static class RunPredictionProjector
                     AddTransformChoices(tips, transforms.Choices, source);
                     break;
 
-                case DeckCardChoicesGenerated { Screen: DeckCardChoiceScreen.SimpleGrid } grid:
-                    tips.AddRange(grid.Cards.Select(card => PredictionHoverTipFactory.Card(card, source: source)));
+                case DeckRemovalOffered removal:
+                    tips.Add(PredictionHoverTipFactory.Card(removal.Card, source: source));
+                    break;
+
+                case DeckCardChoicesGenerated { Screen: DeckCardChoiceScreen.ChooseACard } choices:
+                    tips.Add(PredictionHoverTipFactory.CardBundle(choices.Cards, source: source));
+                    break;
+
+                case DeckCardChoicesGenerated { Screen: DeckCardChoiceScreen.ChooseABundle } choices:
+                    tips.Add(PredictionHoverTipFactory.CardBundle(
+                        choices.Cards,
+                        PredictionCardBundleKind.ScrollBoxes,
+                        source: source));
                     break;
 
                 case DeckCardChoicesGenerated choices:
-                    var kind = choices.Screen == DeckCardChoiceScreen.ChooseABundle
-                        ? PredictionCardBundleKind.ScrollBoxes
-                        : PredictionCardBundleKind.Regular;
-                    tips.AddRange(choices.Groups.ToPredictionCardBundleHoverTips(kind, source));
+                    tips.AddRange(choices.Cards.Select(card => PredictionHoverTipFactory.Card(card, source: source)));
                     break;
 
                 case CardRewardOffered { Cards.Count: > 0 } offer:

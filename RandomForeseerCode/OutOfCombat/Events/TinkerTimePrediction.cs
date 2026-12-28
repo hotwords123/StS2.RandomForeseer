@@ -1,9 +1,5 @@
-using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Events;
-using MegaCrit.Sts2.Core.Extensions;
 using MegaCrit.Sts2.Core.HoverTips;
-using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Events;
 using RandomForeseer.Common;
 using RandomForeseer.HoverTips;
@@ -12,60 +8,14 @@ namespace RandomForeseer.OutOfCombat.Events;
 
 internal static class TinkerTimePrediction
 {
-    private const int RiderChoiceCount = 2;
-
-    private static readonly Dictionary<string, TinkerTime.RiderEffect[]> RidersByOptionKey = new()
-    {
-        ["TINKER_TIME.pages.CHOOSE_CARD_TYPE.options.ATTACK"] =
-        [
-            TinkerTime.RiderEffect.Sapping,
-            TinkerTime.RiderEffect.Violence,
-            TinkerTime.RiderEffect.Choking
-        ],
-        ["TINKER_TIME.pages.CHOOSE_CARD_TYPE.options.SKILL"] =
-        [
-            TinkerTime.RiderEffect.Energized,
-            TinkerTime.RiderEffect.Wisdom,
-            TinkerTime.RiderEffect.Chaos
-        ],
-        ["TINKER_TIME.pages.CHOOSE_CARD_TYPE.options.POWER"] =
-        [
-            TinkerTime.RiderEffect.Expertise,
-            TinkerTime.RiderEffect.Curious,
-            TinkerTime.RiderEffect.Improvement
-        ]
-    };
-
     public static IReadOnlyList<IHoverTip> GetHoverTips(TinkerTime tinkerTime, EventOption option)
     {
-        if (!RidersByOptionKey.TryGetValue(option.TextKey, out var riders))
+        if (!TinkerTimeOptions.ByKey.TryGetValue(option.TextKey, out var choices))
         {
             return [];
         }
 
-        var rng = tinkerTime.Rng.Clone();
-        var chosen = riders.ToList().UnstableShuffle(rng).Take(RiderChoiceCount);
-        var cardType = option.TextKey switch
-        {
-            "TINKER_TIME.pages.CHOOSE_CARD_TYPE.options.ATTACK" => CardType.Attack,
-            "TINKER_TIME.pages.CHOOSE_CARD_TYPE.options.SKILL" => CardType.Skill,
-            _ => CardType.Power
-        };
-        var cards = chosen.Select(rider =>
-        {
-            var card = (MadScience)CardPreviewUtils.CreateCard(ModelDb.Card<MadScience>(), tinkerTime.Owner!);
-            card.TinkerTimeType = cardType;
-            card.TinkerTimeRider = rider;
-            return (CardModel)card;
-        });
-
-        return
-        [
-            PredictionHoverTipFactory.RemoveVanilla(static tip => tip is CardHoverTip
-            {
-                Card: MadScience { TinkerTimeRider: TinkerTime.RiderEffect.None }
-            }),
-            .. cards.ToPredictionHoverTips()
-        ];
+        var cards = choices.CreatePreviews(tinkerTime.Owner!, tinkerTime.Rng.Clone());
+        return [TinkerTimeOptions.RemoveVanillaCard(), .. cards.ToPredictionHoverTips()];
     }
 }

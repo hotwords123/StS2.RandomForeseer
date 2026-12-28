@@ -17,6 +17,7 @@ using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
 using RandomForeseer.Data;
+using RandomForeseer.HoverTips;
 using RandomForeseer.OutOfCombat.Events;
 using RandomForeseer.Runtime.Run;
 using RandomForeseer.Runtime.Run.Mirrors;
@@ -145,6 +146,10 @@ internal static class RuntimeEventOptionPrediction
         registry.Register<RoundTeaParty>("ROUND_TEA_PARTY.pages.INITIAL.options.PICK_FIGHT", ObtainRandomRelic);
         registry.Register<RoundTeaParty>("ROUND_TEA_PARTY.pages.PICK_FIGHT.options.CONTINUE_FIGHT", ObtainRandomRelic);
 
+        registry.Register<SlipperyBridge>(
+            static key => key.Contains(".options.HOLD_ON_", StringComparison.Ordinal),
+            SlipperyBridgeHoldOn);
+
         registry.Register<Symbiote>("SYMBIOTE.pages.INITIAL.options.KILL_WITH_FIRE", SymbioteKillWithFire);
 
         registry.Register<TabletOfTruth>(
@@ -162,6 +167,14 @@ internal static class RuntimeEventOptionPrediction
             OfferUniformPotion);
 
         registry.Register<ThisOrThat>("THIS_OR_THAT.pages.INITIAL.options.ORNATE", ObtainRandomRelic);
+
+        registry.Register<TinkerTime>(TinkerTimeOptions.ByKey.ContainsKey, TinkerTimeChooseRiderEffect);
+        foreach (var rider in TinkerTimeOptions.ByKey.Values.SelectMany(choices => choices.Riders))
+        {
+            registry.Register<TinkerTime>(
+                TinkerTime.GetRiderLocKey(rider),
+                (context, model, _) => TinkerTimeRiderChosen(context, model, rider));
+        }
 
         registry.Register<TrashHeap>("TRASH_HEAP.pages.INITIAL.options.DIVE_IN", TrashHeapDiveIn);
         registry.Register<TrashHeap>("TRASH_HEAP.pages.INITIAL.options.GRAB", TrashHeapGrab);
@@ -421,6 +434,33 @@ internal static class RuntimeEventOptionPrediction
                 .WithFlags(CardCreationFlags.NoRarityModification));
     }
 
+    private static void SlipperyBridgeHoldOn(RunContext context, SlipperyBridge eventModel, EventOption _)
+    {
+        // Start after the initial offer and assume the player survives each Hold On.
+        // Mirror GetNewRandomCard here because patches can require selection state keyed by the live run.
+        var removable = eventModel.Owner!.Deck.Cards.Where(card => card.IsRemovable).ToArray();
+        var skipped = eventModel.SkippedRemovals ??= [];
+        var count = ModData.Settings.SlipperyBridgeRerollPreviewCount;
+        for (var i = 0; i < count && eventModel.RandomCardToLose is { } current; i++)
+        {
+            skipped.Add(current);
+            var candidates = removable
+                .Where(card => card.GetType() != current.GetType() && !skipped.Contains(card))
+                .ToArray();
+
+            // Exhaustion reopens the entire pool for this roll only. Keep the skipped instances.
+            var next = eventModel.Rng.NextItem(candidates.Length > 0 ? candidates : removable);
+            if (next == null)
+            {
+                break;
+            }
+
+            eventModel.RandomCardToLose = next;
+            context.Record(new DeckRemovalOffered(next));
+            context.Record(new PlayerDecisionPoint());
+        }
+    }
+
     private static void SymbioteKillWithFire(RunContext context, Symbiote eventModel, EventOption _) =>
         TransformDeckCards(context, eventModel, eventModel.DynamicVars.Cards.IntValue);
 
@@ -459,6 +499,35 @@ internal static class RuntimeEventOptionPrediction
         };
 
         RewardsCmdMirrors.OfferCustom(context, player, [reward]);
+    }
+
+    private static void TinkerTimeChooseRiderEffect(RunContext context, TinkerTime eventModel, EventOption option)
+    {
+        // Preview each alternative independently, without adding either one to the deck.
+        var cards = TinkerTimeOptions.ByKey[option.TextKey]
+            .CreatePreviews(eventModel.Owner!, eventModel.Rng)
+            .Select(card => ModifyCardBeingAddedToDeckMirrors.Invoke(context, card, out _))
+            .ToArray();
+
+        context.Record(new AdditionalHoverTips(TinkerTimeOptions.RemoveVanillaCard()));
+        context.Record(new DeckCardChoicesGenerated(DeckCardChoiceScreen.EventOption, cards));
+        context.Record(new PlayerDecisionPoint());
+    }
+
+    private static void TinkerTimeRiderChosen(RunContext context, TinkerTime eventModel, TinkerTime.RiderEffect rider)
+    {
+        var card = RunStateMirrors.CreateCard<MadScience>(context, eventModel.Owner!);
+        card.TinkerTimeType = eventModel.ChosenCardType;
+        card.TinkerTimeRider = rider;
+
+        // The option already shows the chosen variant. Only replace it if the direct grant changed.
+        var result = CardPileCmdMirrors.AddToDeck(context, card);
+        if (result.modifyingModels is { Count: > 0 })
+        {
+            context.Record(new AdditionalHoverTips(
+                TinkerTimeOptions.RemoveVanillaCard(rider),
+                PredictionHoverTipFactory.Card(result.cardAdded)));
+        }
     }
 
     private static void TrashHeapDiveIn(RunContext context, TrashHeap eventModel, EventOption _)
