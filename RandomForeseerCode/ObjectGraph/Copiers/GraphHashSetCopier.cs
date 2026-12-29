@@ -5,9 +5,18 @@ namespace RandomForeseer.ObjectGraph.Copiers;
 /// Iteration order, capacity and private storage are outside the copy contract.
 /// Duplicate detection runs at the original element path even for deferred insertions.
 /// </remarks>
-internal sealed class GraphHashSetCopier<T> : IGraphReferenceCopier
+internal sealed class GraphHashSetCopier<T> : IOwnedFieldCopier<HashSet<T>>
 {
     private GraphKeyPolicy<T> _keys;
+
+    public OwnedFieldCopy<HashSet<T>> OwnedCopy => CopyOwned;
+
+    private static HashSet<T>? CopyOwned(PredictionGraphCopier copier, HashSet<T>? source, string edge) =>
+        source is { Count: 0 } &&
+        source.GetType() == typeof(HashSet<T>) &&
+        ReferenceEquals(source.Comparer, EqualityComparer<T>.Default)
+            ? new HashSet<T>()
+            : copier.CopyOwned(source, edge);
 
     public object Allocate(object source)
     {

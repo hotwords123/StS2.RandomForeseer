@@ -5,9 +5,22 @@ namespace RandomForeseer.ObjectGraph.Copiers;
 /// Excluding either child drops the entry. Copy keys first so an excluded key skips the entire value graph.
 /// A key copied before its value is excluded remains mapped for other references.
 /// </remarks>
-internal sealed class GraphDictionaryCopier<TKey, TValue> : IGraphReferenceCopier where TKey : notnull
+internal sealed class GraphDictionaryCopier<TKey, TValue> : IOwnedFieldCopier<Dictionary<TKey, TValue>>
+    where TKey : notnull
 {
     private GraphKeyPolicy<TKey> _keys;
+
+    public OwnedFieldCopy<Dictionary<TKey, TValue>> OwnedCopy => CopyOwned;
+
+    private static Dictionary<TKey, TValue>? CopyOwned(
+        PredictionGraphCopier copier,
+        Dictionary<TKey, TValue>? source,
+        string edge) =>
+        source is { Count: 0 } &&
+        source.GetType() == typeof(Dictionary<TKey, TValue>) &&
+        ReferenceEquals(source.Comparer, EqualityComparer<TKey>.Default)
+            ? new Dictionary<TKey, TValue>()
+            : copier.CopyOwned(source, edge);
 
     public object Allocate(object source)
     {

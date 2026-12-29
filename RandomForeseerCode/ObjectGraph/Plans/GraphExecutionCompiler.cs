@@ -1,7 +1,5 @@
-using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
-using RandomForeseer.ObjectGraph.Policies;
 
 namespace RandomForeseer.ObjectGraph.Plans;
 
@@ -9,16 +7,6 @@ namespace RandomForeseer.ObjectGraph.Plans;
 /// <remarks>Field accesses, names and recursive call targets are embedded in the generated IL.</remarks>
 internal static class GraphExecutionCompiler
 {
-    // Match CopyChildOrDefault<T>(T, string).
-    private static readonly MethodInfo CopyChildOrDefaultMethod = typeof(PredictionGraphCopier).GetMethod(
-        nameof(PredictionGraphCopier.CopyChildOrDefault),
-        genericParameterCount: 1,
-        types: [Type.MakeGenericMethodParameter(0), typeof(string)])!;
-
-    private static readonly MethodInfo CopyOwnedMethod = typeof(PredictionGraphCopier).GetMethod(
-        nameof(PredictionGraphCopier.CopyOwned),
-        BindingFlags.Instance | BindingFlags.NonPublic)!;
-
     /// <summary>Fills a shallow copy, including an existing boxed value.</summary>
     internal delegate void ObjectPopulator(object source, object clone, PredictionGraphCopier copier);
 
@@ -111,7 +99,7 @@ internal static class GraphExecutionCompiler
             // C# represents volatile with a required modifier; IL uses a prefix on each field access.
             var isVolatile = field.GetRequiredCustomModifiers().Contains(typeof(IsVolatile));
 
-            if (plan.Action == GraphFieldAction.Reset)
+            if (plan.CopyMethod == null)
             {
                 // initobj produces default(TField) for both reference and value fields.
                 il.Emit(OpCodes.Ldloca, value);
@@ -138,19 +126,16 @@ internal static class GraphExecutionCompiler
 
             // Keep the destination below the value-producing instructions for the final stfld.
             loadClone();
-            if (plan.Action == GraphFieldAction.Reset)
+            if (plan.CopyMethod == null)
             {
                 il.Emit(OpCodes.Ldloc, value);
             }
             else
             {
-                var method = plan.Action == GraphFieldAction.CopyOwned
-                    ? CopyOwnedMethod
-                    : CopyChildOrDefaultMethod;
                 il.Emit(OpCodes.Ldarg, copierArgument);
                 il.Emit(OpCodes.Ldloc, value);
                 il.Emit(OpCodes.Ldstr, field.Name);
-                il.Emit(OpCodes.Call, method.MakeGenericMethod(field.FieldType));
+                il.Emit(OpCodes.Call, plan.CopyMethod);
             }
 
             if (isVolatile)

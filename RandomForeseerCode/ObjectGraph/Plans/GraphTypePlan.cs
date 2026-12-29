@@ -1,4 +1,6 @@
+using System.Reflection;
 using System.Runtime.CompilerServices;
+using RandomForeseer.ObjectGraph.Copiers;
 using RandomForeseer.ObjectGraph.Metadata;
 using RandomForeseer.ObjectGraph.Policies;
 
@@ -24,33 +26,17 @@ internal abstract class GraphTypePlan(Type type, GraphCopyPolicy policy)
 
     internal abstract bool IsReferenceFree { get; }
 
+    internal abstract MethodInfo? OwnedCopyMethod { get; }
+
     private IReadOnlyList<GraphFieldPlan> BuildFields()
     {
         List<GraphFieldPlan> fields = [];
 
         foreach (var info in GraphTypeLayout.For(Type).Fields)
         {
-            var rule = Policy.GetFieldRule(info).Strategy;
-
-            if (rule == GraphFieldAction.Keep)
+            if (GraphFieldPlan.Bind(info, Policy) is { } field)
             {
-                continue;
-            }
-
-            switch (rule)
-            {
-                case GraphFieldAction.Copy or GraphFieldAction.CopyOwned when
-                    Policy.GetPlan(info.FieldType).UseShallowCopy:
-                    continue;
-
-                case GraphFieldAction.Copy:
-                case GraphFieldAction.CopyOwned:
-                case GraphFieldAction.Reset:
-                    fields.Add(new GraphFieldPlan(info, rule));
-                    break;
-
-                default:
-                    throw new InvalidOperationException($"Invalid field rule {rule} for {info}.");
+                fields.Add(field);
             }
         }
 
@@ -81,6 +67,28 @@ internal sealed class GraphTypePlan<T>(GraphCopyPolicy policy)
     internal override bool UseShallowCopy => _useShallowCopy ??= CanUseShallowCopy();
 
     internal override bool IsReferenceFree => !RuntimeHelpers.IsReferenceOrContainsReferences<T>();
+
+    internal override MethodInfo? OwnedCopyMethod
+    {
+        get
+        {
+            // An instance selector must still run even if its copier offers a shortcut.
+            var strategy = ReferenceRule.Strategy;
+            if (strategy.StaticAction != GraphReferenceAction.Clone ||
+                strategy.Copier is not IOwnedFieldCopier<T> copier)
+            {
+                return null;
+            }
+
+            var copy = copier.OwnedCopy;
+            if (!copy.Method.IsStatic || copy.Target != null)
+            {
+                throw new InvalidOperationException($"The owned copy method for {typeof(T)} must be static.");
+            }
+
+            return copy.Method;
+        }
+    }
 
     private bool CanUseShallowCopy()
     {

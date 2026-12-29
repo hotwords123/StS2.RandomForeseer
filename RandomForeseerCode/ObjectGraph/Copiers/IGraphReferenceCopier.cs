@@ -26,3 +26,15 @@ internal interface IGraphReferenceCopier
     /// </remarks>
     void Populate(object source, object clone, PredictionGraphCopier copier);
 }
+
+internal delegate T? OwnedFieldCopy<T>(PredictionGraphCopier copier, T? source, string edge);
+
+/// <summary>Provides a static copy method for owned fields declared as exactly <typeparamref name="T"/>.</summary>
+/// <remarks>
+/// The field plan binds the method only for unconditional cloning. Fall back to
+/// <see cref="PredictionGraphCopier.CopyOwned{T}"/> for other runtime types or unsupported cases.
+/// </remarks>
+internal interface IOwnedFieldCopier<T> : IGraphReferenceCopier
+{
+    OwnedFieldCopy<T> OwnedCopy { get; }
+}
