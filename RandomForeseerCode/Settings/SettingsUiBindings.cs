@@ -118,8 +118,8 @@ internal static class SettingsUiBindings
         Binding(s => s.ShufflePredictionEnabled, (s, v) => s.ShufflePredictionEnabled = v);
 
     // Card effect prediction
-    public static IModSettingsValueBinding<bool> CombatCardGenerationPredictionEnabled { get; } =
-        Binding(s => s.CombatCardGenerationPredictionEnabled, (s, v) => s.CombatCardGenerationPredictionEnabled = v);
+    public static IModSettingsValueBinding<CardGenerationPredictionMode> CombatCardGenerationPredictionMode { get; } =
+        Binding(s => s.CombatCardGenerationPredictionMode, (s, v) => s.CombatCardGenerationPredictionMode = v);
 
     public static IModSettingsValueBinding<bool> CardDrawPredictionEnabled { get; } =
         Binding(s => s.CardDrawPredictionEnabled, (s, v) => s.CardDrawPredictionEnabled = v);

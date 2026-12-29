@@ -21,7 +21,7 @@ internal static class PredictionSettingsController
         SettingsUiBindings.PotionPredictionEnabled,
         SettingsUiBindings.EndTurnPredictionEnabled,
         SettingsUiBindings.EnemyAttackPredictionEnabled,
-        SettingsUiBindings.CombatCardGenerationPredictionEnabled,
+        SettingsUiBindings.CombatCardGenerationPredictionMode,
         SettingsUiBindings.CardDrawPredictionEnabled,
         SettingsUiBindings.CombatCardSelectionPredictionEnabled,
         SettingsUiBindings.CombatOrbGenerationPredictionEnabled,

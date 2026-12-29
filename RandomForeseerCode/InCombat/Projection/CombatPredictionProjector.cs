@@ -107,19 +107,20 @@ internal sealed class CombatPredictionProjector
     /// </remarks>
     private void RegisterRules(ModSettings settings)
     {
-        var rootAction = _rootFrame?.Invocation.Action;
+        var isPotion = _rootFrame?.Invocation.Action is PredictionActionKind.PotionUse;
+        var generationMode = isPotion
+            ? settings.PotionCardGenerationPredictionEnabled
+                ? CardGenerationPredictionMode.All
+                : CardGenerationPredictionMode.Off
+            : settings.CombatCardGenerationPredictionMode;
 
         Register<CombatPredictionCardGeneratedEntry>(
-            HandleCardGenerated,
-            rootAction is PredictionActionKind.PotionUse
-                ? settings.PotionCardGenerationPredictionEnabled
-                : settings.CombatCardGenerationPredictionEnabled);
+            entry => HandleCardGenerated(entry, generationMode),
+            generationMode != CardGenerationPredictionMode.Off);
 
         Register<CombatPredictionCardGenerationOptionsEntry>(
             HandleCardGenerationOptions,
-            rootAction is PredictionActionKind.PotionUse
-                ? settings.PotionCardGenerationPredictionEnabled
-                : settings.CombatCardGenerationPredictionEnabled);
+            ShouldShowGeneratedCard(generationMode, CardGenerationResultKind.Random));
 
         Register<CombatPredictionPotionGeneratedEntry>(
             HandlePotionGenerated,
@@ -139,15 +140,11 @@ internal sealed class CombatPredictionProjector
 
         Register<CombatPredictionCardDrawnEntry>(
             HandleCardDrawn,
-            rootAction is PredictionActionKind.PotionUse
-                ? settings.PotionDrawPredictionEnabled
-                : settings.CardDrawPredictionEnabled);
+            isPotion ? settings.PotionDrawPredictionEnabled : settings.CardDrawPredictionEnabled);
 
         Register<CombatPredictionCardCostsRandomizedEntry>(
             HandleCardCostsRandomized,
-            rootAction is PredictionActionKind.PotionUse
-                ? settings.PotionDrawPredictionEnabled
-                : settings.CardDrawPredictionEnabled);
+            isPotion ? settings.PotionDrawPredictionEnabled : settings.CardDrawPredictionEnabled);
 
         Register<CombatPredictionOrbChanneledEntry>(
             HandleOrbChanneled,
@@ -223,9 +220,23 @@ internal sealed class CombatPredictionProjector
 
     private bool MatchesPlayer(Player? owner) => _playerFilter is null || _playerFilter == owner;
 
-    private CombatPredictionHistoryEntry? HandleCardGenerated(CombatPredictionCardGeneratedEntry entry)
+    private static bool ShouldShowGeneratedCard(CardGenerationPredictionMode mode, CardGenerationResultKind kind)
     {
-        if (entry.ResultKind is CardGenerationResultKind.Fixed || !MatchesPlayer(entry.Card.Preview.Owner))
+        return kind switch
+        {
+            CardGenerationResultKind.Random =>
+                mode is CardGenerationPredictionMode.RandomOnly or CardGenerationPredictionMode.All,
+            CardGenerationResultKind.Contextual =>
+                mode is CardGenerationPredictionMode.NonRandomOnly or CardGenerationPredictionMode.All,
+            _ => false
+        };
+    }
+
+    private CombatPredictionHistoryEntry? HandleCardGenerated(
+        CombatPredictionCardGeneratedEntry entry,
+        CardGenerationPredictionMode generationMode)
+    {
+        if (!ShouldShowGeneratedCard(generationMode, entry.ResultKind) || !MatchesPlayer(entry.Card.Preview.Owner))
         {
             return null;
         }

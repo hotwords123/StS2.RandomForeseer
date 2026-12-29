@@ -5,7 +5,7 @@ namespace RandomForeseer.Data;
 
 internal sealed class ModSettings
 {
-    public const int CurrentSchemaVersion = 6;
+    public const int CurrentSchemaVersion = 7;
 
     public static ModSettings Default { get; } = new();
 
@@ -71,7 +71,8 @@ internal sealed class ModSettings
     public bool ShufflePredictionEnabled { get; set; } = true;
 
     // Card effect prediction
-    public bool CombatCardGenerationPredictionEnabled { get; set; } = true;
+    public CardGenerationPredictionMode CombatCardGenerationPredictionMode { get; set; } =
+        CardGenerationPredictionMode.All;
     public bool CardDrawPredictionEnabled { get; set; } = true;
     public bool CombatCardSelectionPredictionEnabled { get; set; } = true;
     public bool CardHighlightSourceIconsEnabled { get; set; } = true;
@@ -115,6 +116,15 @@ internal sealed class ModSettings
     // Debug settings
     public bool DebugSettingsEnabled { get; set; }
     public bool EventDebugRerollEnabled { get; set; }
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter<CardGenerationPredictionMode>))]
+internal enum CardGenerationPredictionMode
+{
+    Off,
+    NonRandomOnly,
+    RandomOnly,
+    All
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<EndTurnPredictionDisplayMode>))]

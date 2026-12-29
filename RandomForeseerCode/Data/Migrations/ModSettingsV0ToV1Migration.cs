@@ -45,7 +45,7 @@ internal sealed class ModSettingsV0ToV1Migration : IMigration
         ("EnableEndTurnPrediction", nameof(ModSettings.EndTurnPredictionEnabled)),
         ("EnableFrozenEye", nameof(ModSettings.FrozenEyeEnabled)),
         ("EnableShufflePrediction", nameof(ModSettings.ShufflePredictionEnabled)),
-        ("EnableCombatCardPrediction", nameof(ModSettings.CombatCardGenerationPredictionEnabled)),
+        ("EnableCombatCardPrediction", "CombatCardGenerationPredictionEnabled"),
         ("EnableCardDrawPrediction", nameof(ModSettings.CardDrawPredictionEnabled)),
         ("EnableCombatCardSelectionPrediction", nameof(ModSettings.CombatCardSelectionPredictionEnabled)),
         ("EnablePotionCardPrediction", nameof(ModSettings.PotionCardGenerationPredictionEnabled)),
