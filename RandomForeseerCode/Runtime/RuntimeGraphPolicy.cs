@@ -16,10 +16,12 @@ using RandomForeseer.Utils;
 
 namespace RandomForeseer.Runtime;
 
-/// <summary>Identifies the original run and optional combat shared by all roots of one prediction.</summary>
+/// <summary>Identifies the source run and optional combat shared by all roots of one prediction path.</summary>
 /// <remarks>SourceCombat is null for out-of-combat predictions, even while the run still holds a combat room.</remarks>
 internal sealed record RuntimeGraphContext(IRunState SourceRun, CombatState? SourceCombat = null)
 {
+    public bool ShareMap { get; init; }
+
     public CombatState? RoomCombat { get; } =
         SourceCombat == null && SourceRun.CurrentRoom is CombatRoom room ? room.CombatState : null;
 
@@ -28,6 +30,13 @@ internal sealed record RuntimeGraphContext(IRunState SourceRun, CombatState? Sou
         var run = SourceRun as RunState;
         var scope = new PredictionObjectScope(run == null ? 0 : EstimateCapacity(run));
         var copier = new PredictionGraphCopier(scope, RuntimeGraphPolicy.Instance, this);
+        if (ShareMap)
+        {
+            // Forks reuse the map already isolated by the initial capture.
+            var map = SourceRun.Map;
+            copier.RegisterInitialMapping(map, map);
+        }
+
         if (RoomCombat is { } roomCombat)
         {
             // AfterCombatEnd clears the piles but leaves all combat cards registered.
@@ -59,7 +68,7 @@ internal sealed record RuntimeGraphContext(IRunState SourceRun, CombatState? Sou
     // typical map without walking its nodes. Larger graphs and later roots can grow the index.
     private int EstimateCapacity(RunState run)
     {
-        var capacity = run.Map is NullActMap ? 64 : 180;
+        var capacity = ShareMap || run.Map is NullActMap ? 64 : 180;
         foreach (var act in run._mapPointHistory)
         {
             // Each completed floor needs one mapping. The base estimate covers the current room.

@@ -43,12 +43,13 @@ internal static class MiscPotionMirrors
             remaining--;
         }
 
-        // Fork after filling open slots so hypothetical draws cannot affect later combat effects.
-        if (remaining == 0 || !context.Simulator.RunProviders.TryFork(out var branch))
+        if (remaining == 0)
         {
             return;
         }
 
+        // Fork after filling open slots so hypothetical draws cannot affect later combat effects.
+        var branch = context.Simulator.RunProviders?.Fork();
         foreach (var potion in PreviewEntropicBrewPotions(selection, remaining, rng.Clone(), branch))
         {
             if (!HookMirrors.ShouldProcurePotion(context.Simulator, potion, target))

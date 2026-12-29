@@ -13,7 +13,7 @@ namespace RandomForeseer.Runtime.Run;
 
 /// <summary>Owns the run graph for one out-of-combat prediction.</summary>
 /// <remarks>
-/// All players in the run share this context. Resolve each original player with
+/// All players in the run share this context. Resolve each source player with
 /// <see cref="RuntimeContext.GetClone{T}"/> to use that player's current prediction state.
 /// Only the current combat room retains its combat state and attached players' combat states.
 /// Its combat card registry starts empty. Use the run for deck card operations.
@@ -42,6 +42,23 @@ internal sealed class RunContext : RuntimeContext
         RunState = Copy(source, "$run");
         RunDecisionProviders = PredictionApi.CreateRunProviders(source);
     }
+
+    private RunContext(RunContext parent)
+        : base(new RuntimeGraphContext(parent.RunState) { ShareMap = true })
+    {
+        RunState = Copy(parent.RunState, "$run");
+        RunDecisionProviders = parent.RunDecisionProviders?.Fork();
+        FirstRisk = parent.FirstRisk;
+    }
+
+    /// <summary>Continues from the current run and provider state on a separate prediction path.</summary>
+    /// <remarks>
+    /// Resolve clones from parent objects. Copy any extra roots from the parent before advancing it.
+    /// Both paths must treat the captured map as read-only. Map quests can still refer to parent models.
+    /// The branch inherits the first risk but starts a new trace and history. Fork only where subsequent
+    /// operations do not depend on earlier history, including pending deck choices.
+    /// </remarks>
+    public RunContext Fork() => new(this);
 
     /// <summary>Rejects players from the live run or another prediction.</summary>
     public void RequirePredictionPlayer(Player player)

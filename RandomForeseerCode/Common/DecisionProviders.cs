@@ -1,28 +1,7 @@
-using System.Diagnostics.CodeAnalysis;
 using RandomForeseer.Api;
 using RandomForeseer.Telemetry;
 
 namespace RandomForeseer.Common;
-
-internal static class DecisionProviders
-{
-    extension<TProvider>(DecisionProviders<TProvider>? providers)
-        where TProvider : class, IDecisionProvider<TProvider>
-    {
-        /// <summary>Returns whether prediction can continue on an independent branch.</summary>
-        /// <remarks>With no registered providers, the fork succeeds and the branch stays null.</remarks>
-        public bool TryFork(out DecisionProviders<TProvider>? branch)
-        {
-            if (providers == null)
-            {
-                branch = null;
-                return true;
-            }
-
-            return providers.TryForkCore(out branch);
-        }
-    }
-}
 
 /// <summary>Ordered, prediction-local instances of the factories registered at the start of an attempt.</summary>
 internal sealed class DecisionProviders<TProvider>
@@ -51,32 +30,8 @@ internal sealed class DecisionProviders<TProvider>
             factories.ConvertAll(factory => new ProviderSlot(() => factory(state)));
     }
 
-    /// <summary>Captures all active providers at this point or abandons the new branch as a whole.</summary>
-    internal bool TryForkCore([NotNullWhen(true)] out DecisionProviders<TProvider>? branch)
-    {
-        branch = null;
-        List<ProviderSlot> copies = new(_providers.Count);
-        foreach (var instance in _providers)
-        {
-            try
-            {
-                if (instance.Fork() is not { } copy)
-                {
-                    return false;
-                }
-
-                copies.Add(copy);
-            }
-            catch (Exception ex)
-            {
-                ReportFailure(ex, $"{typeof(TProvider).Name}.Fork");
-                return false;
-            }
-        }
-
-        branch = new DecisionProviders<TProvider>(copies);
-        return true;
-    }
+    /// <summary>Captures each provider independently, preserving failed slots in registration order.</summary>
+    public DecisionProviders<TProvider> Fork() => new(_providers.ConvertAll(static slot => slot.Fork()));
 
     public Decision<T> Invoke<TContext, T>(
         TContext context,
@@ -85,8 +40,8 @@ internal sealed class DecisionProviders<TProvider>
     {
         foreach (var instance in _providers)
         {
-            // A failed factory still blocks a decision if no earlier provider handled it.
-            if (instance.FactoryFailed)
+            // Skipping a failed slot could turn a handled decision into a default RNG draw.
+            if (instance.Failed)
             {
                 return Decision<T>.Unsupported;
             }
@@ -123,7 +78,7 @@ internal sealed class DecisionProviders<TProvider>
         return Decision<T>.NotHandled;
     }
 
-    /// <summary>Notifies every active provider. Returns false if any factory or notification failed.</summary>
+    /// <summary>Notifies every available provider. Returns false on any failed slot or notification.</summary>
     public bool Notify<TContext, TValue>(
         TContext context,
         TValue value,
@@ -132,7 +87,7 @@ internal sealed class DecisionProviders<TProvider>
         var success = true;
         foreach (var instance in _providers)
         {
-            if (instance.FactoryFailed)
+            if (instance.Failed)
             {
                 success = false;
                 continue;
@@ -167,7 +122,7 @@ internal sealed class DecisionProviders<TProvider>
         private Func<TProvider?>? _factory = factory;
         private TProvider? _provider = provider;
 
-        public bool FactoryFailed { get; private set; }
+        public bool Failed { get; private set; }
 
         public TProvider? GetOrCreate()
         {
@@ -180,7 +135,7 @@ internal sealed class DecisionProviders<TProvider>
                 }
                 catch
                 {
-                    FactoryFailed = true;
+                    Failed = true;
                     throw;
                 }
             }
@@ -188,21 +143,28 @@ internal sealed class DecisionProviders<TProvider>
             return _provider;
         }
 
-        public ProviderSlot? Fork()
+        public ProviderSlot Fork()
         {
-            if (FactoryFailed)
-            {
-                return null;
-            }
-
             if (_provider == null)
             {
-                // A pending factory stays lazy on both paths. A null factory here means it opted out.
-                return new ProviderSlot(_factory);
+                // Preserve lazy factories, opt-outs and earlier failures across further forks.
+                return new ProviderSlot(_factory) { Failed = this.Failed };
             }
 
-            // Deferring this call would let later decisions on the parent change the snapshot.
-            return _provider.Fork() is { } copy ? new ProviderSlot(null, copy) : null;
+            try
+            {
+                if (_provider.Fork() is { } copy)
+                {
+                    return new ProviderSlot(null, copy);
+                }
+            }
+            catch (Exception ex)
+            {
+                ReportFailure(ex, $"{typeof(TProvider).Name}.Fork");
+            }
+
+            // Recreating the provider would lose decisions already made on the parent path.
+            return new ProviderSlot(null) { Failed = true };
         }
     }
 }

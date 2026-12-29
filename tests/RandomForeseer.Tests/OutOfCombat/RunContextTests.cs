@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Acts;
 using MegaCrit.Sts2.Core.Models.CardPools;
@@ -40,6 +41,7 @@ using Runtime = RandomForeseer.OutOfCombat.Runtime;
 /// Checks that <see cref="RunContext"/> excludes stale players and runs from mod-held state.
 /// Both run capture and <see cref="ModelSnapshotCopier"/> omit pending work inside mod collections.
 /// Verifies deferred merchant card registration, shared RNG and choice identity across <see cref="RunContext"/> roots.
+/// Checks that <see cref="RunContext.Fork"/> continues reward progress independently and shares the captured map.
 /// Checks isolated relic offers and pickup through <see cref="RewardsCmdMirrors"/> and <see cref="RelicCmdMirrors"/>,
 /// monster card offers through <see cref="RewardsSetMirrors"/>, and ordered reward and
 /// <see cref="CardCmdMirrors"/> snapshots in <see cref="Runtime.RunPredictionProjector"/>.
@@ -54,6 +56,36 @@ using Runtime = RandomForeseer.OutOfCombat.Runtime;
 [Collection(GameTestCollection.Name)]
 public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices: true)
 {
+    [Fact]
+    public void ForkContinuesRewardProgressWithoutConsumingTheParentsNextReward()
+    {
+        var (run, player) = CreateRun();
+        run.Map = StandardActMap.CreateFor(run, false);
+        ModelDb.Inject(typeof(SilverCrucible));
+        var crucible = (SilverCrucible)ModelDb.Relic<SilverCrucible>().ToMutable();
+        player.AddRelicInternal(crucible, silent: true);
+
+        using var parent = new RunContext(run);
+        var owner = parent.GetClone(player);
+        var relic = parent.GetClone(crucible);
+        var first = owner.PlayerRng.Rewards.NextUnsignedLong();
+        relic.TimesUsed++;
+
+        using var branch = parent.Fork();
+        Assert.NotSame(run.Map, parent.RunState.Map);
+        Assert.Same(parent.RunState.Map, branch.RunState.Map);
+
+        var next = branch.GetClone(owner).PlayerRng.Rewards.NextUnsignedLong();
+        var branchRelic = branch.GetClone(relic);
+        Assert.Equal(1, branchRelic.TimesUsed);
+        branchRelic.TimesUsed++;
+
+        Assert.Equal(1, relic.TimesUsed);
+        Assert.Equal(next, owner.PlayerRng.Rewards.NextUnsignedLong());
+        Assert.Equal(0, crucible.TimesUsed);
+        Assert.Equal(first, player.PlayerRng.Rewards.NextUnsignedLong());
+    }
+
     [Fact]
     public void RunModelKeepsOnlyCurrentPlayersWhenRunsShareNetIds()
     {
