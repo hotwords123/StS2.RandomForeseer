@@ -39,8 +39,8 @@ using Runtime = RandomForeseer.OutOfCombat.Runtime;
 /// <summary>
 /// Checks that <see cref="RunContext"/> excludes stale players and runs from mod-held state.
 /// Both run capture and <see cref="ModelSnapshotCopier"/> omit pending work inside mod collections.
-/// Verifies shared RNG and choice identity across <see cref="RunContext"/> roots, isolated relic
-/// offer snapshots and pickup through <see cref="RewardsCmdMirrors"/> and <see cref="RelicCmdMirrors"/>,
+/// Verifies deferred merchant card registration, shared RNG and choice identity across <see cref="RunContext"/> roots.
+/// Checks isolated relic offers and pickup through <see cref="RewardsCmdMirrors"/> and <see cref="RelicCmdMirrors"/>,
 /// monster card offers through <see cref="RewardsSetMirrors"/>, and ordered reward and
 /// <see cref="CardCmdMirrors"/> snapshots in <see cref="Runtime.RunPredictionProjector"/>.
 /// Checks fair-mode visibility through <see cref="RunPredictionHistoryExtensions"/>.
@@ -99,10 +99,16 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
     }
 
     [Fact]
-    public void MerchantEntryContinuesTheShopStreamUsedByExternalOptions()
+    public void DeferredInventoryRegistersItsCardAndContinuesTheShopStream()
     {
         var (run, player) = CreateRun();
-        var entry = new MerchantCardEntry(player, [], CardType.Attack);
+        ModelDb.Inject(typeof(Anger));
+        var offer = ModelDb.Card<Anger>().ToMutable();
+        run.AddCard(offer, player);
+        var entry = new MerchantCardEntry(player, [], CardType.Attack)
+        {
+            CreationResult = new CardCreationResult(offer)
+        };
         var inventory = new MerchantInventory(player, [entry], [], [], [], null, []);
         var shops = player.PlayerRng.Shops;
         var options = CardCreationOptions.ForNonCombatWithDefaultOdds([]).WithRngOverride(shops);
@@ -111,9 +117,13 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
 
         using var context = new RunContext(run);
         context.CopyCardCreationOptions(options).RngOverride!.NextUnsignedLong();
-        context.CopyMerchantInventory(inventory);
-        var copiedShops = context.GetClone(entry).Player.PlayerRng.Shops;
+        Assert.Throws<InvalidOperationException>(() => context.GetClone(offer));
 
+        context.CopyMerchantInventory(inventory);
+        var copiedEntry = context.GetClone(entry);
+        var copiedShops = copiedEntry.Player.PlayerRng.Shops;
+
+        Assert.True(context.RunState.ContainsCard(copiedEntry.CreationResult!.Card));
         Assert.Equal(expected.NextUnsignedLong(), copiedShops.NextUnsignedLong());
         Assert.Equal(first, shops.NextUnsignedLong());
     }
