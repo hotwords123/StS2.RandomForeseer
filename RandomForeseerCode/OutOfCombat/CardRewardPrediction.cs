@@ -1,4 +1,3 @@
-using System.Reflection;
 using MegaCrit.Sts2.Core.Entities.Ascension;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -15,8 +14,6 @@ namespace RandomForeseer.OutOfCombat;
 
 internal static class CardRewardPrediction
 {
-    private static readonly HashSet<MethodInfo> WarnedUnsupportedAfterGeneratedHandlers = [];
-
     /// <summary>Predicts a direct call to <see cref="CardFactory.CreateForReward(Player, int, CardCreationOptions)"/>.</summary>
     public static IReadOnlyList<CardModel> PredictStandalone(Player player, int cardCount, CardCreationOptions options)
     {
@@ -267,38 +264,15 @@ internal static class CardRewardPrediction
         }
     }
 
-    // Mirrors known CardReward.AfterGenerated callbacks. Currently only TheFutureOfPotions' local
-    // UpgradeCardsInReward handler is safe to identify and reproduce.
     private static void ApplyKnownAfterGeneratedModifiers(Action? afterGenerated, List<CardCreationResult> results)
     {
-        if (afterGenerated == null)
+        foreach (var handler in Delegate.EnumerateInvocationList(afterGenerated))
         {
-            return;
-        }
-
-        foreach (var handler in afterGenerated.GetInvocationList())
-        {
-            if (IsTheFutureOfPotionsUpgradeCardsInReward(handler))
+            if (CardRewardAfterGenerated.IsUpgrade(handler))
             {
                 UpgradeAllValidCards(results);
             }
-            else if (WarnedUnsupportedAfterGeneratedHandlers.Add(handler.Method))
-            {
-                Entry.Logger.Warn(
-                    $"Card reward prediction does not safely mirror CardReward.AfterGenerated handler {handler.Method.DeclaringType?.FullName}.{handler.Method.Name}; preview may omit that modifier.");
-            }
         }
-    }
-
-    // Identifies TheFutureOfPotions.Trade's local UpgradeCardsInReward handler without depending on compiler names.
-    private static bool IsTheFutureOfPotionsUpgradeCardsInReward(Delegate handler)
-    {
-        var declaringTypeName = handler.Method.DeclaringType?.FullName ?? string.Empty;
-        var targetTypeName = handler.Target?.GetType().FullName ?? string.Empty;
-
-        return handler.Method.Name.Contains("UpgradeCardsInReward", StringComparison.Ordinal) &&
-               (declaringTypeName.Contains("TheFutureOfPotions", StringComparison.Ordinal) ||
-                targetTypeName.Contains("TheFutureOfPotions", StringComparison.Ordinal));
     }
 
     // Mirrors TheFutureOfPotions' UpgradeCardsInReward callback.

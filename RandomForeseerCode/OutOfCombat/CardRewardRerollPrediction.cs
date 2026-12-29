@@ -1,19 +1,17 @@
-using HarmonyLib;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Rewards;
 using RandomForeseer.Data;
 using RandomForeseer.HoverTips;
+using RandomForeseer.OutOfCombat.Runtime;
 
 namespace RandomForeseer.OutOfCombat;
 
 internal static class CardRewardRerollPrediction
 {
-    // A complete five-reward preview uses 129 generations; also bound larger reward pages.
-    private const int MaxRewardGenerations = 256;
-
-    private static readonly AccessTools.FieldRef<CardReward, Action?> AfterGeneratedField =
-        AccessTools.FieldRefAccess<CardReward, Action?>("AfterGenerated");
+    // Allow three preview positions even with six distinct offers (51 generations).
+    // Both backends stop before any position they cannot check in full.
+    internal const int MaxRewardGenerations = 64;
 
     public static IReadOnlyList<IHoverTip> GetHoverTips(CardReward reward)
     {
@@ -27,7 +25,15 @@ internal static class CardRewardRerollPrediction
             .Where(other => other != reward)
             .ToArray();
         var previewCount = Math.Min(settings.DriftwoodRerollPreviewCount, otherRewards.Length + 1);
-        var results = PredictSequence(reward, otherRewards, previewCount);
+        if (!RunPrediction.TryWithRuntime(
+                reward.Player.RunState,
+                "card_reward_reroll_prediction",
+                "predict_with_runtime",
+                context => RuntimeCardRewardRerollPrediction.Predict(context, reward, otherRewards, previewCount),
+                out var results))
+        {
+            results = PredictSequence(reward, otherRewards, previewCount);
+        }
 
         if (results is [var singleResult])
         {
@@ -48,7 +54,8 @@ internal static class CardRewardRerollPrediction
         int previewCount)
     {
         List<RerollResult> results = [];
-        List<RerollBranch> branches = [new(new RunPredictionContext(reward.Player), GroupRewards(otherRewards))];
+        var groups = GroupRewards(otherRewards).ConvertAll(group => new RerollGroup(group[0], group.Count));
+        List<RerollBranch> branches = [new(new RunPredictionContext(reward.Player), groups)];
         var depth = 0;
         var steps = 1;
 
@@ -109,20 +116,21 @@ internal static class CardRewardRerollPrediction
         return results;
     }
 
-    private static IReadOnlyList<RerollGroup> GroupRewards(IReadOnlyList<CardReward> rewards)
+    internal static List<List<CardReward>> GroupRewards(IReadOnlyList<CardReward> rewards)
     {
-        List<RerollGroup> groups = [];
+        // Assume in-place hook changes to RerollOptions have the same effect whether
+        // equivalent rewards share an options instance or use separate instances.
+        List<List<CardReward>> groups = [];
         foreach (var reward in rewards)
         {
-            var index = groups.FindIndex(group => AreRerollEquivalent(group.Reward, reward));
-            if (index < 0)
+            var group = groups.Find(group => AreRerollEquivalent(group[0], reward));
+            if (group == null)
             {
-                groups.Add(new RerollGroup(reward, 1));
+                groups.Add([reward]);
             }
             else
             {
-                var group = groups[index];
-                groups[index] = group with { Count = group.Count + 1 };
+                group.Add(reward);
             }
         }
 
@@ -143,7 +151,7 @@ internal static class CardRewardRerollPrediction
                ReferenceEquals(firstOptions.RngOverride, secondOptions.RngOverride) &&
                firstOptions.CardPools.SequenceEqual(secondOptions.CardPools) &&
                firstOptions.CardPoolFilter == secondOptions.CardPoolFilter &&
-               AfterGeneratedField(first) == AfterGeneratedField(second);
+               CardRewardAfterGenerated.Get(first) == CardRewardAfterGenerated.Get(second);
     }
 
     private static IReadOnlyList<CardModel> PredictReward(RunPredictionContext context, CardReward reward)
@@ -152,10 +160,10 @@ internal static class CardRewardRerollPrediction
             context,
             reward.OptionCount,
             CardRewardPrediction.CloneOptions(reward.RerollOptions, context.GetOrCloneRng),
-            AfterGeneratedField(reward));
+            CardRewardAfterGenerated.Get(reward));
     }
 
-    private readonly record struct RerollResult(IReadOnlyList<CardModel> Cards);
+    internal readonly record struct RerollResult(IReadOnlyList<CardModel> Cards);
 
     private readonly record struct RerollGroup(CardReward Reward, int Count);
 

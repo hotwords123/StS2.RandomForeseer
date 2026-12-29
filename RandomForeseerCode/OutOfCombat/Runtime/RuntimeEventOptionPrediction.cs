@@ -490,13 +490,7 @@ internal static class RuntimeEventOptionPrediction
 
         var player = eventModel.Owner!;
         var reward = CardRewardMirrors.Create(context, options, 3, player);
-        reward.AfterGenerated += () =>
-        {
-            foreach (var card in reward.Cards)
-            {
-                CardCmdMirrors.Upgrade(context, card);
-            }
-        };
+        reward.AfterGenerated += () => RewardPagePreview.UpgradeCardsInReward(context, reward);
 
         RewardsCmdMirrors.OfferCustom(context, player, [reward]);
     }

@@ -1,4 +1,5 @@
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Models.Events;
 using MegaCrit.Sts2.Core.Rewards;
 using RandomForeseer.Runtime.Run.Mirrors;
 
@@ -18,6 +19,15 @@ internal static class RewardPagePreview
             {
                 RelicCmdMirrors.Obtain(context, relic, player);
             }
+        }
+    }
+
+    /// <summary>See <see cref="TheFutureOfPotions.Trade"/>.</summary>
+    public static void UpgradeCardsInReward(RunContext context, CardReward reward)
+    {
+        foreach (var card in reward.Cards)
+        {
+            CardCmdMirrors.Upgrade(context, card);
         }
     }
 }

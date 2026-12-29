@@ -45,9 +45,9 @@ internal sealed class NeowsBonesProjector(ModSettings settings)
         var forwardTips = ProjectEffects(forward, tips);
         var reverseTips = ProjectEffects(reverse);
 
-        if (forwardTips.First.SequenceEqual(reverseTips.Second, TipComparer) &&
-            forwardTips.Second.SequenceEqual(reverseTips.First, TipComparer) &&
-            forwardTips.Remaining.SequenceEqual(reverseTips.Remaining, TipComparer))
+        if (RunPredictionComparison.AreEqual(forwardTips.First, reverseTips.Second) &&
+            RunPredictionComparison.AreEqual(forwardTips.Second, reverseTips.First) &&
+            RunPredictionComparison.AreEqual(forwardTips.Remaining, reverseTips.Remaining))
         {
             tips.AddRange(forwardTips.All);
         }
@@ -114,22 +114,4 @@ internal sealed class NeowsBonesProjector(ModSettings settings)
                 : string.Empty;
         }
     }
-
-    private static readonly IEqualityComparer<IHoverTip> TipComparer =
-        EqualityComparer<IHoverTip>.Create(static (left, right) => (left, right) switch
-        {
-            (PredictionCardHoverTip a, PredictionCardHoverTip b) =>
-                a.Source?.Id == b.Source?.Id && CardKey(a.Card) == CardKey(b.Card),
-
-            (PredictionCardBundleHoverTip a, PredictionCardBundleHoverTip b) =>
-                a.Source?.Id == b.Source?.Id && a.Kind == b.Kind &&
-                a.Cards.Select(CardKey).SequenceEqual(b.Cards.Select(CardKey)),
-
-            (HoverTip a, HoverTip b) => a.Id == b.Id && a.Title == b.Title && a.Description == b.Description,
-
-            _ => false
-        });
-
-    private static (ModelId Id, int Upgrade, ModelId? Enchantment, int? Amount) CardKey(CardModel card) =>
-        (card.Id, card.CurrentUpgradeLevel, card.Enchantment?.Id, card.Enchantment?.Amount);
 }

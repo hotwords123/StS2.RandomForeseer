@@ -10,7 +10,7 @@ using RandomForeseer.Runtime.Run.Mirrors.Hooks;
 
 namespace RandomForeseer.Runtime.Run.Mirrors;
 
-/// <summary>Mirrors <see cref="CardReward"/> for custom reward pages.</summary>
+/// <summary>Mirrors <see cref="CardReward"/> generation and rerolls.</summary>
 internal static class CardRewardMirrors
 {
     /// <summary>Mirrors <see cref="CardReward(CardCreationOptions, int, Player, PlayerChoiceSynchronizer, CardSelectorStack)"/>.</summary>
@@ -62,6 +62,18 @@ internal static class CardRewardMirrors
         CanSkip(reward) = true;
 
         return reward;
+    }
+
+    /// <summary>Mirrors <see cref="CardReward.Reroll"/> on an existing offer.</summary>
+    public static void Reroll(RunContext context, CardReward reward)
+    {
+        context.RequirePredictionPlayer(reward.Player);
+
+        // Omit the declined-card statistics. Even a preset offer now draws from RerollOptions.
+        reward.CanReroll = false;
+        reward._hasBeenRerolled = true;
+        reward._cards.Clear();
+        Populate(reward, context);
     }
 
     /// <summary>Mirrors <see cref="CardReward.Populate"/>.</summary>
