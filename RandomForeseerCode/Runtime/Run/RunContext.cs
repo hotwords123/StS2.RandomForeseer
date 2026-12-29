@@ -15,8 +15,8 @@ namespace RandomForeseer.Runtime.Run;
 /// <remarks>
 /// All players in the run share this context. Resolve each original player with
 /// <see cref="RuntimeContext.GetClone{T}"/> to use that player's current prediction state.
-/// CombatState and PlayerCombatState are excluded from every root. A copied CombatRoom supports
-/// type checks, but reading RoomType, ModelId, Encounter, Act, Allies or Enemies dereferences its missing state.
+/// Only the current combat room retains its combat state and attached players' combat states.
+/// Its combat card registry starts empty. Use the run for deck card operations.
 /// </remarks>
 internal sealed class RunContext : RuntimeContext
 {
@@ -36,10 +36,9 @@ internal sealed class RunContext : RuntimeContext
     /// <summary>The first known limitation of this prediction, retained even when execution succeeds.</summary>
     public RunPredictionRisk? FirstRisk { get; private set; }
 
-    public RunContext(IRunState source) : base(new RuntimeGraphContext(source))
+    public RunContext(IRunState source)
+        : base(new RuntimeGraphContext(source ?? throw new ArgumentNullException(nameof(source))))
     {
-        ArgumentNullException.ThrowIfNull(source);
-
         RunState = Copy(source, "$run");
         RunDecisionProviders = PredictionApi.CreateRunProviders(source);
     }

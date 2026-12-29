@@ -22,11 +22,9 @@ Runtime 是在游戏状态副本上同步执行预测的内部后端，目前用
 
 局外 Hook 统一通过局外上下文遍历监听者。原版遍历会在跑局副本上调用 Mod 注册的回调来取得额外监听者，再由兼容性设置筛选返回的模型。启用“仅调用原版 Hook 监听器”时，这些回调仍会执行。
 
-`RunContext` 在复制本局状态和后续补入的对象时都会排除 `CombatState` 和 `PlayerCombatState`，避免沿战后房间和模组缓存的引用继续复制战斗牌及怪物行动。战后卡牌的 `CardScope` 会回退到跑局副本。
+`RunContext` 保留当前战斗房间的战斗状态，以及仍与这场战斗相连的玩家战斗状态。战后奖励页上的监听者可以读取副本的 `CombatRoom.Encounter`、`RoomType` 和参战者。其他战斗的状态会被排除，不能通过模组缓存中的旧房间读取这些信息。
 
-战斗房间副本仍可用于 `is CombatRoom` 判断和读取 `ExtraRewards`。读取它的 `RoomType`、`ModelId`、`Encounter`、`Act`、`Allies` 或 `Enemies` 会因战斗状态为空而抛出异常。
-
-接入战后奖励生成或重掷时，先核对原版 Hook 对房间信息的读取。例如，`BlitzRunModel.TryModifyCardRewardOptionsLate` 在非首幕处理带有 `IsFromCombat` 标记的奖励时会读取当前房间的 `RoomType`。需要该信息时，可在复制前记录房间类型，供对应的 mirror 使用。
+战斗副本的卡牌登记表初始为空，避免复制战后已经离开牌堆的整批战斗牌。跑局的卡牌登记表照常复制。玩家尚未离开战斗房间时，卡牌的 `CardScope` 仍可能指向战斗副本，局外建牌和克隆应显式使用跑局副本。
 
 ## 风险与回退
 

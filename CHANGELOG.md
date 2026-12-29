@@ -12,6 +12,9 @@
 
 ### fix
 
+- 修复与部分模组同时启用时，战后奖励中的遗物拾取预览可能缺失的问题。<br>
+  Fixed missing relic pickup previews on the post-combat rewards screen when playing with certain mods.
+
 - 极速模式商店的变牌预览现在会显示卡牌加入牌组时获得的升级和附魔。<br>
   Blitz merchant transform previews now show upgrades and enchantments applied when cards enter your deck.
 

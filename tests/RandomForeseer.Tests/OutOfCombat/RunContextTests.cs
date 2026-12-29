@@ -155,14 +155,22 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
     }
 
     [Fact]
-    public void ExtraCardRewardKeepsTheEventStreamWithoutCombatStateOrLiveServices()
+    public void ExtraCardRewardKeepsTheCurrentEncounterAndEventStreamWithoutCombatCardsOrLiveServices()
     {
         var (run, player) = CreateRun();
         ModelDb.Inject(typeof(BattlewornDummyEventV1Encounter));
+        ModelDb.Inject(typeof(Anger));
+
+        var deckCard = ModelDb.Card<Anger>().ToMutable();
+        run.AddCard(deckCard, player);
+        player.Deck.AddInternal(deckCard, silent: true);
+
         var room = new CombatRoom(ModelDb.Encounter<BattlewornDummyEventV1Encounter>().ToMutable(), run);
         run._currentRooms.Add(room);
         room.CombatState.AddPlayer(player);
         player.ResetCombatState();
+        var combatCard = room.CombatState.CloneCard(deckCard);
+        player.AfterCombatEnd();
 
         var rng = new Rng(42);
         var options = CardCreationOptions.ForNonCombatWithDefaultOdds([]).WithRngOverride(rng);
@@ -178,9 +186,15 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         var copiedPlayer = context.GetClone(player);
         var copiedRoom = Assert.IsType<CombatRoom>(context.RunState.CurrentRoom);
         Assert.Same(copied, Assert.Single(copiedRoom.ExtraRewards[copiedPlayer]));
-        Assert.Null(copiedRoom.CombatState);
-        Assert.Null(copiedPlayer.Creature.CombatState);
-        Assert.Null(copiedPlayer.PlayerCombatState);
+        Assert.IsType<BattlewornDummyEventV1Encounter>(copiedRoom.Encounter);
+        Assert.NotSame(room.Encounter, copiedRoom.Encounter);
+        Assert.Same(copiedRoom.CombatState, copiedPlayer.Creature.CombatState);
+        Assert.Same(copiedPlayer, copiedPlayer.PlayerCombatState!._player);
+        Assert.Same(context.GetClone(room.CombatState._allCards), copiedRoom.CombatState._allCards);
+        Assert.Empty(copiedRoom.CombatState._allCards);
+        Assert.True(room.CombatState.ContainsCard(combatCard));
+        Assert.True(context.RunState.ContainsCard(Assert.Single(copiedPlayer.Deck.Cards)));
+
         Assert.Null(copied._synchronizer);
         Assert.Null(copied._selectorStack);
         Assert.Equal(expected.NextUnsignedLong(), copied.RerollOptions.RngOverride!.NextUnsignedLong());

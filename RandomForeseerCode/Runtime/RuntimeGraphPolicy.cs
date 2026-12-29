@@ -6,8 +6,10 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Unlocks;
+using RandomForeseer.ObjectGraph;
 using RandomForeseer.ObjectGraph.Policies;
 using RandomForeseer.Utils;
 
@@ -15,11 +17,28 @@ namespace RandomForeseer.Runtime;
 
 /// <summary>Identifies the original run and optional combat shared by all roots of one prediction.</summary>
 /// <remarks>SourceCombat is null for out-of-combat predictions, even while the run still holds a combat room.</remarks>
-internal sealed record RuntimeGraphContext(IRunState SourceRun, CombatState? SourceCombat = null);
+internal sealed record RuntimeGraphContext(IRunState SourceRun, CombatState? SourceCombat = null)
+{
+    public CombatState? RoomCombat { get; } =
+        SourceCombat == null && SourceRun.CurrentRoom is CombatRoom room ? room.CombatState : null;
+
+    public PredictionGraphCopier CreateCopier()
+    {
+        var copier = new PredictionGraphCopier(new PredictionObjectScope(), RuntimeGraphPolicy.Instance, this);
+        if (RoomCombat is { } roomCombat)
+        {
+            // AfterCombatEnd clears the piles but leaves all combat cards registered.
+            // All references to the registry should resolve to the same empty list.
+            copier.RegisterInitialClone(roomCombat._allCards, []);
+        }
+
+        return copier;
+    }
+}
 
 /// <summary>Shares canonical models and copies mutable instances and their reachable state.</summary>
 /// <remarks>
-/// Supply a <see cref="RuntimeGraphContext"/> when copying players, runs or combat state.
+/// Use <see cref="RuntimeGraphContext.CreateCopier"/> to include the scene's initial mappings.
 /// Type plans are shared across synchronous captures on the main thread.
 /// Check native methods for global service access before calling them on a copy.
 /// </remarks>
@@ -43,14 +62,10 @@ internal static class RuntimeGraphPolicy
                 "runtime.card_selector_stack",
                 typeof(CardSelectorStack).IsAssignableFrom,
                 GraphReferenceStrategy.Exclude),
-            // Finished rooms and mod caches can retain an entire combat, including its cards and monster AI.
             new(
                 "runtime.combat_state",
                 type => typeof(CombatState).IsAssignableFrom(type) || typeof(PlayerCombatState).IsAssignableFrom(type),
-                GraphReferenceStrategy.Choose(selection =>
-                    selection.GetContext<RuntimeGraphContext>().SourceCombat == null
-                        ? GraphReferenceAction.Exclude
-                        : GraphReferenceAction.Clone)),
+                GraphReferenceStrategy.Choose(SelectCombatState)),
             new(
                 "runtime.player",
                 type => typeof(Player).IsAssignableFrom(type),
@@ -70,6 +85,21 @@ internal static class RuntimeGraphPolicy
         ],
         referenceFallback: GraphReferenceStrategy.Clone,
         valueFallback: GraphValueAction.Fields);
+
+    // Run hook subscribers can read CurrentRoom.Encounter while rewards are open. Keep the
+    // room and its players connected, but skip previous combats retained by mod caches.
+    private static GraphReferenceAction SelectCombatState(GraphReferenceSelection selection) =>
+        selection.GetContext<RuntimeGraphContext>() switch
+        {
+            { SourceCombat: not null } => GraphReferenceAction.Clone,
+            { RoomCombat: { } roomCombat }
+                when selection.Source == roomCombat ||
+                     selection.Source is PlayerCombatState state &&
+                     state._player.PlayerCombatState == state &&
+                     state._player.Creature.CombatState == roomCombat =>
+                GraphReferenceAction.Clone,
+            _ => GraphReferenceAction.Exclude
+        };
 
     // Mod caches can retain players from earlier runs with the same NetId. NullRunState does
     // not establish ownership, and the scope may not have reached all current players yet.

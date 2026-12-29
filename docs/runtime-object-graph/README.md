@@ -77,7 +77,7 @@ Policy 可以跨次捕获复用。类型计划及生成代码缓存在 policy �
 
 连续执行多步预测时，后一步要能读到前一步修改的状态。[RuntimeGraphPolicy](../../RandomForeseerCode/Runtime/RuntimeGraphPolicy.cs) 共享原版模型定义，复制可变的模型实例以及关联的玩家、牌堆和随机流。预测从指定的玩法入口开始，排除实时执行任务、原版同步器、选牌栈和全部 `GodotObject`。具体场景选择需要复制的根对象和复制时机。
 
-同一次预测的所有根共用一个 `RuntimeGraphContext`，记录原始局和本次预测对应的原始战斗。战斗图和局外图共用类型计划。局外预测将 `SourceCombat` 设为 `null`，排除 `CombatState` 和 `PlayerCombatState`。复制完整战斗图时，调用方传入原始战斗实例，复制器保留所有可达的战斗状态。局外读取房间信息的限制见[执行边界](../runtime/README.md#执行边界)。
+同一次预测的所有根共用一个 `RuntimeGraphContext`。战斗图和局外图共用类型计划，复制范围由预测时的源对象决定。复制完整战斗图时，调用方在 `SourceCombat` 传入原始战斗实例，复制器保留所有可达的战斗状态。局外预测将 `SourceCombat` 设为 `null`，按原局当前房间的引用识别要保留的战斗状态。房间信息和战斗牌的复制范围见[执行边界](../runtime/README.md#执行边界)。
 
 若模组在字典中保留了其他局的玩家，复制器按玩家绑定的局对象判断归属，跳过旧玩家的条目，即使两局玩家的网络 ID 相同。本局所有玩家都参与复制。直接引用其他局的 `RunState` 同样会被排除。
 

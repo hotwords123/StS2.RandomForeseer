@@ -19,6 +19,7 @@ internal sealed class PredictionGraphCopier
 {
     private readonly List<PathSegment> _segments = [];
     private List<(PathSegment[] Path, Action Insert)>? _pendingCollections;
+    private bool _copyStarted;
 
     internal PredictionObjectScope Scope { get; }
     internal GraphCopyPolicy Policy { get; }
@@ -36,6 +37,26 @@ internal sealed class PredictionGraphCopier
         Scope = scope;
         Policy = policy;
         Context = context;
+    }
+
+    /// <summary>Registers a finished replacement before copying the first root.</summary>
+    /// <remarks>
+    /// Supply a distinct, isolated instance of the same runtime type for each source the policy
+    /// would normally clone. All roots reuse the replacement without traversing the source.
+    /// Field-owned copies bypass identity mappings.
+    /// </remarks>
+    public void RegisterInitialClone<T>(T source, T clone) where T : class
+    {
+        Scope.ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(clone);
+
+        if (_copyStarted)
+        {
+            throw new InvalidOperationException("Initial clones must be registered before copying the first root.");
+        }
+
+        Scope.Register(source, clone);
     }
 
     /// <summary>Formats the current copy or insertion path on demand.</summary>
@@ -76,6 +97,7 @@ internal sealed class PredictionGraphCopier
             throw new InvalidOperationException("Handlers must recurse through CopyChild, not the root Copy entry.");
         }
 
+        _copyStarted = true;
         _segments.Add(new PathSegment(Edge: path));
         try
         {

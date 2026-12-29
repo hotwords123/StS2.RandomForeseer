@@ -14,8 +14,7 @@ namespace RandomForeseer.Runtime;
 /// </remarks>
 internal abstract class RuntimeContext(RuntimeGraphContext graphContext) : IDisposable
 {
-    private readonly PredictionGraphCopier _copier =
-        new(new PredictionObjectScope(), RuntimeGraphPolicy.Instance, graphContext);
+    private readonly PredictionGraphCopier _copier = graphContext.CreateCopier();
     private readonly PredictionTrace _trace = new();
 
     /// <summary>The run reachable from the captured scene, including its prediction-local RNG streams.</summary>
