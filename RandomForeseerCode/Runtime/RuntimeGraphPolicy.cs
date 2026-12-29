@@ -96,6 +96,12 @@ internal static class RuntimeGraphPolicy
         ],
         fieldRules:
         [
+            // Refresh reads the original pool. Draws and removals mutate the separate deques.
+            new(
+                "runtime.original_relics",
+                field => field.DeclaringType == typeof(RelicGrabBag) &&
+                         field.Name == nameof(RelicGrabBag._originalRelics),
+                GraphFieldAction.Keep),
             new("runtime.hover_tips", IsHoverTipSequence, GraphFieldAction.Reset),
             new("runtime.act_cache", IsDerivedActCache, GraphFieldAction.Reset),
             new("runtime.owned_field", IsOwnedField, GraphFieldAction.CopyOwned)
