@@ -155,12 +155,14 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
     }
 
     [Fact]
-    public void ExtraCardRewardDropsLiveServicesAndSharesItsOverrideWithTheCopiedEventStream()
+    public void ExtraCardRewardKeepsTheEventStreamWithoutCombatStateOrLiveServices()
     {
         var (run, player) = CreateRun();
         ModelDb.Inject(typeof(BattlewornDummyEventV1Encounter));
         var room = new CombatRoom(ModelDb.Encounter<BattlewornDummyEventV1Encounter>().ToMutable(), run);
         run._currentRooms.Add(room);
+        room.CombatState.AddPlayer(player);
+        player.ResetCombatState();
 
         var rng = new Rng(42);
         var options = CardCreationOptions.ForNonCombatWithDefaultOdds([]).WithRngOverride(rng);
@@ -173,6 +175,12 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         var copied = context.CopyCardReward(reward);
         var expected = new Rng(42);
 
+        var copiedPlayer = context.GetClone(player);
+        var copiedRoom = Assert.IsType<CombatRoom>(context.RunState.CurrentRoom);
+        Assert.Same(copied, Assert.Single(copiedRoom.ExtraRewards[copiedPlayer]));
+        Assert.Null(copiedRoom.CombatState);
+        Assert.Null(copiedPlayer.Creature.CombatState);
+        Assert.Null(copiedPlayer.PlayerCombatState);
         Assert.Null(copied._synchronizer);
         Assert.Null(copied._selectorStack);
         Assert.Equal(expected.NextUnsignedLong(), copied.RerollOptions.RngOverride!.NextUnsignedLong());

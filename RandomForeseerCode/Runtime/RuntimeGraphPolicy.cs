@@ -1,5 +1,6 @@
 using System.Reflection;
 using MegaCrit.Sts2.Core.CardSelection;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.HoverTips;
@@ -12,10 +13,14 @@ using RandomForeseer.Utils;
 
 namespace RandomForeseer.Runtime;
 
+/// <summary>Identifies the original run and optional combat shared by all roots of one prediction.</summary>
+/// <remarks>SourceCombat is null for out-of-combat predictions, even while the run still holds a combat room.</remarks>
+internal sealed record RuntimeGraphContext(IRunState SourceRun, CombatState? SourceCombat = null);
+
 /// <summary>Shares canonical models and copies mutable instances and their reachable state.</summary>
 /// <remarks>
-/// Supply the original run as copier context whenever the graph can reach a <see cref="Player"/> or
-/// <see cref="RunState"/>. Type plans are shared across synchronous captures on the main thread.
+/// Supply a <see cref="RuntimeGraphContext"/> when copying players, runs or combat state.
+/// Type plans are shared across synchronous captures on the main thread.
 /// Check native methods for global service access before calling them on a copy.
 /// </remarks>
 internal static class RuntimeGraphPolicy
@@ -38,6 +43,14 @@ internal static class RuntimeGraphPolicy
                 "runtime.card_selector_stack",
                 typeof(CardSelectorStack).IsAssignableFrom,
                 GraphReferenceStrategy.Exclude),
+            // Finished rooms and mod caches can retain an entire combat, including its cards and monster AI.
+            new(
+                "runtime.combat_state",
+                type => typeof(CombatState).IsAssignableFrom(type) || typeof(PlayerCombatState).IsAssignableFrom(type),
+                GraphReferenceStrategy.Choose(selection =>
+                    selection.GetContext<RuntimeGraphContext>().SourceCombat == null
+                        ? GraphReferenceAction.Exclude
+                        : GraphReferenceAction.Clone)),
             new(
                 "runtime.player",
                 type => typeof(Player).IsAssignableFrom(type),
@@ -61,7 +74,7 @@ internal static class RuntimeGraphPolicy
     // Mod caches can retain players from earlier runs with the same NetId. NullRunState does
     // not establish ownership, and the scope may not have reached all current players yet.
     private static GraphReferenceAction SelectRun(IRunState owner, GraphReferenceSelection selection) =>
-        owner is RunState && owner != selection.GetContext<IRunState>()
+        owner is RunState && owner != selection.GetContext<RuntimeGraphContext>().SourceRun
             ? GraphReferenceAction.Exclude
             : GraphReferenceAction.Clone;
 
