@@ -37,8 +37,8 @@ internal sealed record RuntimeGraphContext(IRunState SourceRun, CombatState? Sou
 
         if (run != null)
         {
-            // Past lists and their contents are read-only. Direct references to individual entries
-            // still copy normally. Rewards can append choices on the current floor after combat.
+            // Completed floors are read-only during prediction. Keep the current floor isolated
+            // because combat, rewards and events can still update its rooms and player records.
             var current = run.CurrentMapPointHistoryEntry;
             foreach (var act in run._mapPointHistory)
             {
@@ -46,7 +46,7 @@ internal sealed record RuntimeGraphContext(IRunState SourceRun, CombatState? Sou
                 {
                     if (floor != current)
                     {
-                        copier.RegisterInitialMapping(floor.PlayerStats, floor.PlayerStats);
+                        copier.RegisterInitialMapping(floor, floor);
                     }
                 }
             }
@@ -62,7 +62,8 @@ internal sealed record RuntimeGraphContext(IRunState SourceRun, CombatState? Sou
         var capacity = run.Map is NullActMap ? 64 : 180;
         foreach (var act in run._mapPointHistory)
         {
-            capacity += 5 * act.Count;
+            // Each completed floor needs one mapping. The base estimate covers the current room.
+            capacity += act.Count;
         }
 
         // Unchosen offers can remain registered long after leaving the scene.
