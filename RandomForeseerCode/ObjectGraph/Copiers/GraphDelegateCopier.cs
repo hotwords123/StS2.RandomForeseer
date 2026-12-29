@@ -88,10 +88,15 @@ internal sealed class GraphDelegateCopier : IGraphReferenceCopier
     /// <summary>Shares a delegate when every invocation target is null or selected for sharing by the same copier.</summary>
     private static GraphReferenceAction Select(GraphReferenceSelection selection)
     {
-        return selection.GetSource<Delegate>().GetInvocationList().All(callback =>
-            callback.Target is not { } target || selection.GetReferenceAction(target) == GraphReferenceAction.Share)
-            ? GraphReferenceAction.Share
-            : GraphReferenceAction.Clone;
+        foreach (var callback in Delegate.EnumerateInvocationList(selection.GetSource<Delegate>()))
+        {
+            if (callback.Target is { } target && selection.GetReferenceAction(target) != GraphReferenceAction.Share)
+            {
+                return GraphReferenceAction.Clone;
+            }
+        }
+
+        return GraphReferenceAction.Share;
     }
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_target")]
