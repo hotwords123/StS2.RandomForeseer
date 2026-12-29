@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### feat
+
+- 极速模式商店现在会预览遗物的拾取效果，如战纹涂料和磨刀石的升级目标。两件遗物按奖励页顺序预测。<br>
+  Blitz merchant previews now show relic pickup effects, including which cards War Paint and Whetstone will upgrade. When two relics are offered, the preview assumes you take them in the order shown.
+
+### fix
+
+- 极速模式商店的变牌预览现在会显示卡牌加入牌组时获得的升级和附魔。<br>
+  Blitz merchant transform previews now show upgrades and enchantments applied when cards enter your deck.
+
 ## v0.21.2
 
 ### fix

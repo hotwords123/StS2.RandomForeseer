@@ -31,6 +31,11 @@ internal static class BlitzMerchantPrediction
             return [];
         }
 
+        if (Runtime.RuntimeBlitzMerchantPrediction.TryPredict(entry, out var tips))
+        {
+            return tips;
+        }
+
         var context = new RunPredictionContext(entry.Player);
         return [.. Predict(entry, context).SelectMany(ToHoverTips)];
     }

@@ -101,11 +101,19 @@ internal static class CardCmdMirrors
     }
 
     /// <summary>Mirrors <see cref="CardCmd.Enchant{T}(CardModel, decimal)"/>.</summary>
-    public static T? Enchant<T>(RunContext context, CardModel card, decimal amount) where T : EnchantmentModel
+    public static T? Enchant<T>(RunContext context, CardModel card, decimal amount) where T : EnchantmentModel =>
+        Enchant(context, ModelDb.Enchantment<T>().ToMutable(), card, amount) as T;
+
+    /// <summary>Mirrors <see cref="CardCmd.Enchant(EnchantmentModel, CardModel, decimal)"/>.</summary>
+    public static EnchantmentModel Enchant(
+        RunContext context,
+        EnchantmentModel enchantment,
+        CardModel card,
+        decimal amount)
     {
         context.RequirePredictionCard(card);
+        enchantment.AssertMutable();
 
-        var enchantment = ModelDb.Enchantment<T>().ToMutable();
         var applied = CardPreviewUtils.EnchantCard(enchantment, card, amount)
             ?? throw new InvalidOperationException($"Cannot enchant {card.Id} with {enchantment.Id}.");
 
@@ -114,6 +122,6 @@ internal static class CardCmdMirrors
             context.Record(new DeckCardEnchanted(ModelSnapshotCopier.Copy(card)));
         }
 
-        return applied as T;
+        return applied;
     }
 }

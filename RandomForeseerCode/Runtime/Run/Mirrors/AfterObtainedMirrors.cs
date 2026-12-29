@@ -15,7 +15,6 @@ using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Runs;
 using RandomForeseer.Api;
-using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
 using RandomForeseer.Runtime.Mirrors;
 using RandomForeseer.Runtime.Run.Mirrors.Hooks;
@@ -104,30 +103,13 @@ internal static class AfterObtainedMirrors
         }
     }
 
-    private static void HandleAstrolabe(Astrolabe relic, RunContext context)
-    {
-        var player = relic.Owner;
-        var rng = player.PlayerRng.Transformations;
-        var count = relic.DynamicVars.Cards.IntValue;
-        var cards = CardSelectCmdMirrors.FromDeckForTransformation(
+    private static void HandleAstrolabe(Astrolabe relic, RunContext context) =>
+        DeckTransformPreview.TransformFromDeck(
             context,
-            player,
-            new CardSelectorPrefs(CardSelectorPrefs.TransformSelectionPrompt, count),
-            out var isSelectionDetermined);
-        if (!isSelectionDetermined)
-        {
-            var choices = DeckTransformPreview.Calculate(context, cards, count, rng, upgrade: true);
-            context.Record(new DeckTransformChoicesGenerated(choices));
-            return;
-        }
-
-        foreach (var card in cards)
-        {
-            var replacement = CardFactoryMirrors.CreateRandomCardForTransform(context, card, rng);
-            CardCmdMirrors.Upgrade(context, replacement);
-            CardCmdMirrors.Transform(context, [new CardTransformation(card, replacement)], rng: null);
-        }
-    }
+            relic.Owner,
+            relic.DynamicVars.Cards.IntValue,
+            relic.Owner.PlayerRng.Transformations,
+            upgrade: true);
 
     private static void HandleBeautifulBracelet(BeautifulBracelet relic, RunContext context)
     {
@@ -370,31 +352,12 @@ internal static class AfterObtainedMirrors
     private static void HandleNeowsTorment(NeowsTorment relic, RunContext context) =>
         CardPileCmdMirrors.AddToDeck(context, RunStateMirrors.CreateCard<NeowsFury>(context, relic.Owner));
 
-    private static void HandleNewLeaf(NewLeaf relic, RunContext context)
-    {
-        var player = relic.Owner;
-        var rng = player.PlayerRng.Transformations;
-        var count = relic.DynamicVars.Cards.IntValue;
-        var cards = CardSelectCmdMirrors.FromDeckForTransformation(
+    private static void HandleNewLeaf(NewLeaf relic, RunContext context) =>
+        DeckTransformPreview.TransformFromDeck(
             context,
-            player,
-            new CardSelectorPrefs(CardSelectorPrefs.TransformSelectionPrompt, count),
-            out var isSelectionDetermined);
-        if (!isSelectionDetermined)
-        {
-            var choices = DeckTransformPreview.Calculate(context, cards, count, rng);
-            context.Record(new DeckTransformChoicesGenerated(choices));
-
-            // The preview uses cloned rolls. New Leaf itself consumes one roll for its mandatory pick.
-            rng.Advance(count);
-            return;
-        }
-
-        foreach (var card in cards)
-        {
-            CardCmdMirrors.Transform(context, [new CardTransformation(card)], rng);
-        }
-    }
+            relic.Owner,
+            relic.DynamicVars.Cards.IntValue,
+            relic.Owner.PlayerRng.Transformations);
 
     private static void HandleOrrery(Orrery relic, RunContext context)
     {

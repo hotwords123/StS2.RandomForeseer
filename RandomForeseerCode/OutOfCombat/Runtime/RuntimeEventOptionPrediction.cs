@@ -1,7 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Entities.Cards;
-using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Potions;
 using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.Events;
@@ -243,7 +242,10 @@ internal static class RuntimeEventOptionPrediction
 
         var player = eventModel.Owner!;
         var relic = RelicFactoryMirrors.PullNextRelicFromFront(context, player, eventModel.Rng).ToMutable();
-        OfferAndObtainRelics(context, player, [RelicRewardMirrors.Create(relic, player, eventModel.Rng)]);
+        RewardPagePreview.OfferAndObtainRelics(
+            context,
+            player,
+            [RelicRewardMirrors.Create(relic, player, eventModel.Rng)]);
     }
 
     private static bool TryFinishDummyCombat(RunContext context)
@@ -368,7 +370,7 @@ internal static class RuntimeEventOptionPrediction
     {
         var player = eventModel.Owner!;
         CardPileCmdMirrors.AddCurseToDeck<Injury>(context, player);
-        OfferAndObtainRelics(context, player, [RelicRewardMirrors.Create(player)]);
+        RewardPagePreview.OfferAndObtainRelics(context, player, [RelicRewardMirrors.Create(player)]);
     }
 
     private static void PunchOffFight(RunContext context, PunchOff eventModel, EventOption _)
@@ -389,7 +391,7 @@ internal static class RuntimeEventOptionPrediction
             List<Reward> extras = [RelicRewardMirrors.Create(player), PotionRewardMirrors.Create(player)];
             if (player == eventModel.Owner)
             {
-                OfferAndObtainRelics(context, player, extras);
+                RewardPagePreview.OfferAndObtainRelics(context, player, extras);
                 return;
             }
 
@@ -573,7 +575,7 @@ internal static class RuntimeEventOptionPrediction
             }
         }
 
-        OfferAndObtainRelics(context, player, [
+        RewardPagePreview.OfferAndObtainRelics(context, player, [
             PotionRewardMirrors.Create(player),
             PotionRewardMirrors.Create(player),
             RelicRewardMirrors.Create(player),
@@ -651,21 +653,6 @@ internal static class RuntimeEventOptionPrediction
         }
     }
 
-    private static void OfferAndObtainRelics(RunContext context, Player player, List<Reward> rewards)
-    {
-        // Generate the whole page first. Assume the player takes relics in display order.
-        // Taking War Paint and Whetstone in reverse order can change both sets of upgrade targets.
-        // TODO: When RunContext supports forking, branch after generation to preview each relic as the first pickup.
-        var offers = RewardsCmdMirrors.OfferCustom(context, player, rewards);
-        foreach (var reward in offers.OfType<RelicReward>())
-        {
-            if (reward.Relic is { } relic)
-            {
-                RelicCmdMirrors.Obtain(context, relic, player);
-            }
-        }
-    }
-
     private static void OfferDollChoices(RunContext context, DollRoom eventModel, int count)
     {
         // HP loss does not advance the event RNG. Stop at the next page, before the player picks a doll.
@@ -696,26 +683,8 @@ internal static class RuntimeEventOptionPrediction
     private static void TransformOneCard(RunContext context, EventModel eventModel, EventOption _) =>
         TransformDeckCards(context, eventModel, 1);
 
-    private static void TransformDeckCards(RunContext context, EventModel eventModel, int count)
-    {
-        var cards = CardSelectCmdMirrors.FromDeckForTransformation(
-            context,
-            eventModel.Owner!,
-            new CardSelectorPrefs(CardSelectorPrefs.TransformSelectionPrompt, count),
-            out var isSelectionDetermined);
-        if (!isSelectionDetermined)
-        {
-            var choices = DeckTransformPreview.Calculate(context, cards, count, eventModel.Rng);
-            context.Record(new DeckTransformChoicesGenerated(choices));
-            return;
-        }
-
-        // Automatic selection follows deck order. Each TransformToRandom resolves before the next roll.
-        foreach (var card in cards)
-        {
-            CardCmdMirrors.Transform(context, [new CardTransformation(card)], eventModel.Rng);
-        }
-    }
+    private static void TransformDeckCards(RunContext context, EventModel eventModel, int count) =>
+        DeckTransformPreview.TransformFromDeck(context, eventModel.Owner!, count, eventModel.Rng);
 
     private static void UpgradeRandomCard(RunContext context, EventModel eventModel, EventOption _)
     {

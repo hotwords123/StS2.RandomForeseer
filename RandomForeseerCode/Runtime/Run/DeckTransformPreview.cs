@@ -1,3 +1,6 @@
+using MegaCrit.Sts2.Core.CardSelection;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Factories;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Random;
@@ -12,6 +15,43 @@ internal sealed record DeckTransformChoice(CardModel Original, IReadOnlyList<Car
 
 internal static class DeckTransformPreview
 {
+    /// <summary>Simulates a fixed number of transformations using the prediction's RNG.</summary>
+    /// <remarks>For an unresolved choice, assume the player confirms the full selection.</remarks>
+    public static void TransformFromDeck(
+        RunContext context,
+        Player player,
+        int count,
+        Rng rng,
+        bool upgrade = false)
+    {
+        var cards = CardSelectCmdMirrors.FromDeckForTransformation(
+            context,
+            player,
+            new CardSelectorPrefs(CardSelectorPrefs.TransformSelectionPrompt, count),
+            out var isSelectionDetermined);
+        if (!isSelectionDetermined)
+        {
+            var choices = Calculate(context, cards, count, rng, upgrade);
+            context.Record(new DeckTransformChoicesGenerated(choices));
+
+            // Calculate rolls on clones. Later pickups still need one draw per confirmed card.
+            rng.Advance(count);
+            return;
+        }
+
+        // Resolve each card in deck order. Astrolabe upgrades the replacement before deck entry.
+        foreach (var card in cards)
+        {
+            var replacement = CardFactoryMirrors.CreateRandomCardForTransform(context, card, rng);
+            if (upgrade)
+            {
+                CardCmdMirrors.Upgrade(context, replacement);
+            }
+
+            CardCmdMirrors.Transform(context, [new CardTransformation(card, replacement)], rng: null);
+        }
+    }
+
     /// <summary>Predicts each candidate at every pick position without consuming the selection's RNG.</summary>
     /// <remarks>Supply cards from one prediction player. Repeated results share a read-only preview.</remarks>
     public static IReadOnlyList<DeckTransformChoice> Calculate(

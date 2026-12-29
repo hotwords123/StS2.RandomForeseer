@@ -478,7 +478,7 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
     }
 
     [Fact]
-    public void PendingTransformsGroupModifiedResultsByPickWithoutConsumingCardsOrRolls()
+    public void PendingTransformsGroupModifiedResultsByPickAndOnlyAdvanceTheSimulatedSelection()
     {
         var (run, player) = CreateRun();
         ModelDb.Inject(typeof(MockCardPool));
@@ -528,19 +528,25 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
 
         var rng = new Rng(42);
         rng.Advance(1);
-        var next = rng.Clone().NextUnsignedLong();
+        var expected = rng.Clone();
         var cards = CardSelectCmdMirrors.FromDeckForTransformation(context, copy, pickTwo, out isSelectionDetermined);
         Assert.False(isSelectionDetermined);
         Assert.Equal([.. originals, anger], cards);
 
-        var choices = DeckTransformPreview.Calculate(context, cards, 2, rng);
-        context.Record(new DeckTransformChoicesGenerated(choices));
+        // The open selection screen only previews. A simulated pickup assumes both picks are confirmed.
+        DeckTransformPreview.Calculate(context, cards, 2, rng);
+        Assert.Equal(expected.Clone().NextUnsignedLong(), rng.Clone().NextUnsignedLong());
+
+        DeckTransformPreview.TransformFromDeck(context, copy, 2, rng);
+        expected.NextInt(2);
+        expected.NextInt(2);
+        Assert.Equal(expected.NextUnsignedLong(), rng.NextUnsignedLong());
+
         List<IHoverTip> tips = [];
         new Runtime.RunPredictionProjector(ModSettings.Default).ProjectEntry(context.RunHistory[^1], tips);
         var groups = tips.Cast<PredictionCardBundleHoverTip>().ToList();
 
         Assert.Equal(originals, copy.Deck.Cards);
-        Assert.Equal(next, rng.NextUnsignedLong());
         Assert.Equal(2, groups.Count);
         Assert.Equal([typeof(Anger), typeof(PommelStrike)], groups[0].Cards.Select(card => card.GetType()));
         Assert.IsType<PommelStrike>(Assert.Single(groups[1].Cards));
