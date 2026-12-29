@@ -24,8 +24,8 @@
 - 战斗预测现在会计入肥料在生成悲伤时提供的力量，以及击杀失落之物和遗忘之物后返还的力量或敏捷。<br>
   Combat previews now include Strength gained from Fertilizer when creating Sadness, as well as Strength or Dexterity returned after killing The Lost or The Forgotten.
 
-- 修复与部分模组同时启用时，战后奖励中的遗物拾取预览可能缺失的问题。<br>
-  Fixed missing relic pickup previews on the post-combat rewards screen when playing with certain mods.
+- 修复部分场景下以及启用部分模组时，局外预测可能失败或不完整的问题。<br>
+  Fixed out-of-combat previews failing or showing incomplete results in some situations or with certain mods enabled.
 
 - 极速模式商店的变牌预览现在会显示卡牌加入牌组时获得的升级和附魔。<br>
   Blitz merchant transform previews now show upgrades and enchantments applied when cards enter your deck.

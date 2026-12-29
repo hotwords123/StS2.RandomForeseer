@@ -255,10 +255,20 @@ internal static class AfterObtainedMirrors
             RelicCmdMirrors.Obtain(context, next.ToMutable(), player);
         }
 
-        var strike = LargeCapsule.GetStrikeForCharacter(player.Character);
-        CardPileCmdMirrors.AddToDeck(context, RunStateMirrors.CreateCard(context, strike, player));
-        var defend = LargeCapsule.GetDefendForCharacter(player.Character);
-        CardPileCmdMirrors.AddToDeck(context, RunStateMirrors.CreateCard(context, defend, player));
+        AddBasicCard(CardTag.Strike);
+        AddBasicCard(CardTag.Defend);
+        return;
+
+        void AddBasicCard(CardTag tag)
+        {
+            // Modded characters may lack either basic card. Keep the preceding relic pickups.
+            var basic = player.Character.CardPool.AllCards.FirstOrDefault(
+                card => card.Rarity == CardRarity.Basic && card.Tags.Contains(tag));
+            if (basic != null)
+            {
+                CardPileCmdMirrors.AddToDeck(context, RunStateMirrors.CreateCard(context, basic, player));
+            }
+        }
     }
 
     private static void HandleLeadPaperweight(LeadPaperweight relic, RunContext context)
