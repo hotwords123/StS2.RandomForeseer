@@ -112,7 +112,9 @@ internal sealed class RunPredictionProjector(ModSettings settings, RelicModel? r
             {
                 // The grant precedes its own AfterObtained frame. Nested effects require
                 // every enclosing pickup to be visible.
-                case nameof(RelicModel.AfterObtained) when !settings.AllowsRelicPickupPrediction(relic):
+                case nameof(RelicModel.AfterObtained) when
+                    RuntimeRelicPickupPrediction.IsSimulationOnly(relic) ||
+                    !settings.AllowsRelicPickupPrediction(relic):
 
                 // Simulate the whole party, but show only the event owner's combat-end effects.
                 case nameof(AbstractModel.AfterCombatEnd) when frame.Parent is

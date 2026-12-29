@@ -4,6 +4,9 @@
 
 ### fix
 
+- 涅奥骨骰不再额外显示涅奥的护符和橙型香盒的升级提示，以及涅奥的牺牲固定给予的龙涎香。<br>
+  Neow's Bones previews no longer show extra tips for upgrades from Neow's Talisman or Pomander, or for the Ambergris granted by Neow's Sacrifice.
+
 - 通过其他遗物获得的遗物现在也遵循各自的拾取预测开关。关闭后仍显示获得的遗物，但隐藏其拾取效果。<br>
   Relics granted by other relics now respect their own pickup preview settings. Turning a preview off hides the pickup effects while keeping the granted relic visible.
 

@@ -19,6 +19,12 @@ namespace RandomForeseer.OutOfCombat.Runtime;
 
 internal static class RuntimeRelicPickupPrediction
 {
+    // Fixed or player-selected effects still influence later rewards. Simulate them in
+    // pickup sequences, but omit their own tips when displaying or comparing orders.
+    public static bool IsSimulationOnly(RelicModel relic) =>
+        relic is CursedPearl or DowsingRod or NeowsSacrifice or NeowsTalisman or Pomander or
+            PrecariousShears or PreciseScissors;
+
     public static bool TryPredict(
         Player player,
         RelicModel relic,
@@ -35,9 +41,7 @@ internal static class RuntimeRelicPickupPrediction
                 out tips);
         }
 
-        // These effects matter to subsequent pickups but have no standalone prediction.
-        if (relic is CursedPearl or DowsingRod or NeowsSacrifice or NeowsTalisman or Pomander or
-            PrecariousShears or PreciseScissors)
+        if (IsSimulationOnly(relic))
         {
             tips = [];
             return true;
