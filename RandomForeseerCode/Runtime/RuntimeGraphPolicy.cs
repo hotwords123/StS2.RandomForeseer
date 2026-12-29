@@ -29,7 +29,24 @@ internal sealed record RuntimeGraphContext(IRunState SourceRun, CombatState? Sou
         {
             // AfterCombatEnd clears the piles but leaves all combat cards registered.
             // All references to the registry should resolve to the same empty list.
-            copier.RegisterInitialClone(roomCombat._allCards, []);
+            copier.RegisterInitialMapping(roomCombat._allCards, []);
+        }
+
+        if (SourceRun is RunState run)
+        {
+            // Past lists and their contents are read-only. Direct references to individual entries
+            // still copy normally. Rewards can append choices on the current floor after combat.
+            var current = run.CurrentMapPointHistoryEntry;
+            foreach (var act in run._mapPointHistory)
+            {
+                foreach (var floor in act)
+                {
+                    if (floor != current)
+                    {
+                        copier.RegisterInitialMapping(floor.PlayerStats, floor.PlayerStats);
+                    }
+                }
+            }
         }
 
         return copier;

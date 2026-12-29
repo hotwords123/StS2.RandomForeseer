@@ -29,7 +29,7 @@ internal abstract class RuntimeContext(RuntimeGraphContext graphContext) : IDisp
     /// </remarks>
     protected T Copy<T>(T source, string path) => _copier.Copy(source, path);
 
-    /// <summary>Looks up an already registered copy without adding a new root.</summary>
+    /// <summary>Looks up a registered object. Explicitly shared instances resolve to themselves.</summary>
     public T GetClone<T>(T source) where T : class => _copier.Scope.GetClone(source);
 
     /// <summary>Scopes a prediction action that has no single mirrored method.</summary>

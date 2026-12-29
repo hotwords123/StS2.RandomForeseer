@@ -39,24 +39,24 @@ internal sealed class PredictionGraphCopier
         Context = context;
     }
 
-    /// <summary>Registers a finished replacement before copying the first root.</summary>
+    /// <summary>Maps an instance to a finished destination before copying the first root.</summary>
     /// <remarks>
-    /// Supply a distinct, isolated instance of the same runtime type for each source the policy
-    /// would normally clone. All roots reuse the replacement without traversing the source.
-    /// Field-owned copies bypass identity mappings.
+    /// Supply a unique destination of the same runtime type for each source the policy would normally clone.
+    /// Pass the source itself to share it read-only. All roots reuse the destination without traversing it.
+    /// Field-owned copies bypass mappings.
     /// </remarks>
-    public void RegisterInitialClone<T>(T source, T clone) where T : class
+    public void RegisterInitialMapping<T>(T source, T destination) where T : class
     {
         Scope.ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(source);
-        ArgumentNullException.ThrowIfNull(clone);
+        ArgumentNullException.ThrowIfNull(destination);
 
         if (_copyStarted)
         {
-            throw new InvalidOperationException("Initial clones must be registered before copying the first root.");
+            throw new InvalidOperationException("Initial mappings must be registered before copying the first root.");
         }
 
-        Scope.Register(source, clone);
+        Scope.Register(source, destination);
     }
 
     /// <summary>Formats the current copy or insertion path on demand.</summary>
@@ -80,7 +80,7 @@ internal sealed class PredictionGraphCopier
     /// <typeparam name="T">The root's declared type, including nullable reference and nullable value types.</typeparam>
     /// <param name="source">The original value; null passes through and present nullable values follow the underlying type's rules.</param>
     /// <param name="path">The root label used in diagnostics.</param>
-    /// <returns>The copied value or a reference explicitly shared by policy.</returns>
+    /// <returns>The copied value or a reference shared by registration or policy.</returns>
     /// <remarks>
     /// Call synchronously with an original root, outside any active copy operation. Existing copies are
     /// never refreshed from the source. Access field-owned copies through their owners because they have
@@ -144,7 +144,7 @@ internal sealed class PredictionGraphCopier
     }
 
     /// <summary>Copies a required child. Excluding a non-null source fails the copy.</summary>
-    /// <returns>The copied value or a reference explicitly shared by policy.</returns>
+    /// <returns>The copied value or a reference shared by registration or policy.</returns>
     /// <remarks>
     /// Nullable storage is transparent: empty values pass through, present values recurse by their underlying declared type.
     /// Recursive results may have unfinished fields or pending dictionary and set entries.
@@ -362,6 +362,11 @@ internal sealed class PredictionGraphCopier
             case GraphReferenceAction.Clone:
                 var handler = strategy.Copier!;
                 var clone = handler.Allocate(source);
+                if (ReferenceEquals(source, clone))
+                {
+                    throw new InvalidOperationException("Cannot populate a clone over its source.");
+                }
+
                 if (trackIdentity)
                 {
                     Scope.Register(source, clone);

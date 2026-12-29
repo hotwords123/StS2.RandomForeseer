@@ -2,9 +2,10 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace RandomForeseer.ObjectGraph;
 
-/// <summary>Maintains the reference-identity correspondence between sources and their actual copies.</summary>
+/// <summary>Maps source instances to the objects used in a prediction and back.</summary>
 /// <remarks>
-/// Queries never copy or populate objects. Shared leaves and inline values are not registered; cloned real boxes are.
+/// Explicitly registered shared instances map to themselves in both directions. Policy sharing and
+/// inline values create no mapping. Queries never copy or populate objects.
 /// Use one stable copier/policy per scope. All queries require non-null arguments and fail after disposal.
 /// </remarks>
 internal sealed class PredictionObjectScope(int capacity) : IDisposable
@@ -17,22 +18,17 @@ internal sealed class PredictionObjectScope(int capacity) : IDisposable
     {
     }
 
-    /// <summary>Registers a fresh same-runtime-type identity before its contents are populated.</summary>
-    /// <remarks>Framework only. Both arguments must be non-null and distinct, with no existing source or destination mapping.</remarks>
-    internal void Register(object source, object clone)
+    /// <summary>Registers a same-type mapping, including an explicit mapping to the source itself.</summary>
+    /// <remarks>Framework only. Both arguments must be non-null, with no existing source or destination mapping.</remarks>
+    internal void Register(object source, object destination)
     {
-        if (ReferenceEquals(source, clone))
+        if (source.GetType() != destination.GetType())
         {
-            throw new ArgumentException("The source and clone cannot be the same instance.");
+            throw new ArgumentException("The source and destination must be of the same type.");
         }
 
-        if (source.GetType() != clone.GetType())
-        {
-            throw new ArgumentException("The source and clone must be of the same type.");
-        }
-
-        _sourceToClone.Add(source, clone);
-        _cloneToSource?.Add(clone, source);
+        _sourceToClone.Add(source, destination);
+        _cloneToSource?.Add(destination, source);
     }
 
     public T GetClone<T>(T source) where T : class
