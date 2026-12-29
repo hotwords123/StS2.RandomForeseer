@@ -33,7 +33,13 @@ internal sealed class GraphDictionaryCopier<TKey, TValue> : IOwnedFieldCopier<Di
         var dictionary = (Dictionary<TKey, TValue>)source;
         var destination = (Dictionary<TKey, TValue>)clone;
         var immediate = _keys.CanInsertImmediately(dictionary.Comparer, copier);
-        var pending = immediate || dictionary.Count == 0
+        if (dictionary.Count == 0)
+        {
+            return;
+        }
+
+        var shallowKeys = _keys.UseShallowCopy(copier.Policy);
+        var pending = immediate
             ? null
             : new List<(int Index, (TKey Key, TValue Value) Entry)>(dictionary.Count);
 
@@ -42,7 +48,8 @@ internal sealed class GraphDictionaryCopier<TKey, TValue> : IOwnedFieldCopier<Di
         {
             var sourceIndex = index++;
             using var path = copier.EnterIndex(sourceIndex);
-            if (!copier.TryCopyChild(key, "Key", out var copiedKey) ||
+            var copiedKey = key;
+            if ((!shallowKeys && !copier.TryCopyChild<TKey>(key, "Key", out copiedKey)) ||
                 !copier.TryCopyChild(value, "Value", out var copiedValue))
             {
                 continue;

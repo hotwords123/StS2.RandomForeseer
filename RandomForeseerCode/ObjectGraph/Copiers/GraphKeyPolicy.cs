@@ -4,9 +4,11 @@ using RandomForeseer.ObjectGraph.Policies;
 
 namespace RandomForeseer.ObjectGraph.Copiers;
 
-/// <summary>Selects one insertion time for an entire dictionary or set, without inspecting individual keys.</summary>
+/// <summary>Determines how to copy keys and when to insert them for an entire dictionary or set.</summary>
 /// <remarks>
-/// Each collection copier belongs to one copy policy. Cache only its default comparer decision.
+/// Each collection copier belongs to one copy policy. Key reuse depends only on the type plan.
+/// A key with identity equality can be hashed immediately but may still need a prediction-local copy.
+///
 /// Reference identity and ordinal string comparers always allow immediate insertion. Other custom
 /// comparers are unsupported, even on empty collections.
 ///
@@ -21,7 +23,11 @@ namespace RandomForeseer.ObjectGraph.Copiers;
 /// </remarks>
 internal struct GraphKeyPolicy<T>
 {
+    private bool? _useShallowCopy;
     private bool? _defaultImmediate;
+
+    public bool UseShallowCopy(GraphCopyPolicy policy) =>
+        _useShallowCopy ??= policy.GetPlan<T>().UseShallowCopy;
 
     public bool CanInsertImmediately(IEqualityComparer<T> comparer, PredictionGraphCopier copier)
     {

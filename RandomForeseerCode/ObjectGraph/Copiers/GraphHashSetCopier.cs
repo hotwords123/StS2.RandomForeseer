@@ -29,7 +29,13 @@ internal sealed class GraphHashSetCopier<T> : IOwnedFieldCopier<HashSet<T>>
         var set = (HashSet<T>)source;
         var destination = (HashSet<T>)clone;
         var immediate = _keys.CanInsertImmediately(set.Comparer, copier);
-        var pending = immediate || set.Count == 0
+        if (set.Count == 0)
+        {
+            return;
+        }
+
+        var shallowKeys = _keys.UseShallowCopy(copier.Policy);
+        var pending = immediate
             ? null
             : new List<(int Index, T Entry)>(set.Count);
 
@@ -38,7 +44,13 @@ internal sealed class GraphHashSetCopier<T> : IOwnedFieldCopier<HashSet<T>>
         {
             var sourceIndex = index++;
             using var path = copier.EnterIndex(sourceIndex);
-            if (!copier.TryCopyChild(item, out var copy))
+            var copy = item;
+            if (shallowKeys)
+            {
+                // Hashing or equality can still fail at this element during insertion.
+                copier.DescribeCurrent(item);
+            }
+            else if (!copier.TryCopyChild<T>(item, out copy))
             {
                 continue;
             }
