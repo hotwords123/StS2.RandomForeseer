@@ -41,6 +41,7 @@ internal static class PowerAppliedMirrors
         registry.Register<TemporaryDexterityPower>(TemporaryPowerMirrors.BeforeApplied);
         registry.Register<TemporaryFocusPower>(TemporaryPowerMirrors.BeforeApplied);
         registry.Register<TemporaryThornsPower>(TemporaryPowerMirrors.BeforeApplied);
+        registry.Register<VoidFormPower>(VoidFormPowerMirrors.BeforeApplied);
         return registry;
     }
 
@@ -59,6 +60,7 @@ internal static class PowerAppliedMirrors
         registry.RegisterIgnored<PhantomBladesPower>();
         registry.Register<PlatingPower>(HandlePlatingPower);
         registry.Register<TankPower>(HandleTankPower);
+        registry.RegisterIgnored<VoidFormPower>();
         return registry;
     }
 

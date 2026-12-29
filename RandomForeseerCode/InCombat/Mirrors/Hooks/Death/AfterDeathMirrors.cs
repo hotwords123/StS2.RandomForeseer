@@ -65,6 +65,8 @@ internal static class AfterDeathMirrors
         registry.Register<HexPower>(HandleApplierDeath);
         registry.Register<ImpaledPower>(ImpaledPowerMirrors.AfterDeath);
         registry.Register<MagicBombPower>(HandleApplierDeath);
+        registry.Register<PossessSpeedPower>(PossessPowerMirrors.AfterDeath);
+        registry.Register<PossessStrengthPower>(PossessPowerMirrors.AfterDeath);
         registry.Register<RavenousPower>(HandleRavenousPower);
         registry.Register<ShowOffPower>(ShowOffPowerMirrors.AfterDeath);
         registry.Register<ShrinkPower>(HandleShrinkPower);

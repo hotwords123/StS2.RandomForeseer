@@ -2,12 +2,15 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Achievements;
+using MegaCrit.Sts2.Core.Models.Badges;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.ValueProps;
 using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
+using RandomForeseer.InCombat.Mirrors.Shared;
 
 namespace RandomForeseer.InCombat.Mirrors.Hooks.Power;
 
@@ -37,7 +40,7 @@ internal static class PowerAmountChangedMirrors
 
     private static readonly Registry BeforeRegistry = CreateBeforeRegistry();
     private static readonly Registry AfterRegistry = CreateAfterRegistry();
-    private static readonly AfterRegistry AfterGivenRegistry = new(AfterModifyingGiven);
+    private static readonly AfterRegistry AfterGivenRegistry = CreateAfterGivenRegistry();
     private static readonly AfterRegistry AfterReceivedRegistry = CreateAfterReceivedRegistry();
 
     public static void InvokeBefore(AbstractModel listener, PowerAmountChangedMirrorContext context)
@@ -64,16 +67,24 @@ internal static class PowerAmountChangedMirrors
     {
         var registry = new Registry(BeforePowerAmountChanged);
         registry.Register<UnsettlingLamp>(UnsettlingLampMirrors.BeforePowerAmountChanged);
+        registry.Register<VoidFormPower>(VoidFormPowerMirrors.BeforePowerAmountChanged);
         return registry;
     }
 
     private static Registry CreateAfterRegistry()
     {
         var registry = new Registry(AfterPowerAmountChanged);
+        registry.RegisterIgnored<SkillNecrobinder1Achievement>();
+        registry.RegisterIgnored<SkillNecrobinder2Achievement>();
+        registry.RegisterIgnored<SkillSilent2Achievement>();
+        registry.RegisterIgnored<DebufferModel>();
+
         registry.Register<TemporaryStrengthPower>(TemporaryPowerMirrors.AfterPowerAmountChanged);
         registry.Register<TemporaryDexterityPower>(TemporaryPowerMirrors.AfterPowerAmountChanged);
         registry.Register<TemporaryFocusPower>(TemporaryPowerMirrors.AfterPowerAmountChanged);
         registry.Register<TemporaryThornsPower>(TemporaryPowerMirrors.AfterPowerAmountChanged);
+        registry.Register<PossessSpeedPower>(PossessPowerMirrors.AfterPowerAmountChanged);
+        registry.Register<PossessStrengthPower>(PossessPowerMirrors.AfterPowerAmountChanged);
         registry.Register<ViciousPower>(HandleVicious);
         registry.Register<ShroudPower>(HandleShroud);
         registry.Register<SleightOfFleshPower>(HandleSleightOfFlesh);
@@ -82,6 +93,13 @@ internal static class PowerAmountChangedMirrors
         registry.RegisterIgnored<VitalSparkPower>();
         // Sandpit only updates creature positions and encounter audio when its amount changes.
         registry.RegisterIgnored<SandpitPower>();
+        return registry;
+    }
+
+    private static AfterRegistry CreateAfterGivenRegistry()
+    {
+        var registry = new AfterRegistry(AfterModifyingGiven);
+        registry.RegisterIgnored<SneckoSkull>();
         return registry;
     }
 

@@ -128,4 +128,9 @@ internal static class MiscPotionMirrors
             potion.Owner.Creature,
             cardSource: null);
     }
+
+    public static void StarPotionOnUse(StarPotion potion, PotionOnUseMirrorContext context)
+    {
+        context.Simulator.GainStars(context.TargetPlayer, potion.DynamicVars.Stars.BaseValue);
+    }
 }

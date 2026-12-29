@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Models.Relics;
 using RandomForeseer.Common;
 using RandomForeseer.Common.Mirrors;
+using RandomForeseer.InCombat.Mirrors.Shared;
 using RandomForeseer.InCombat.Simulation;
 
 namespace RandomForeseer.InCombat.Mirrors.Hooks.Card;
@@ -36,21 +37,11 @@ internal static class ModifyStarCostMirrors
     {
         var registry = new Registry(ModifyStarCost);
 
-        registry.Register<VoidFormPower>(HandleVoidFormPower);
+        registry.Register<VoidFormPower>(VoidFormPowerMirrors.TryModifyStarCost);
 
         registry.Register<BrilliantScarf>(HandleBrilliantScarf);
 
         return registry;
-    }
-
-    private static decimal HandleVoidFormPower(VoidFormPower power, ModifyStarCostMirrorContext context)
-    {
-        return context.Card.Preview.Owner.Creature == power.Owner &&
-            IsInPlayablePile(context) &&
-            context.StateStore.Get(power, () => new VoidFormPredictionState(power)).CardsPlayedThisTurn <
-            context.State.GetPowerAmount(power)
-                ? 0
-                : context.Cost;
     }
 
     private static decimal HandleBrilliantScarf(BrilliantScarf relic, ModifyStarCostMirrorContext context)

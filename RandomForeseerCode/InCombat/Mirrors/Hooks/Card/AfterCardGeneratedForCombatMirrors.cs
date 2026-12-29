@@ -33,6 +33,7 @@ internal static class AfterCardGeneratedForCombatMirrors
         registry.Register<Aeonglass>(HandleAeonglass);
         registry.Register<ArsenalPower>(HandleArsenalPower);
         registry.Register<AllIsWellPower>(HandleAllIsWellPower);
+        registry.Register<Fertilizer>(HandleFertilizer);
         registry.Register<Regalite>(HandleRegalite);
         registry.Register<SoulboundPower>(HandleSoulboundPower);
         registry.Register<PillarOfCreationPower>(HandlePillarOfCreationPower);
@@ -63,6 +64,15 @@ internal static class AfterCardGeneratedForCombatMirrors
                 context.State.GetPowerAmount(power),
                 power.Owner,
                 null);
+        }
+    }
+
+    private static void HandleFertilizer(Fertilizer relic, AfterCardGeneratedForCombatMirrorContext context)
+    {
+        if (context.Creator == relic.Owner && context.PreviewCard is Sadness)
+        {
+            var owner = relic.Owner.Creature;
+            context.Simulator.ApplyPower<StrengthPower>(owner, relic.DynamicVars.Strength.BaseValue, owner, null);
         }
     }
 

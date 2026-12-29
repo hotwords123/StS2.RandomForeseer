@@ -75,7 +75,7 @@ internal static class ModifyEnergyCostInCombatMirrors
         registry.Register<FreeSkillPower>(HandleFreeSkillPower);
         registry.Register<EnsemblePower>(HandleEnsemblePower);
         registry.Register<VeilpiercerPower>(HandleVeilpiercerPower);
-        registry.Register<VoidFormPower>(HandleVoidFormPower);
+        registry.Register<VoidFormPower>(VoidFormPowerMirrors.TryModifyEnergyCostInCombatLate);
 
         registry.Register<BrilliantScarf>(HandleBrilliantScarf);
 
@@ -154,18 +154,6 @@ internal static class ModifyEnergyCostInCombatMirrors
         return context.Card.Preview.Owner.Creature == power.Owner &&
                context.Card.GetKeywords(context.Simulator).Contains(CardKeyword.Ethereal) &&
                IsInPlayablePile(context)
-            ? 0
-            : context.Cost;
-    }
-
-    private static decimal HandleVoidFormPower(
-        VoidFormPower power,
-        ModifyEnergyCostInCombatMirrorContext context)
-    {
-        return context.Card.Preview.Owner.Creature == power.Owner &&
-               IsInPlayablePile(context) &&
-               context.StateStore.Get(power, () => new VoidFormPredictionState(power)).CardsPlayedThisTurn <
-               context.State.GetPowerAmount(power)
             ? 0
             : context.Cost;
     }

@@ -93,6 +93,7 @@ internal static class PotionOnUseMirrors
         registry.Register<EssenceOfDarkness>(MiscPotionMirrors.EssenceOfDarknessOnUse);
         registry.Register<FairyInABottle>(MiscPotionMirrors.FairyInABottleOnUse);
         registry.Register<RadiantTincture>(MiscPotionMirrors.RadiantTinctureOnUse);
+        registry.Register<StarPotion>(MiscPotionMirrors.StarPotionOnUse);
 
         registry.RegisterInferrer(PotionOnUseInferrer.Infer);
 

@@ -12,6 +12,18 @@
 
 ### fix
 
+- 战斗预测现在会计入月亮糕点和星星药水触发的黑洞伤害。<br>
+  Combat previews now include Black Hole damage triggered by Lunar Pastry and Star Potion.
+
+- 修正部分在回合结束时移除的能力对后续伤害与格挡预测的影响。<br>
+  Fixed an issue where some Powers could still affect predicted damage and Block after expiring at the end of the turn.
+
+- 修复打出虚空形态后，傻瓜的预览可能按错误的费用选择卡牌的问题。<br>
+  Fixed Simpleton previews using incorrect card costs after playing Void Form.
+
+- 战斗预测现在会计入肥料在生成悲伤时提供的力量，以及击杀失落之物和遗忘之物后返还的力量或敏捷。<br>
+  Combat previews now include Strength gained from Fertilizer when creating Sadness, as well as Strength or Dexterity returned after killing The Lost or The Forgotten.
+
 - 修复与部分模组同时启用时，战后奖励中的遗物拾取预览可能缺失的问题。<br>
   Fixed missing relic pickup previews on the post-combat rewards screen when playing with certain mods.
 

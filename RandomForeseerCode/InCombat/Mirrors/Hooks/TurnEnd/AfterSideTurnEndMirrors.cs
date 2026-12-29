@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.ValueProps;
 using RandomForeseer.Common.Mirrors;
+using RandomForeseer.InCombat.Mirrors.Hooks.Attack;
 using RandomForeseer.InCombat.Mirrors.Hooks.Card;
 using RandomForeseer.InCombat.Mirrors.Hooks.Power;
 using RandomForeseer.InCombat.Mirrors.Shared;
@@ -48,6 +49,7 @@ internal static class AfterSideTurnEndMirrors
     {
         var registry = new Registry(AfterSideTurnEnd);
 
+        registry.Register<BorrowedTimePower>(RemovePowerIfParticipant);
         registry.Register<BurstPower>(RemovePowerIfParticipant);
         registry.Register<ConstrictPower>(HandleConstrictPower);
         registry.Register<ConsumingShadowPower>(HandleConsumingShadowPower);
@@ -64,12 +66,17 @@ internal static class AfterSideTurnEndMirrors
         registry.Register<MagicBombPower>(HandleMagicBombPower);
         registry.Register<MonologuePower>(HandleMonologuePower);
         registry.Register<NoDrawPower>(RemovePowerIfParticipant);
+        registry.Register<OblivionPower>(HandleOblivionPower);
         registry.Register<OneTwoPunchPower>(RemovePowerIfParticipant);
         registry.Register<PanachePower>(HandlePanachePower);
         registry.Register<QuietusPower>(RemovePowerIfParticipant);
+        registry.Register<RagePower>(RemovePowerIfParticipant);
         registry.Register<ReboundPower>(RemovePowerIfParticipant);
         registry.Register<RingingPower>(RemovePowerIfParticipant);
+        registry.Register<RitualPower>(HandleRitualPower);
+        registry.Register<ShadowmeldPower>(RemovePowerIfParticipant);
         registry.Register<ShrinkPower>(HandleShrinkPower);
+        registry.Register<SkittishPower>(HandleSkittishPower);
         registry.Register<SmoggyPower>(HandleSmoggyPower);
         registry.Register<TangledPower>(RemovePowerIfParticipant);
         registry.Register<TenderPower>(HandleTenderPower);
@@ -77,9 +84,10 @@ internal static class AfterSideTurnEndMirrors
         registry.Register<TemporaryDexterityPower>(TemporaryPowerMirrors.AfterSideTurnEnd);
         registry.Register<TemporaryFocusPower>(TemporaryPowerMirrors.AfterSideTurnEnd);
         registry.Register<TemporaryThornsPower>(TemporaryPowerMirrors.AfterSideTurnEndThorns);
-        registry.Register<JossPaper>(JossPaperMirrors.AfterSideTurnEnd);
 
+        registry.Register<JossPaper>(JossPaperMirrors.AfterSideTurnEnd);
         registry.Register<Kusarigama>(HandleKusarigama);
+        registry.Register<LunarPastry>(HandleLunarPastry);
         registry.Register<ParryingShield>(HandleParryingShield);
 
         return registry;
@@ -230,6 +238,14 @@ internal static class AfterSideTurnEndMirrors
         }
     }
 
+    private static void HandleOblivionPower(OblivionPower power, SideTurnEndMirrorContext context)
+    {
+        if (context.Side == CombatSide.Player)
+        {
+            context.Simulator.RemovePower(power);
+        }
+    }
+
     private static void HandlePanachePower(PanachePower power, SideTurnEndMirrorContext context)
     {
         if (context.Participants.Contains(power.Owner))
@@ -239,11 +255,33 @@ internal static class AfterSideTurnEndMirrors
         }
     }
 
+    private static void HandleRitualPower(RitualPower power, SideTurnEndMirrorContext context)
+    {
+        // Only the player turn ends in this preview. Newly applied enemy Ritual skips its own turn end.
+        if (context.Side == CombatSide.Player && context.Participants.Contains(power.Owner))
+        {
+            context.Simulator.ApplyPower<StrengthPower>(
+                power.Owner,
+                context.State.GetPowerAmount(power),
+                power.Owner,
+                null);
+        }
+    }
+
     private static void HandleShrinkPower(ShrinkPower power, SideTurnEndMirrorContext context)
     {
         if (context.State.GetPowerAmount(power) >= 0)
         {
             DecrementPowerIfParticipant(power, context);
+        }
+    }
+
+    private static void HandleSkittishPower(SkittishPower power, SideTurnEndMirrorContext context)
+    {
+        if (context.Side != power.Owner.Side)
+        {
+            var state = context.StateStore.Get(power, () => new SkittishPredictionState(power));
+            state.HasGainedBlockThisTurn = false;
         }
     }
 
@@ -288,6 +326,14 @@ internal static class AfterSideTurnEndMirrors
         {
             var state = context.StateStore.Get(relic, () => new CounterPredictionState(relic._attacksPlayedThisTurn));
             state.Value = 0;
+        }
+    }
+
+    private static void HandleLunarPastry(LunarPastry relic, SideTurnEndMirrorContext context)
+    {
+        if (context.Participants.Contains(relic.Owner.Creature))
+        {
+            context.Simulator.GainStars(relic.Owner, relic.DynamicVars.Stars.BaseValue);
         }
     }
 

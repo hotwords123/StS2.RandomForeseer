@@ -102,12 +102,13 @@ internal static class AfterCardPlayedMirrors
         registry.Register<TenderPower>(HandleTenderPower);
         registry.Register<TunePower>(HandleTunePower);
         registry.Register<VitalSparkPower>(HandleVitalSparkPower);
-        registry.Register<VoidFormPower>(HandleVoidFormPower);
+        registry.Register<VoidFormPower>(VoidFormPowerMirrors.AfterCardPlayed);
         registry.Register<ViolentChordPower>(HandleViolentChordPower);
         registry.Register<WitheringPresencePower>(HandleWitheringPresencePower);
 
         registry.RegisterIgnored<ArtOfWar>();
         registry.Register<BrilliantScarf>(HandleBrilliantScarf);
+        registry.RegisterIgnored<Byrdpip>();
         registry.Register<ConductorsBaton>(HandleConductorsBaton);
         registry.Register<DaughterOfTheWind>(HandleDaughterOfTheWind);
         registry.Register<GamePiece>(HandleGamePiece);
@@ -806,15 +807,6 @@ internal static class AfterCardPlayedMirrors
         if (TryTakeCardPlayAmount(power, context, out var amount) && amount > 0 && power.Owner.Player is { } player)
         {
             context.Simulator.GainEnergy(player, amount);
-        }
-    }
-
-    private static void HandleVoidFormPower(VoidFormPower power, AfterCardPlayedMirrorContext context)
-    {
-        if (context.PreviewCard.Owner.Creature == power.Owner &&
-            context.CardPlay is { IsAutoPlay: false, IsLastInSeries: true })
-        {
-            context.StateStore.Get(power, () => new VoidFormPredictionState(power)).CardsPlayedThisTurn++;
         }
     }
 

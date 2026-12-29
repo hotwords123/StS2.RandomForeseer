@@ -40,12 +40,6 @@ internal sealed class VambracePredictionState(Vambrace relic)
     public bool BlockGainedThisCombat { get; set; } = relic._blockGainedThisCombat;
 }
 
-internal sealed class VoidFormPredictionState(VoidFormPower power)
-{
-    public int CardsPlayedThisTurn { get; set; } =
-        power.GetInternalData<VoidFormPower.Data>().cardsPlayedThisTurn;
-}
-
 internal sealed class EncorePredictionState(EncorePower power)
 {
     public List<CardModel> CardsBeingPlayed { get; } =
