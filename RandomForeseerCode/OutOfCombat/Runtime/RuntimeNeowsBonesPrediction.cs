@@ -30,25 +30,25 @@ internal static class RuntimeNeowsBonesPrediction
         RelicModel First,
         RelicModel Second);
 
-    /// <summary>Start with a fresh context and the original player and relic so both orders share the same starting state.</summary>
+    /// <summary>Draw the offers once, then simulate both pickup orders from the generated reward page.</summary>
     public static Result Simulate(RunContext context, Player player, NeowsBones bones)
     {
         var (forwardBones, offers) = Draw(context, player, bones);
-        if (offers.Length != 2)
+        if (offers is not [var first, var second])
         {
             return new Result.OffersOnly(forwardBones, context.RunHistory);
         }
 
-        using var reverse = new RunContext(player.RunState);
-        var (reverseBones, replay) = Draw(reverse, player, bones);
-        if (!offers.Select(r => r.Id).SequenceEqual(replay.Select(r => r.Id)))
-        {
-            throw context.Unsupported("Neow's Bones offers changed while replaying the draw.");
-        }
+        using var reverse = context.Fork();
+        var reverseBones = reverse.GetClone(forwardBones);
+
+        // Unclaimed offers are outside the run graph. Copy both before the forward pickups assign owners.
+        var reverseFirst = reverse.CopyRelicForPickup(second);
+        var reverseSecond = reverse.CopyRelicForPickup(first);
 
         var saveAfterEvent = RuntimeRelicPickupPrediction.SavesAfterAncientEvent;
-        var forward = SimulateOrder(context, forwardBones, offers[0], offers[1], saveAfterEvent);
-        var backward = SimulateOrder(reverse, reverseBones, replay[1], replay[0], saveAfterEvent);
+        var forward = SimulateOrder(context, forwardBones, first, second, saveAfterEvent);
+        var backward = SimulateOrder(reverse, reverseBones, reverseFirst, reverseSecond, saveAfterEvent);
         return new Result.BothOrders(forward, backward);
     }
 
