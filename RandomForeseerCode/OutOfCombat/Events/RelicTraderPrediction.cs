@@ -8,7 +8,12 @@ internal static class RelicTraderPrediction
 {
     public static RelicModel? GetReceivedRelic(RelicTrader relicTrader, EventOption option)
     {
-        var newRelics = relicTrader.NewRelics;
+        // The NewRelics getter draws from the live relic pool if the offers are not ready.
+        if (relicTrader._newRelics is not { } newRelics)
+        {
+            return null;
+        }
+
         return option.TextKey switch
         {
             "RELIC_TRADER.pages.INITIAL.options.TOP" when newRelics.Count > 0 => newRelics[0],
