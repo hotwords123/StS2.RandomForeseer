@@ -9,7 +9,7 @@ namespace RandomForeseer.OutOfCombat.Runtime;
 
 /// <summary>All replacement positions for the cards shown when one selection screen opens.</summary>
 internal sealed class RuntimeDeckTransformPrediction(
-    IReadOnlyDictionary<CardModel, IReadOnlyList<CardModel>> replacements) : IDeckTransformPreviewPredictor
+    IReadOnlyDictionary<ModelId, IReadOnlyList<CardModel>> replacementsById) : IDeckTransformPreviewPredictor
 {
     private readonly Dictionary<CardModel, CardTransformation> _transformations = [];
 
@@ -26,27 +26,22 @@ internal sealed class RuntimeDeckTransformPrediction(
             "initialize",
             context =>
             {
-                var choices = DeckTransformPreview.Calculate(
+                var replacements = DeckTransformPreview.Calculate(
                     context,
-                    [.. cards.Select(context.GetClone)],
+                    cards.Select(context.GetClone),
                     maxSelect,
                     context.CopyRng(realRng),
                     upgradePreview);
 
-                // The screen looks up live originals. Only replacements come from the prediction.
-                Dictionary<CardModel, IReadOnlyList<CardModel>> results = [];
-                for (var i = 0; i < cards.Count; i++)
-                {
-                    results.Add(cards[i], choices[i].Replacements);
-                }
-
-                return new RuntimeDeckTransformPrediction(results);
+                return new RuntimeDeckTransformPrediction(replacements);
             },
             out predictor);
     }
 
     public IReadOnlyList<IHoverTip> GetHoverTips(CardModel card, HashSet<CardModel> selectedCards) =>
-        DeckTransformPrediction.CreateHoverTips(card, selectedCards, replacements[card]);
+        replacementsById.TryGetValue(card.Id, out var replacements)
+            ? DeckTransformPrediction.CreateHoverTips(card, selectedCards, replacements)
+            : [];
 
     public void PreparePreview(IEnumerable<CardModel> selectedCards)
     {
@@ -54,7 +49,11 @@ internal sealed class RuntimeDeckTransformPrediction(
         var position = 0;
         foreach (var original in selectedCards)
         {
-            _transformations.Add(original, new CardTransformation(original, replacements[original][position++]));
+            var transformation = replacementsById.TryGetValue(original.Id, out var replacements)
+                ? new CardTransformation(original, replacements[position])
+                : new CardTransformation(original);
+            _transformations.Add(original, transformation);
+            position++;
         }
     }
 

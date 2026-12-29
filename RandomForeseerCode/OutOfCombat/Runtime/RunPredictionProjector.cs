@@ -49,7 +49,7 @@ internal sealed class RunPredictionProjector(ModSettings settings, RelicModel? r
                 break;
 
             case DeckTransformChoicesGenerated transforms:
-                AddTransformChoices(tips, transforms.Choices, source);
+                AddTransformChoices(tips, transforms.ReplacementsById, source);
                 break;
 
             case DeckRemovalOffered removal:
@@ -131,14 +131,14 @@ internal sealed class RunPredictionProjector(ModSettings settings, RelicModel? r
 
     private static void AddTransformChoices(
         List<IHoverTip> tips,
-        IReadOnlyList<DeckTransformChoice> choices,
+        IReadOnlyDictionary<ModelId, IReadOnlyList<CardModel>> replacementsById,
         RelicModel? source)
     {
-        var count = choices[0].Replacements.Count;
+        var count = replacementsById.Values.FirstOrDefault()?.Count ?? 0;
         for (var position = 0; position < count; position++)
         {
-            var cards = choices
-                .Select(choice => choice.Replacements[position])
+            var cards = replacementsById.Values
+                .Select(replacements => replacements[position])
                 .DistinctBy(card => card.Id)
                 .ToArray();
             tips.Add(PredictionHoverTipFactory.CardBundle(cards, PredictionCardBundleKind.Transform, source: source));

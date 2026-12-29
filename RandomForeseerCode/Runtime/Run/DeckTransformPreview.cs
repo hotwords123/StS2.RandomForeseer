@@ -10,9 +10,6 @@ using RandomForeseer.Runtime.Run.Mirrors.Hooks;
 
 namespace RandomForeseer.Runtime.Run;
 
-/// <summary>Possible replacements of one deck card, indexed by its position in the selection order.</summary>
-internal sealed record DeckTransformChoice(CardModel Original, IReadOnlyList<CardModel> Replacements);
-
 internal static class DeckTransformPreview
 {
     /// <summary>Simulates a fixed number of transformations using the prediction's RNG.</summary>
@@ -31,8 +28,8 @@ internal static class DeckTransformPreview
             out var isSelectionDetermined);
         if (!isSelectionDetermined)
         {
-            var choices = Calculate(context, cards, count, rng, upgrade);
-            context.Record(new DeckTransformChoicesGenerated(choices));
+            var replacements = Calculate(context, cards, count, rng, upgrade);
+            context.Record(new DeckTransformChoicesGenerated(replacements));
 
             // Calculate rolls on clones. Later pickups still need one draw per confirmed card.
             rng.Advance(count);
@@ -52,40 +49,54 @@ internal static class DeckTransformPreview
         }
     }
 
-    /// <summary>Predicts each candidate at every pick position without consuming the selection's RNG.</summary>
-    /// <remarks>Supply cards from one prediction player. Repeated results share a read-only preview.</remarks>
-    public static IReadOnlyList<DeckTransformChoice> Calculate(
+    /// <summary>Predicts replacements by original card ID and pick position without consuming the selection's RNG.</summary>
+    /// <remarks>
+    /// Supply cards from one prediction player. Vanilla gives every copy of an ID the same ordered options.
+    /// Cards without legal options are omitted. Repeated results share a read-only preview.
+    /// </remarks>
+    public static IReadOnlyDictionary<ModelId, IReadOnlyList<CardModel>> Calculate(
         RunContext context,
-        IReadOnlyList<CardModel> candidates,
+        IEnumerable<CardModel> candidates,
         int count,
         Rng rng,
         bool upgrade = false)
     {
-        // Vanilla gives the same player identical ordered options for every copy of a card ID.
-        // Mods that vary transformation options by instance would need a more specific cache key.
         Dictionary<ModelId, IReadOnlyList<CardModel>> replacementsById = [];
         Dictionary<CardModel, CardModel> previews = [];
-        List<DeckTransformChoice> choices = [];
         foreach (var original in candidates)
         {
             context.RequirePredictionCard(original);
-            if (!replacementsById.TryGetValue(original.Id, out var replacements))
+            if (!replacementsById.ContainsKey(original.Id) &&
+                TryCalculateReplacements(original, out var replacements))
             {
-                replacements = CalculateReplacements(original);
                 replacementsById.Add(original.Id, replacements);
             }
-
-            choices.Add(new DeckTransformChoice(original, replacements));
         }
 
-        return choices;
+        return replacementsById;
 
-        IReadOnlyList<CardModel> CalculateReplacements(CardModel original)
+        bool TryCalculateReplacements(CardModel original, out CardModel[] replacements)
         {
-            var options = CardFactory.GetDefaultTransformationOptions(original, isInCombat: false).ToArray();
+            replacements = [];
+            CardModel[] options;
+            try
+            {
+                options = CardFactory.GetDefaultTransformationOptions(original, isInCombat: false).ToArray();
+            }
+            catch (InvalidOperationException)
+            {
+                // A modded card can pass deck selection even when vanilla filters out its entire pool.
+                return false;
+            }
+
+            if (options.Length == 0)
+            {
+                return false;
+            }
+
             // Each transformation draws once, regardless of which card occupied the previous position.
             var rolls = rng.Clone();
-            var replacements = new CardModel[count];
+            replacements = new CardModel[count];
             for (var i = 0; i < count; i++)
             {
                 var result = rolls.NextItem(options)!;
@@ -104,7 +115,7 @@ internal static class DeckTransformPreview
                 replacements[i] = preview;
             }
 
-            return replacements;
+            return true;
         }
     }
 }

@@ -49,7 +49,8 @@ using Runtime = RandomForeseer.OutOfCombat.Runtime;
 /// Covers isolated acquisition through <see cref="PotionCmdMirrors"/> and <see cref="CardPileCmdMirrors"/>,
 /// including derived deck copies, batch transformations and nested pickup effects. Compares both pickup
 /// orders through <see cref="Runtime.RuntimeNeowsBonesPrediction"/>. Checks history-derived choices in
-/// <see cref="CardSelectCmdMirrors"/> and <see cref="DeckTransformPreview"/>, and unregistered overrides
+/// <see cref="CardSelectCmdMirrors"/> and <see cref="DeckTransformPreview"/>, including pick positions
+/// when a card lacks a legal replacement, and unregistered overrides
 /// in <see cref="MethodMirrorRegistry{TDelegate}"/>.
 /// </summary>
 /// <remarks>Uses real run and offer data without starting a network session or opening selection screens.</remarks>
@@ -538,6 +539,7 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
     {
         var (run, player) = CreateRun();
         ModelDb.Inject(typeof(MockCardPool));
+        ModelDb.Inject(typeof(DeprecatedCard));
         ModelDb.Inject(typeof(StrikeIronclad));
         ModelDb.Inject(typeof(Anger));
         ModelDb.Inject(typeof(PommelStrike));
@@ -545,7 +547,7 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         player.AddRelicInternal(ModelDb.Relic<MoltenEgg>().ToMutable(), silent: true);
 
         var pickOne = new CardSelectorPrefs(CardSelectorPrefs.TransformSelectionPrompt, 1);
-        var pickTwo = new CardSelectorPrefs(CardSelectorPrefs.TransformSelectionPrompt, 2);
+        var pickThree = new CardSelectorPrefs(CardSelectorPrefs.TransformSelectionPrompt, 3);
 
         // A single optional addition is still uncertain until the player takes it.
         using (var empty = new RunContext(run))
@@ -560,20 +562,23 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         using var context = new RunContext(run);
         var copy = context.GetClone(player);
         var pool = MockCardPool.Create(ModelDb.Card<Anger>(), ModelDb.Card<PommelStrike>());
-        CardModel[] originals =
-        [
-            RunStateMirrors.CreateCard<StrikeIronclad>(context, copy),
-            RunStateMirrors.CreateCard<StrikeIronclad>(context, copy)
-        ];
+
+        // A card in a singleton pool can be selected, but filtering out its own ID leaves no replacement.
+        var invalid = RunStateMirrors.CreateCard<DeprecatedCard>(context, copy);
+        invalid._pool = MockCardPool.Create(ModelDb.Card<DeprecatedCard>());
+        var strike = RunStateMirrors.CreateCard<StrikeIronclad>(context, copy);
+        strike._pool = pool;
+        var otherStrike = RunStateMirrors.CreateCard<StrikeIronclad>(context, copy);
+        otherStrike._pool = pool;
+        CardModel[] originals = [invalid, strike, otherStrike];
         foreach (var card in originals)
         {
-            card._pool = pool;
             CardPileMirrors.AddInternal(context, copy.Deck, card);
         }
 
         CardSelectCmdMirrors.FromDeckForTransformation(context, copy, pickOne, out var isSelectionDetermined);
         Assert.False(isSelectionDetermined);
-        var all = CardSelectCmdMirrors.FromDeckForTransformation(context, copy, pickTwo, out isSelectionDetermined);
+        var all = CardSelectCmdMirrors.FromDeckForTransformation(context, copy, pickThree, out isSelectionDetermined);
         Assert.True(isSelectionDetermined);
         Assert.Equal(originals, all);
 
@@ -585,12 +590,21 @@ public sealed class RunContextTests() : GameTestBase(isolateGraphSourceServices:
         var rng = new Rng(42);
         rng.Advance(1);
         var expected = rng.Clone();
-        var cards = CardSelectCmdMirrors.FromDeckForTransformation(context, copy, pickTwo, out isSelectionDetermined);
+        var cards = CardSelectCmdMirrors.FromDeckForTransformation(context, copy, pickThree, out isSelectionDetermined);
         Assert.False(isSelectionDetermined);
         Assert.Equal([.. originals, anger], cards);
 
         // The open selection screen only previews. A simulated pickup assumes both picks are confirmed.
-        DeckTransformPreview.Calculate(context, cards, 2, rng);
+        Assert.True(Runtime.RuntimeDeckTransformPrediction.TryCreate(originals, 2, rng, false, out var predictor));
+        Assert.Empty(predictor.GetHoverTips(invalid, []));
+        predictor.PreparePreview([invalid, strike]);
+        Assert.Null(predictor.GetTransformation(invalid).Replacement);
+        Assert.IsType<PommelStrike>(predictor.GetTransformation(strike).Replacement);
+
+        // Copies share the same options, but each selected instance has its own pick position.
+        predictor.PreparePreview([strike, otherStrike]);
+        Assert.IsType<Anger>(predictor.GetTransformation(strike).Replacement);
+        Assert.IsType<PommelStrike>(predictor.GetTransformation(otherStrike).Replacement);
         Assert.Equal(expected.Clone().NextUnsignedLong(), rng.Clone().NextUnsignedLong());
 
         DeckTransformPreview.TransformFromDeck(context, copy, 2, rng);

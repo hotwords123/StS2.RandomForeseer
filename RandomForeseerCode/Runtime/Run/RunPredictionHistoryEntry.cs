@@ -84,8 +84,9 @@ internal sealed record DeckCardEnchanted(CardModel Snapshot) : DeckCardChanged(S
 internal sealed record DeckCardTransformed(CardModel Original, CardModel Snapshot) : DeckCardChanged(Snapshot);
 
 /// <summary>Alternatives at a pending transform selection. No deck change has been applied.</summary>
-/// <remarks>At least one candidate, with the same number of pick positions for every candidate.</remarks>
-internal sealed record DeckTransformChoicesGenerated(IReadOnlyList<DeckTransformChoice> Choices) : RunPredictionEvent;
+/// <remarks>Each previewable original ID has one replacement per pick position. The dictionary may be empty.</remarks>
+internal sealed record DeckTransformChoicesGenerated(
+    IReadOnlyDictionary<ModelId, IReadOnlyList<CardModel>> ReplacementsById) : RunPredictionEvent;
 
 /// <summary>A specific card the player can remove or reroll.</summary>
 internal sealed record DeckRemovalOffered(CardModel Card) : RunPredictionEvent;
