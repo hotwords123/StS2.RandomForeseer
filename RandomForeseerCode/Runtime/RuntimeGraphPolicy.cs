@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
+using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
@@ -160,13 +161,30 @@ internal static class RuntimeGraphPolicy
     // References inside the field still follow the policy, so CardEnergyCost points back to the copied card.
     private static bool IsOwnedField(FieldInfo field)
     {
+        // Each point creates its own containers. The connected points and quest models
+        // still need their mappings to preserve cycles and references from other roots.
+        if (field.DeclaringType == typeof(MapPoint))
+        {
+            return field.Name is nameof(MapPoint._quests) or
+                nameof(MapPoint.parents) or
+                $"<{nameof(MapPoint.Children)}>k__BackingField";
+        }
+
+        // Cards and relics clone their variable sets in DeepCloneFields. Other models
+        // (e.g. potions) can share a set after a shallow clone.
         if (field.DeclaringType == typeof(CardModel))
         {
-            return field.Name is nameof(CardModel._keywords) or
+            return field.Name is nameof(CardModel._dynamicVars) or
+                nameof(CardModel._keywords) or
                 nameof(CardModel._keywordsAddedFromOutside) or
                 nameof(CardModel._keywordsRemovedFromOutside) or
                 nameof(CardModel._temporaryStarCosts) or
                 nameof(CardModel._energyCost);
+        }
+
+        if (field.DeclaringType == typeof(RelicModel))
+        {
+            return field.Name == nameof(RelicModel._dynamicVars);
         }
 
         if (field.DeclaringType == typeof(CardEnergyCost))
@@ -174,7 +192,7 @@ internal static class RuntimeGraphPolicy
             return field.Name == nameof(CardEnergyCost._localModifiers);
         }
 
-        // Only the dictionary is owned. Models sharing a DynamicVarSet still share its copy.
+        // Individual variables can also be referenced outside the set.
         return field.DeclaringType == typeof(DynamicVarSet) &&
                field.Name == nameof(DynamicVarSet._vars);
     }
