@@ -25,7 +25,9 @@ internal sealed record RuntimeGraphContext(IRunState SourceRun, CombatState? Sou
 
     public PredictionGraphCopier CreateCopier()
     {
-        var copier = new PredictionGraphCopier(new PredictionObjectScope(), RuntimeGraphPolicy.Instance, this);
+        var run = SourceRun as RunState;
+        var scope = new PredictionObjectScope(run == null ? 0 : EstimateCapacity(run));
+        var copier = new PredictionGraphCopier(scope, RuntimeGraphPolicy.Instance, this);
         if (RoomCombat is { } roomCombat)
         {
             // AfterCombatEnd clears the piles but leaves all combat cards registered.
@@ -33,7 +35,7 @@ internal sealed record RuntimeGraphContext(IRunState SourceRun, CombatState? Sou
             copier.RegisterInitialMapping(roomCombat._allCards, []);
         }
 
-        if (SourceRun is RunState run)
+        if (run != null)
         {
             // Past lists and their contents are read-only. Direct references to individual entries
             // still copy normally. Rewards can append choices on the current floor after combat.
@@ -51,6 +53,28 @@ internal sealed record RuntimeGraphContext(IRunState SourceRun, CombatState? Sou
         }
 
         return copier;
+    }
+
+    // Approximate identity mappings observed in one- to four-player runs. Budget for a
+    // typical map without walking its nodes. Larger graphs and later roots can grow the index.
+    private int EstimateCapacity(RunState run)
+    {
+        var capacity = run.Map is NullActMap ? 64 : 180;
+        foreach (var act in run._mapPointHistory)
+        {
+            capacity += 5 * act.Count;
+        }
+
+        // Unchosen offers can remain registered long after leaving the scene.
+        // Count deck cards and their variables instead of the full run registry.
+        var perPlayer = RoomCombat == null && SourceCombat == null ? 50 : 70;
+        foreach (var player in run._players)
+        {
+            capacity += perPlayer + 3 * player.Deck.Cards.Count + 2 * player.Relics.Count;
+        }
+
+        // Post-combat captures retain player combat state but omit the combat card registry.
+        return capacity + 3 * (SourceCombat?._allCards.Count ?? 0);
     }
 }
 

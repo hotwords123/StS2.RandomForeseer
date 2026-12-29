@@ -18,7 +18,6 @@ using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Unlocks;
-using RandomForeseer.InCombat.ObjectGraph;
 using RandomForeseer.ObjectGraph;
 using RandomForeseer.Runtime;
 using RandomForeseer.Tests.Infrastructure;
@@ -51,8 +50,9 @@ public sealed class CombatGraphRunTests() : GameTestBase(isolateGraphSourceServi
         var expectedRunRng = new Rng(run.Rng.CombatTargets.ToSerializable());
         var expectedPlayerRng = new Rng(player.PlayerRng.Rewards.ToSerializable());
         var profileReads = SaveManagerReads;
-        using var scope = new PredictionObjectScope(CombatGraphCopy.EstimateCapacity(combat));
-        var copier = new PredictionGraphCopier(scope, policy, context);
+        var copier = context.CreateCopier();
+        using var scope = copier.Scope;
+
         if (relicFirst)
         {
             copier.Copy(relic);
@@ -126,8 +126,10 @@ public sealed class CombatGraphRunTests() : GameTestBase(isolateGraphSourceServi
         var policy = RuntimeGraphPolicy.Instance;
         var context = new RuntimeGraphContext(run, combat);
         var before = GraphSourceSnapshot.Capture(combat, policy, context);
-        using var scope = new PredictionObjectScope(CombatGraphCopy.EstimateCapacity(combat));
-        var clone = new PredictionGraphCopier(scope, policy, context).Copy(combat);
+        var copier = context.CreateCopier();
+        using var scope = copier.Scope;
+
+        var clone = copier.Copy(combat);
         var copiedRun = scope.GetClone(run);
         var copiedDominion = scope.GetClone(run.Dominion!);
 
@@ -179,8 +181,9 @@ public sealed class CombatGraphRunTests() : GameTestBase(isolateGraphSourceServi
         var policy = RuntimeGraphPolicy.Instance;
         var context = new RuntimeGraphContext(run, combat);
         var before = GraphSourceSnapshot.Capture(combat, policy, context);
-        using var scope = new PredictionObjectScope(CombatGraphCopy.EstimateCapacity(combat));
-        var copier = new PredictionGraphCopier(scope, policy, context);
+        var copier = context.CreateCopier();
+        using var scope = copier.Scope;
+
         if (monsterFirst)
         {
             copier.Copy(monster);
@@ -232,8 +235,9 @@ public sealed class CombatGraphRunTests() : GameTestBase(isolateGraphSourceServi
         var policy = RuntimeGraphPolicy.Instance;
         var context = new RuntimeGraphContext(run, combat);
         var before = GraphSourceSnapshot.Capture(combat, policy, context);
-        using var scope = new PredictionObjectScope(CombatGraphCopy.EstimateCapacity(combat));
-        var copier = new PredictionGraphCopier(scope, policy, context);
+        var copier = context.CreateCopier();
+        using var scope = copier.Scope;
+
         if (machineFirst)
         {
             copier.Copy(machine);
